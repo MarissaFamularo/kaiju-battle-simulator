@@ -12,7 +12,7 @@ const pnum = (v, max = 10) => (Number.isFinite(+v) && +v > 0 ? Math.min(max, +v)
 const _v = new THREE.Vector3();
 
 export class Kaiju {
-  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false, titan = null }) {
+  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false, titan = null, star = null }) {
     this.game = game;
     this.friendly = friendly;   // part 4: a kaiju a human has linked with. It only fights the aliens.
     const c = KAIJU_CATS[cat];
@@ -79,6 +79,16 @@ export class Kaiju {
       mm.belly.color.set('#241a30');
       mm.glow.emissive.set(glowCol); mm.mouth.emissive.set(glowCol); mm.mouth.emissiveIntensity = 2;
       mm.spike.emissive.set(glowCol); mm.spike.emissiveIntensity = 0.9;
+    }
+    if (star) {
+      // Chapter 4 (Patrick): "the galaxy wakes up and everything in it". A kaiju made of starlight.
+      this.star = true;
+      this.name = 'Star ' + this.name;
+      this.maxHp = this.hp = Math.round(this.hp * 1.3);
+      const mm = this.model.mats;
+      mm.skin.color.set('#2a2a44'); mm.skin.emissive.set(star); mm.skin.emissiveIntensity = 0.55;
+      mm.glow.emissive.set(star); mm.mouth.emissive.set(star); mm.mouth.emissiveIntensity = 2.5;
+      mm.spike.emissive.set(star); mm.spike.emissiveIntensity = 1.2;
     }
     if (titan) {
       // Chapter 3 (Patrick): "planet titans come" when a rocky planet is nuked. Made of that planet's rock.

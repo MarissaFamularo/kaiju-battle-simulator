@@ -58,7 +58,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -369,9 +369,9 @@ export class Game {
 
   // Chapter 2 part 2 finale (Patrick, 2026-11-28): "the tripods shoot all their lasers at the Moon and destroy it".
   // Call every frame while they are firing: a beam from the top of every tripod on our side, up at the Moon.
-  moonLasers(color) {
-    if (!this.moonBall) return;
-    const moon = this.moonBall.getWorldPosition(new THREE.Vector3()), col = new THREE.Color(color), a = new THREE.Vector3(), b = new THREE.Vector3();
+  moonLasers(color, target = null) {
+    if (!this.moonBall && !target) return;
+    const moon = target || this.moonBall.getWorldPosition(new THREE.Vector3()), col = new THREE.Color(color), a = new THREE.Vector3(), b = new THREE.Vector3();
     for (const t of this.kaijus) {
       if (!t.isTripod || !t.friendly || t.dead) continue;
       a.set(t.pos.x, t.pos.y + t.height, t.pos.z);
@@ -527,6 +527,113 @@ export class Game {
     this.nav.say('titan_' + name, `A Planet Titan! It is made out of the pieces of ${name}. It is as strong as the biggest kaiju. Get it!`, 3, 0);
     this.shake(1.6, k.pos);
     return k;
+  }
+
+  // ---- Chapter 4: THE GALAXY WAKES UP (Patrick, 2026-11-28): "the galaxy wakes up and everything in it"
+  wakeGalaxy(count = 30, color = '#ffffff') {
+    if (!this.sky || this.starEyes) return;
+    const noFog = { fog: false, depthWrite: false };
+    let col = '#ffffff'; try { col = '#' + new THREE.Color(color).getHexString(); } catch (e) { /* keep white */ }
+    const n = Math.max(5, Math.min(this.lowPower ? 30 : 60, Math.round(+count) || 30));
+    const starMat = new THREE.MeshBasicMaterial({ color: col, ...noFog }), dark = new THREE.MeshBasicMaterial({ color: '#12060a', ...noFog });
+    this.starEyes = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28, up = 0.18 + Math.random() * 0.75, R = 40 + Math.random() * 70;
+      const g = new THREE.Group();
+      g.position.set(Math.cos(a) * Math.sqrt(1 - up * up), up, Math.sin(a) * Math.sqrt(1 - up * up)).multiplyScalar(5200);
+      g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), g.position.clone().negate().normalize());
+      const s = new THREE.Mesh(new THREE.SphereGeometry(R, 14, 10), starMat); s.scale.z = 0.25; s.renderOrder = 2; g.add(s);
+      const p = new THREE.Mesh(new THREE.SphereGeometry(R * 0.4, 10, 8), dark); p.scale.set(0.5, 1, 0.3); p.position.z = R * 0.2; p.renderOrder = 3; g.add(p);
+      g.scale.y = 0.02;
+      this.sky.add(g); this.starEyes.push({ g, t: -1 - i * 0.25 });
+    }
+    // and the galaxy itself: a giant spiral with an eye in the middle
+    const disc = this.galaxyDisc = new THREE.Group();
+    [['#5a3aa8', 700, 1200], ['#9a6aff', 380, 700], ['#ffd8f0', 0, 380]].forEach(([c, r0, r1], i) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, transparent: true, opacity: 0.75, ...noFog })); m.renderOrder = 1 + i * 0.1; disc.add(m); });
+    for (let i = 0; i < 4; i++) { const arm = new THREE.Mesh(new THREE.TorusGeometry(820, 60, 6, 20, 1.6), new THREE.MeshBasicMaterial({ color: '#d8c8ff', ...noFog })); arm.rotation.z = i * 1.57; arm.renderOrder = 1.5; disc.add(arm); }
+    const holder = new THREE.Group(); holder.position.set(2500, 3500, -3200);
+    holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), holder.position.clone().negate().normalize());
+    holder.add(disc);
+    const eye = new THREE.Group();
+    const w = new THREE.Mesh(new THREE.SphereGeometry(260, 20, 14), starMat); w.scale.z = 0.2; w.renderOrder = 2; eye.add(w);
+    const pp = new THREE.Mesh(new THREE.SphereGeometry(110, 14, 10), dark); pp.scale.set(0.5, 1, 0.3); pp.position.z = 45; pp.renderOrder = 3; eye.add(pp);
+    eye.position.z = 30; eye.scale.y = 0.02; holder.add(eye);
+    this.sky.add(holder); this.starEyes.push({ g: eye, t: -n * 0.25 - 3 }); // the galaxy opens its eye last
+    this.hud.alert('THE STARS ARE OPENING THEIR EYES!', 5, true);
+  }
+
+  spawnStarKaiju(cat = 3, color = '#ffffff') {
+    const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 2.2, d = 320 + Math.random() * 180, B = this.city.bound - 150;
+    let col = '#ffffff'; try { col = '#' + new THREE.Color(color).getHexString(); } catch (e) { /* keep white */ }
+    const k = new Kaiju(this, { cat, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground', star: col });
+    this.kaijus.push(k);
+    this.hud.alert(`STAR KAIJU: ${k.name.toUpperCase()}`, 4, true);
+    this.nav.say('starKaiju', `A Star Kaiju! It fell out of the sky, and it is made of starlight. Category ${cat}!`, 3, 25);
+    this.shake(1.2, k.pos);
+    return k;
+  }
+
+  // "the black hole comes": a black ball with a glowing ring. this.blackHole.k (0 to 1 and beyond) is how big it looks.
+  blackHoleStart(color = '#ff9a3a') {
+    if (!this.sky || this.blackHole) return;
+    const noFog = { fog: false, depthWrite: false };
+    let col = '#ff9a3a'; try { col = '#' + new THREE.Color(color).getHexString(); } catch (e) { /* keep orange */ }
+    const g = new THREE.Group();
+    g.position.set(-2000, 2700, -3300);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), g.position.clone().negate().normalize());
+    const ring = new THREE.Mesh(new THREE.RingGeometry(520, 1050, 48), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.85, ...noFog })); ring.renderOrder = 6; g.add(ring);
+    const rim = new THREE.Mesh(new THREE.RingGeometry(470, 540, 48), new THREE.MeshBasicMaterial({ color: '#fff2c8', side: THREE.DoubleSide, ...noFog })); rim.renderOrder = 7; g.add(rim);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(480, 28, 20), new THREE.MeshBasicMaterial({ color: '#000000', ...noFog })); ball.renderOrder = 8; g.add(ball);
+    for (let i = 0; i < 10; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(60, 14, 4), new THREE.MeshBasicMaterial({ color: '#fff2c8', ...noFog })); const a = i * 0.63; st.position.set(Math.cos(a) * 800, Math.sin(a) * 800, 0); st.rotation.z = a + 1.57; st.renderOrder = 7; ring.add(st); }
+    g.scale.setScalar(0.01);
+    this.sky.add(g);
+    this.blackHole = { g, ring, k: 0.05 };
+  }
+
+  blackHolePos() { return this.blackHole.g.getWorldPosition(new THREE.Vector3()); }
+
+  // things on the ground get pulled up toward the black hole (call every frame)
+  blackHolePull() {
+    if (!this.blackHole) return;
+    const m = this.mech.pos, dir = this.blackHolePos().sub(m).normalize();
+    for (let i = 0; i < 2; i++) {
+      const a = Math.random() * 6.28, d = 20 + Math.random() * 320, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d;
+      this.fx.glow(new THREE.Vector3(x, this.city.groundAt(x, z) + 3, z), new THREE.Color(Math.random() < 0.5 ? '#c4c4d0' : '#ffb04a'), 8 + Math.random() * 10, 1.6, dir.clone().multiplyScalar(160 + Math.random() * 120));
+    }
+    this.shake(0.35, m);
+  }
+
+  // "then arrive at Pandora": the same ground you are standing on becomes another world. An ORIGINAL planet:
+  // green-blue air, two suns, a ringed giant in the sky and glowing crystal trees.
+  enterPandora(air = '#1f8a7a') {
+    let col = '#1f8a7a'; try { col = '#' + new THREE.Color(air).getHexString(); } catch (e) { /* keep teal */ }
+    const c = new THREE.Color(col);
+    this.scene.fog = new THREE.Fog(col, 380, 3600);
+    this.scene.background = c.clone().multiplyScalar(0.55);
+    if (this.city.sky) this.city.sky.visible = false;
+    if (this.city.sun) this.city.sun.color.set('#fff0c8');
+    this.scene.add(new THREE.HemisphereLight('#c8fff0', '#3a2a5a', 0.9));
+    this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.planets = null; this.moonBits = null; this.moonEye = null;
+    const sky = this.sky; sky.clear();
+    const noFog = { fog: false, depthWrite: false };
+    sky.add(new THREE.Mesh(new THREE.SphereGeometry(8000, 24, 16), new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(0.7), side: THREE.BackSide, ...noFog })));
+    const sun1 = new THREE.Mesh(new THREE.SphereGeometry(300, 20, 14), new THREE.MeshBasicMaterial({ color: '#fff2a8', ...noFog })); sun1.position.set(2800, 2600, -3600); sky.add(sun1);
+    const sun2 = new THREE.Mesh(new THREE.SphereGeometry(170, 20, 14), new THREE.MeshBasicMaterial({ color: '#ff8ad8', ...noFog })); sun2.position.set(3500, 2100, -2900); sky.add(sun2);
+    const giant = new THREE.Group(); giant.position.set(-2900, 2900, -3500);
+    giant.add(new THREE.Mesh(new THREE.SphereGeometry(900, 28, 20), new THREE.MeshBasicMaterial({ color: '#7a5ad8', ...noFog })));
+    const rg = new THREE.Mesh(new THREE.RingGeometry(1150, 1800, 48), new THREE.MeshBasicMaterial({ color: '#d8c8ff', side: THREE.DoubleSide, transparent: true, opacity: 0.7, ...noFog })); rg.rotation.x = 1.2; giant.add(rg);
+    sky.add(giant);
+    this.skyShips = new THREE.Group(); this.skyWreck = new THREE.Group();
+    // crystal trees all around you
+    const m = this.mech.pos, cols = ['#5affc8', '#8ad8ff', '#ff8ad8', '#fff2a8'];
+    for (let i = 0; i < (this.lowPower ? 24 : 48); i++) {
+      const a = Math.random() * 6.28, d = 90 + Math.random() * 700, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d, h = 70 + Math.random() * 170;
+      const t = new THREE.Mesh(new THREE.ConeGeometry(h * 0.16, h, 5), new THREE.MeshBasicMaterial({ color: cols[i % 4], transparent: true, opacity: 0.85 }));
+      t.position.set(x, this.city.groundAt(x, z) + h / 2 - 2, z); t.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * 6, (Math.random() - 0.5) * 0.3);
+      this.scene.add(t);
+    }
+    this.fx.flash(new THREE.Vector3(m.x, m.y + 60, m.z), '#ffffff', 80000, 1.5);
+    this.hud.alert('WELCOME TO PANDORA', 7, true);
   }
 
   // Part 6: the Earth has been corrupted. A sick green haze, purple growths all over the land, glowing nests.
@@ -856,6 +963,9 @@ enterRift(count = 1, unstable = false) {
       this.sky.position.set(this.camera.position.x, 0, this.camera.position.z);
       this.skyShips.rotation.y += rawDt * (this.shieldDome ? 0.004 : 0.012);
       if (!this.moonEye) this.skyWreck.rotation.y += rawDt * (this.shieldDome ? 0.001 : 0.01); // (the Moon stays put)
+      if (this.starEyes) for (const e of this.starEyes) { e.t += rawDt; e.g.scale.set(1, THREE.MathUtils.clamp(e.t / 0.8, 0.02, 1), 1); }
+      if (this.galaxyDisc) this.galaxyDisc.rotation.z += rawDt * 0.05;
+      if (this.blackHole) { const b = this.blackHole; b.g.scale.setScalar(Math.max(0.01, b.k)); b.ring.rotation.z += rawDt * 0.8; }
       if (this.planets) for (const q of this.planets) {
         q.t += rawDt;
         if (q.gone && !q.hand) continue;
@@ -1371,6 +1481,7 @@ enterRift(count = 1, unstable = false) {
   onKaijuKilled(k) {
     if (k.corrupt) this.stats.moonKaiju = (this.stats.moonKaiju || 0) + 1;
     if (k.titan) this.stats.titans = (this.stats.titans || 0) + 1;
+    if (k.star) this.stats.stars = (this.stats.stars || 0) + 1;
     if (k.friendly) { this.hud.alert(`${k.name.toUpperCase()} IS DOWN`, 3); this.nav.say('friendDown', `${k.name} cannot fight any more. It fought bravely for its home.`, 2, 0); return; }
     this.stats.kills++;
     this.fieldRepair();

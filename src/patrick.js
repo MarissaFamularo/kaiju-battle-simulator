@@ -40,3 +40,12 @@ export const HUNGRY = {
   moonsPerGiant: 5,       // how many moons hit the Earth after each gas giant is crushed (1 to 12)
   handColor: '#2f8f5a',   // the colour of the giant hand
 };
+
+// THE GALAXY WAKES UP, and THE BLACK HOLE. Plain starter values. Make them yours!
+export const GALAXY = {
+  stars: 30,                   // how many stars open an eye in the sky (5 to 60)
+  starColor: '#ffffff',        // the colour of the living stars
+  starKaiju: 4,                // how many Star Kaiju you have to beat (1 to 8)
+  blackHoleColor: '#ff9a3a',   // the colour of the glowing ring around the black hole
+  pandoraColor: '#1f8a7a',     // the colour of the air on Pandora
+};

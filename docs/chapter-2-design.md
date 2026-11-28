@@ -291,3 +291,13 @@ Patrick's words: "Make the planets get closer to eat the Earth in the new campai
 - Mission 47, The Gas Giants: Jupiter, Saturn, Uranus, Neptune each come close, a giant hand grabs and crushes it, then its moons fall (rings on the ground, dodge).
 - His to set in `src/patrick.js`: `PLANET_TITAN` (all 1 for now), `HUNGRY.moonsPerGiant`, `HUNGRY.handColor`.
 - Claude's calls: the order and timing, the nuke launching by itself on a countdown, the hand being a mystery ("whose hand was that?").
+
+## Story chapter 4: The Galaxy Wakes Up (2026-11-28)
+
+Patrick's words: "More campaign. This time the galaxy wakes up and everything in it. Last mission the black hole comes and everyone leaves Earth, then arrive at Pandora when they find they can't stop the black hole."
+
+- Mission 48, The Galaxy Wakes Up: every star opens an eye, the spiral galaxy opens one too; comets fall (rings) and Star Kaiju (`star` on a Kaiju) drop in.
+- Mission 49, The Black Hole: it grows in the sky; tripod lasers fail, the nuke fails, "everyone to the ships" (walk to the blue light), leave Earth, arrive at Pandora.
+- Pandora is an ORIGINAL planet (teal air, two suns, a ringed purple giant, crystal trees), not a copy of any film's world. Known gap: the city buildings are still standing there after the arrival.
+- His to set in `src/patrick.js` (`GALAXY`): number of stars, star colour, number of Star Kaiju, black hole ring colour, Pandora's air colour.
+- Claude's calls: Star Kaiju, comets, trying lasers then a nuke, what Pandora looks like.

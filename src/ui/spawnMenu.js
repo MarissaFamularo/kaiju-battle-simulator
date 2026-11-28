@@ -47,6 +47,7 @@ const CHOICES = [
   { id: 'moon3', label: 'MOON KAIJU (corrupted, big)' },
   { id: 'moon5', label: 'MOON KAIJU (corrupted, giant)' },
   { id: 'planetTitan', label: 'PLANET TITAN' },
+  { id: 'starKaiju', label: 'STAR KAIJU' },
   { id: 'legionTrooper', label: 'Legion Trooper' },
   { id: 'legionForge', label: 'Legion Forge (builds any tripod)' },
   { id: 'legionGeneral', label: 'LEGION GENERAL' },
@@ -114,6 +115,7 @@ export class SpawnMenu {
     if (busy >= (g.lowPower ? 6 : MAX_ENEMIES)) { g.hud.alert('TOO MANY BAD GUYS! BEAT SOME FIRST', 2.5); return; }
     if (/^k\d$/.test(c.id)) g.queueKaiju(+c.id[1]);
     else if (/^moon\d$/.test(c.id)) g.spawnMoonKaiju(+c.id[4]);
+    else if (c.id === 'starKaiju') g.spawnStarKaiju(4);
     else if (c.id === 'planetTitan') { const t = [['Mercury', '#9a8f86'], ['Venus', '#e8c98a'], ['Mars', '#c8522e']][Math.floor(Math.random() * 3)]; g.spawnPlanetTitan(t[0], t[1]); }
     else if (c.id === 'baby') { const m = g.mech.pos, a = g.view.yaw; for (let i = 0; i < 4; i++) g.spawnAwake('baby', m.x + Math.sin(a) * 260 + (i - 1.5) * 40, m.z + Math.cos(a) * 260 + (i % 2) * 40); g.hud.alert('BABY TRIPODS!', 3, true); }
     else if (c.id === 'ship') g.queueShip(['attacker', ['sprinter', 'shield', 'mortar', 'ghost', 'splitter', 'sniper', 'repair', 'flame', 'thunder'][Math.floor(Math.random() * 9)]]);
