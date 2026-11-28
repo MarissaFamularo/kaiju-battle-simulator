@@ -88,3 +88,17 @@ export const HUNDUN = {
   stripeColor: '#fff2c8', // the colour of its stripes
   moons: 2,               // how many moons it has (0 to 6)
 };
+
+// HUNDUN, ON THE GROUND (chapter 7). Plain starter values.
+export const HUNDUN_MAP = {
+  skyColor: '#bfe8a0',     // the colour of Hundun's sky and air
+  grassColor: '#5ab83a',   // the colour of the land
+  lakeColor: '#ffb03a',    // the colour of Hundun's lake
+};
+
+// THE ANTI BLACK HOLE RING: "humans took one year to make" it (Patrick), and they made antimatter to shoot with.
+export const ANTI_RING = {
+  ringColor: '#5ac8ff',     // the colour of the ring's glow
+  beamColor: '#ff5af0',     // the colour of the antimatter beam
+  chargeSeconds: 60,        // how long the ring takes to charge before it fires (20 to 180)
+};

@@ -4,7 +4,7 @@ import { Physics } from './physics.js';
 import { Particles } from './fx/particles.js';
 import { City } from './world/city.js';
 import { Wasteland } from './world/wasteland.js';
-import { Pandora } from './world/pandora.js';
+import { Pandora, setPandoraTheme } from './world/pandora.js';
 import { Mech } from './entities/mech.js';
 import { Kaiju } from './entities/kaiju.js';
 import { Projectiles } from './entities/projectiles.js';
@@ -21,7 +21,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -50,7 +50,8 @@ export class Game {
     this.scene = new THREE.Scene();
     this.physics = new Physics();
     this.fx = new Particles(this.scene);
-    this.city = kind === 'pandora' ? new Pandora(this.scene, this.physics, this.fx) : kind === 'wasteland' ? new Wasteland(this.scene, this.physics, this.fx) : new City(this.scene, this.physics, this.fx);
+    if (kind === 'pandora' || kind === 'hundun') setPandoraTheme(kind); // the same map-maker builds both planets
+    this.city = kind === 'pandora' || kind === 'hundun' ? new Pandora(this.scene, this.physics, this.fx) : kind === 'wasteland' ? new Wasteland(this.scene, this.physics, this.fx) : new City(this.scene, this.physics, this.fx);
     this.city.onPlantDamaged = (b, amt, src) => this.onPlantDamaged(b, amt, src);
     this.city.onBuildingDestroyed = (b, src) => this.onBuildingDestroyed(b, src);
     this.projectiles = new Projectiles(this);
@@ -60,7 +61,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = [];
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -93,7 +94,8 @@ export class Game {
 
   // ---------------------------------------------------------------- mission flow
   startMission(cfg, mode, missionIdx = 0, grounded = false) {
-    const kind = mode === 'campaign' && MISSIONS[Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0))].pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
+    const mis0 = MISSIONS[Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0))];
+    const kind = mode === 'campaign' && mis0.hundun ? 'hundun' : mode === 'campaign' && mis0.pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
     // campaign: which mission, and its scratch state
     this.missionIdx = Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0));
     this.mission = mode === 'campaign' ? MISSIONS[this.missionIdx] : null;
@@ -570,7 +572,8 @@ export class Game {
     const k = new Kaiju(this, { cat, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground', star: { color: col, label } });
     this.kaijus.push(k);
     this.hud.alert(`${label.toUpperCase()} KAIJU: ${k.name.toUpperCase()}`, 4, true);
-    if (label === 'Star') this.nav.say('starKaiju', `A Star Kaiju! It fell out of the sky, and it is made of starlight. Category ${cat}!`, 3, 25);
+    if (label === 'Wild') this.nav.say('wildKaiju', `A wild Hundun beast! This planet has its own monsters. Category ${cat}!`, 3, 25);
+    else if (label === 'Star') this.nav.say('starKaiju', `A Star Kaiju! It fell out of the sky, and it is made of starlight. Category ${cat}!`, 3, 25);
     else this.nav.say('voidKaiju', `A Void Kaiju! It fell out of the black hole. Category ${cat}!`, 3, 25);
     this.shake(1.2, k.pos);
     return k;
@@ -598,6 +601,82 @@ export class Game {
     this.blackHoleStart(GALAXY.blackHoleColor, new THREE.Vector3(-700, 3000, 3700));
     const grow = Number.isFinite(+BLACK_HOLE.growEachMission) && +BLACK_HOLE.growEachMission > 0 ? Math.min(3, +BLACK_HOLE.growEachMission) : 1;
     if (this.blackHole) this.blackHole.k = Math.min(3.2, 0.5 + (size - 1) * 0.45 * grow);
+  }
+
+  // ---- Chapter 7: THE ANTI BLACK HOLE RING (Patrick, 2026-11-28: "humans took one year to make anti black hole
+  // ring. Humans made antimatter to shoot the black hole."). A giant ring standing up beside the town.
+  // progress 0 to 1 is how much of the circle is built.
+  buildRing(progress = 1) {
+    const c = this.city.places.base, x = c.x + 250, z = c.z - 210, y = this.city.groundAt(x, z);
+    const col = (v, d) => { try { return new THREE.Color(v); } catch (e) { return new THREE.Color(d); } };
+    if (!this.ring) {
+      const g = new THREE.Group(); g.position.set(x, y, z);
+      const metal = new THREE.MeshStandardMaterial({ color: '#dfe6f0', metalness: 0.5, roughness: 0.4 });
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(150, 26, 70), new THREE.MeshStandardMaterial({ color: '#39404e', metalness: 0.6, roughness: 0.5 })); foot.position.y = 13; g.add(foot);
+      for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(9, 14, 60, 8), metal); leg.position.set(sx * 50, 50, 0); g.add(leg); }
+      const glowMat = new THREE.MeshStandardMaterial({ color: col(ANTI_RING.ringColor, '#5ac8ff'), emissive: col(ANTI_RING.ringColor, '#5ac8ff'), emissiveIntensity: 1.2, metalness: 0.3, roughness: 0.4 });
+      const hoop = new THREE.Mesh(new THREE.BufferGeometry(), glowMat); hoop.position.y = 230; g.add(hoop);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(150, 40), new THREE.MeshBasicMaterial({ color: col(ANTI_RING.beamColor, '#ff5af0'), transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); disc.position.y = 230; g.add(disc);
+      // it faces the black hole (or straight ahead if there is none yet)
+      const h = this.blackHole ? this.blackHolePos() : new THREE.Vector3(x - 700, 0, z + 3700);
+      g.rotation.y = Math.atan2(h.x - x, h.z - z);
+      this.scene.add(g);
+      this.ring = { g, hoop, disc, step: -1, x, z, y: y + 230 };
+    }
+    const step = Math.round(Math.max(0, Math.min(1, progress)) * 20);
+    if (step !== this.ring.step) {
+      this.ring.step = step;
+      this.ring.hoop.geometry.dispose();
+      this.ring.hoop.geometry = new THREE.TorusGeometry(160, 16, 10, 48, Math.max(0.01, (step / 20) * Math.PI * 2)).rotateZ(-Math.PI / 2); // it grows round from the bottom
+    }
+    return this.ring;
+  }
+
+  // the Antimatter Lab: a dome with glowing tanks, a little way from the town
+  buildLab() {
+    const c = this.city.places.base, x = c.x - 400, z = c.z - 170;
+    this.addSpaceBuilding('dome', x, z);
+    const tanks = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(ANTI_RING.beamColor || '#ff5af0') });
+    for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.CapsuleGeometry(9, 26, 4, 10), mat); t.position.set(70 + i * 26, 24, 0); tanks.add(t); }
+    tanks.position.set(x, this.city.groundAt(x, z), z);
+    this.scene.add(tanks);
+    this.labAt = { x, z };
+    return this.labAt;
+  }
+
+  // how charged the ring looks (0 to 1): the inside fills with antimatter glow
+  ringCharge(k) { if (this.ring) this.ring.disc.material.opacity = Math.max(0, Math.min(0.85, k * 0.85)); }
+
+  // call every frame while it fires: an antimatter beam from the middle of the ring to the black hole
+  ringFire() {
+    if (!this.ring || !this.blackHole) return;
+    const a = new THREE.Vector3(this.ring.x, this.ring.y, this.ring.z), b = this.blackHolePos().sub(a).normalize().multiplyScalar(1700).add(a);
+    const c1 = new THREE.Color(ANTI_RING.beamColor || '#ff5af0'), c2 = new THREE.Color('#ffffff');
+    for (let i = 0; i <= 26; i++) this.fx.glow(a.clone().lerp(b, i / 26), i % 3 ? c1 : c2, 60 + (i % 4) * 14, 0.14);
+    if (Math.random() < 0.25) audio.play('thunder', this.mech.pos, 0.6);
+    this.shake(0.5, this.mech.pos);
+  }
+
+  // the black hole is gone: one huge flash
+  blackHoleGone() {
+    if (!this.blackHole) return;
+    const near = this.blackHolePos().sub(this.camera.position).normalize().multiplyScalar(1300).add(this.camera.position);
+    // "Ending: black hole goes supernova" (Patrick): shells of light burst out of where it was and fill the sky
+    const at = this.blackHole.g.position.clone(), big = this.blackHole.g.scale.x;
+    const nova = new THREE.Group(); nova.position.copy(at);
+    const shells = [['#ffffff', 1], [ANTI_RING.beamColor || '#ff5af0', 0.8], ['#ffd23a', 0.62], ['#5ac8ff', 0.46]].map(([c, k]) => {
+      let cc = '#ffffff'; try { cc = '#' + new THREE.Color(c).getHexString(); } catch (e) { /* white */ }
+      const m = new THREE.Mesh(new THREE.SphereGeometry(480 * k, 28, 20), new THREE.MeshBasicMaterial({ color: cc, transparent: true, opacity: 0.9, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+      m.renderOrder = 9; nova.add(m); return m;
+    });
+    for (let i = 0; i < 14; i++) { const ray = new THREE.Mesh(new THREE.ConeGeometry(60, 1800, 5), new THREE.MeshBasicMaterial({ color: '#fff2c8', transparent: true, opacity: 0.8, fog: false, depthWrite: false, blending: THREE.AdditiveBlending })); ray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().randomDirection()); ray.translateY(900); ray.renderOrder = 9; nova.add(ray); shells.push(ray); }
+    this.sky.add(nova);
+    this.nova = { g: nova, parts: shells, t: 0, k0: Math.max(0.4, big) };
+    this.blackHole.g.visible = false; this.blackHole = null;
+    this.fx.flash(near, '#ffffff', 90000, 1.6);
+    for (let i = 0; i < 10; i++) this.fx.glow(near.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(200)), new THREE.Color(ANTI_RING.beamColor || '#ff5af0'), 380, 1.8);
+    audio.play('thunder', this.mech.pos, 1.8); audio.play('uiBig'); this.shake(2.4, this.mech.pos);
+    this.hud.alert('SUPERNOVA! THE BLACK HOLE IS BLOWING UP!', 7, true);
   }
 
   // a Kree-Lin rider and titan on OUR side (blue halo). They fight the Void Kaiju with you.
@@ -651,6 +730,11 @@ export class Game {
     giant.add(new THREE.Mesh(new THREE.SphereGeometry(900, 28, 20), new THREE.MeshBasicMaterial({ color: '#7a5ad8', ...noFog })));
     const rg = new THREE.Mesh(new THREE.RingGeometry(1150, 1800, 48), new THREE.MeshBasicMaterial({ color: '#d8c8ff', side: THREE.DoubleSide, transparent: true, opacity: 0.7, ...noFog })); rg.rotation.x = 1.2; giant.add(rg);
     sky.add(giant);
+    if (this.city.theme === 'hundun') { // Hundun has one sun and its own moons, and no ringed giant
+      sun2.visible = false; giant.visible = false;
+      const nM = Math.max(0, Math.min(6, Math.round(Number.isFinite(+HUNDUN.moons) ? +HUNDUN.moons : 2)));
+      for (let i = 0; i < nM; i++) { const mn = new THREE.Mesh(new THREE.SphereGeometry(260 + (i % 3) * 110, 20, 14), new THREE.MeshBasicMaterial({ color: i % 2 ? '#e8e0d0' : '#c4c4d0', ...noFog })); const a = -2.2 + i * 0.75; mn.position.set(Math.cos(a) * 4200, 2300 + (i % 2) * 700, Math.sin(a) * 4200); sky.add(mn); }
+    }
     this.skyShips = new THREE.Group(); this.skyWreck = new THREE.Group();
     // crystal trees all around you
     const m = this.mech.pos, cols = ['#5affc8', '#8ad8ff', '#ff8ad8', '#fff2a8'];
@@ -1071,6 +1155,7 @@ enterRift(count = 1, unstable = false) {
       if (!this.moonEye) this.skyWreck.rotation.y += rawDt * (this.shieldDome ? 0.001 : 0.01); // (the Moon stays put)
       for (const b of this.spaceB) { if (b.t < 1) { b.t = Math.min(1, b.t + rawDt * 1.2); const k = b.t; b.g.scale.setScalar(k * (2 - k)); } if (b.light) b.light.visible = Math.sin(this.time * 4 + b.g.position.x) > 0; }
       if (this.starEyes) for (const e of this.starEyes) { e.t += rawDt; e.g.scale.set(1, THREE.MathUtils.clamp(e.t / 0.8, 0.02, 1), 1); }
+      if (this.nova) { const n = this.nova; n.t += rawDt; n.g.scale.setScalar(n.k0 * (0.3 + n.t * 1.5)); n.g.rotation.z += rawDt * 0.2; for (const p of n.parts) p.material.opacity = Math.max(0, 0.9 * (1 - n.t / 9)); if (n.t > 9) { this.sky.remove(n.g); this.nova = null; } else if (n.t < 5) this.shake(0.5, this.mech.pos); }
       if (this.galaxyDisc) this.galaxyDisc.rotation.z += rawDt * 0.05;
       if (this.blackHole) { const b = this.blackHole; b.g.scale.setScalar(Math.max(0.01, b.k)); b.ring.rotation.z += rawDt * 0.8; }
       if (this.planets) for (const q of this.planets) {
@@ -1272,7 +1357,7 @@ enterRift(count = 1, unstable = false) {
     if (this.mission && this.mission.corrupt) this.enterCorruption();
     if (this.mission && this.mission.rift) this.enterRift(this.mission.rift === true ? 1 : this.mission.rift, !!this.mission.storm);
     if (this.megaOn && this.scene.fog) { this.scene.fog.near = 1100; this.scene.fog.far = 7000; } // you are 5 times bigger, so you see 5 times farther
-    if (this.mission && this.mission.pandora) this.enterPandora(GALAXY.pandoraColor, true);
+    if (this.mission && this.mission.pandora) this.enterPandora(this.mission.hundun ? HUNDUN_MAP.skyColor : GALAXY.pandoraColor, true);
     if (this.mission && this.mission.hole) this.showBlackHole(this.mission.hole); // chapter 6: it is in Pandora's sky, bigger every mission
     if (this.mission && this.mission.alien) { this.enterAlienPlanet(); this.addArmy(this.mech.pos.x, this.mech.pos.z, this.mech.yaw); }
     if (this.mission) { for (let i = 0; i < (this.mission.friends || 0); i++) this.spawnFriend(); for (let i = 0; i < (this.mission.walkers || 0); i++) this.spawnWalker(); for (const ty of (this.mission.allies || [])) this.spawnAllyPod(ty); }

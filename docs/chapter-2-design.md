@@ -324,3 +324,14 @@ Patrick's words: "The black hole comes closer each mission. At mission 2 it gets
 - The ending scene is `VentureScene` mode `search`: Pandora falls into the black hole, the Venture Stars arrive at Hundun.
 - His to set in `src/patrick.js`: `BLACK_HOLE` (growth, number of Kree-Lin friends, Void Kaiju colour) and `HUNDUN` (colour, stripes, moons).
 - Claude's calls: the scared titans, Void Kaiju, the star stones, the four missions, how Hundun looks.
+
+## Story chapter 7: Hundun (2026-11-28), 15 missions
+
+Patrick's words: "More campaign for Hundun. Humans took one year to make anti black hole ring. Humans made antimatter to shoot the black hole." "Make 15 missions." "Ending: black hole goes supernova."
+
+- Missions 57 to 71, on the Hundun map: world kind `hundun`, which is the Pandora map-maker (`src/world/pandora.js`) with `setPandoraTheme('hundun')`: turned right round, different hills, green and gold, a golden lake, one sun and Hundun's moons.
+- The year: land and build New Hope Town (57), wild beasts (58), find ring metal (59), the ring goes up in four quarters (60, 61, 63, 64) with the black hole revealed in between (62), the Antimatter Lab (65), carrying antimatter (66, 68), a Void storm (67), the Void Titan (69), charging (70), firing (71). The black hole (`hole:`) is bigger every mission from 63 on.
+- The missions are made by a few makers at the top of the mission list in `src/campaign.js`: `hRing`, `hHunt`, `hWalk`, `hCarry`, `hPercent`, with `hCommon` and `hWave` shared.
+- The ring: `buildRing(progress)`, `ringCharge`, `ringFire`; the ending: `blackHoleGone` makes the supernova.
+- His to set in `src/patrick.js`: `HUNDUN_MAP` (sky, grass, lake colours) and `ANTI_RING` (ring colour, beam colour, charge seconds).
+- Claude's calls: all 15 missions and their order, wild beasts, the lab, the Void Titan, how Hundun's land looks. (Real black holes do not go supernova; in this game the antimatter makes it happen.)

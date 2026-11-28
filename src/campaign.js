@@ -59,6 +59,112 @@ function withBoss(m, boss, bossName) {
   };
 }
 
+
+// ---- Chapter 7's mission kinds. Each one returns a whole mission, so 15 missions do not need 15 copies of the same code.
+import { ANTI_RING } from './patrick.js';
+function HUN(allies = ['tank', 'gatling'], scouts = 3) {
+  return { startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, part: 17, pandora: true, hundun: true, truce: true, scouts, walkers: 1, allies, allyFrames: ['titan', 'ranger', 'titan', 'scout'].slice(0, scouts) };
+}
+const killed = (g, s) => (g.stats.stars || 0) - (s.b0 || 0);
+function clearVoid(g) { for (const k of g.kaijus) if (k.star && !k.dead && !k.emerging) k.takeDamage(1e7, k.pos.clone(), null); }
+// what every Hundun mission sets up: the town, Kree-Lin friends, the ring (how much of it), the lab
+function hCommon(g, s, o) {
+  const c = g.city.places.base;
+  if (o.town !== false) g.buildSpaceBase(c.x, c.z);
+  if (o.friends) { const n = Math.max(1, Math.min(4, Math.round(+BLACK_HOLE.kreeFriends) || 2)); for (let i = 0; i < n; i++) g.spawnKreeFriend(); }
+  if (o.ring != null) g.buildRing(o.ring);
+  if (o.lab) g.buildLab();
+  s.b0 = g.stats.stars || 0; s.w = 8; s.sent = 0; s.rock = 9; s.at = null;
+}
+// enemies arrive one after another: wild beasts before the black hole shows up, Void Kaiju after
+function hWave(g, s, dt, o = {}) {
+  if (g.blackHole) g.blackHolePull();
+  if (o.rocks) {
+    if (s.at) { s.at.t -= dt; if (Math.random() < 0.6) g.fx.ring({ x: s.at.x, y: g.city.groundAt(s.at.x, s.at.z) + 1.5, z: s.at.z }, 38, 42, 0.25, '#ffd28a', 0.85); if (s.at.t <= 0) { g.moonStrike(s.at.x, s.at.z); s.at = null; } }
+    else { s.rock -= dt; if (s.rock <= 0) { s.rock = 9; s.at = { x: g.mech.pos.x, z: g.mech.pos.z, t: 2 }; g.hud.alert('SPACE ROCK COMING! MOVE!', 2.5, true); } }
+  }
+  s.w -= dt;
+  if (s.w > 0 || living(g).length >= (o.alive || 1) || (o.total && s.sent >= o.total)) return;
+  s.w = o.every || 9; s.sent++;
+  const cat = o.cat ? o.cat(s.sent) : 3;
+  if (o.kind === 'wild') g.spawnStarKaiju(cat, '#ffd23a', 'Wild'); else g.spawnVoidKaiju(cat);
+}
+function hHunt(o) {
+  return { title: o.title, ...HUN(o.allies), hole: o.hole, brief: o.brief, win: o.win,
+    start(g, s) { hCommon(g, s, o); },
+    tick(g, s, dt) { hWave(g, s, dt, { total: o.n, kind: o.kind, alive: o.alive, cat: o.cat, rocks: o.rocks }); },
+    goal: (g, s) => `${o.goalText} (${Math.min(o.n, killed(g, s))}/${o.n})`,
+    done: (g, s) => s.sent >= o.n && killed(g, s) >= o.n && noneComing(g),
+    failed: () => null };
+}
+// the ring gets built from `from` to `to` (0 to 1) while you protect the builders
+function hRing(o) {
+  return { title: o.title, ...HUN(o.allies), hole: o.hole, brief: o.brief, win: o.win,
+    start(g, s) { hCommon(g, s, { friends: true, ring: o.from }); s.p = o.from; s.fin = false; },
+    tick(g, s, dt) {
+      if (s.fin) return;
+      hWave(g, s, dt, { kind: o.kind, alive: o.alive });
+      s.p = Math.min(o.to, s.p + dt * (o.to - o.from) / o.secs); g.buildRing(s.p);
+      if (s.p >= o.to) { s.fin = true; clearVoid(g); g.hud.alert(o.to >= 1 ? 'THE RING IS COMPLETE!' : 'THIS PIECE OF THE RING IS DONE!', 5, true); audio.play('uiBig'); }
+    },
+    goal: (g, s) => (s.fin ? 'Finished!' : `Protect the builders: the ring is ${Math.floor((s.p || 0) * 100)}% built`),
+    done: (g, s) => s.fin && noneComing(g),
+    failed: () => null };
+}
+// walk to lights; something happens at each one
+function hWalk(o) {
+  return { title: o.title, ...HUN(o.allies), hole: o.hole, brief: o.brief, win: o.win,
+    start(g, s) { hCommon(g, s, o); s.sites = o.sites(g).map((site) => ({ site, beacon: g.addBeacon(site[0], site[1], o.color), done: false })); s.found = 0; s.after = false; },
+    tick(g, s, dt) {
+      if (g.blackHole) g.blackHolePull();
+      const who = g.pilot && !g.pilot.dead ? g.pilot.pos : g.mech.pos;
+      for (const st of s.sites) if (!st.done && Math.hypot(who.x - st.site[0], who.z - st.site[1]) < 70) {
+        st.done = true; s.found++; g.scene.remove(st.beacon); audio.play('uiBig');
+        g.fx.ring({ x: st.site[0], y: g.city.groundAt(st.site[0], st.site[1]) + 2, z: st.site[1] }, 6, 110, 1, '#fff2a8', 0.9);
+        o.arrive(g, s, st.site);
+        if (o.each && s.found < s.sites.length) { s.sent++; if (o.enemy === 'wild') g.spawnStarKaiju(3, '#ffd23a', 'Wild'); else g.spawnVoidKaiju(3); }
+      }
+      if (s.found >= s.sites.length && !s.after) { s.after = true; if (o.after) o.after(g, s); if (o.tail) { s.sent++; if (o.enemy === 'wild') g.spawnStarKaiju(3, '#ffd23a', 'Wild'); else g.spawnVoidKaiju(3); } }
+    },
+    goal: (g, s) => (s.found < (s.sites ? s.sites.length : 3) ? `${o.goalText} (${s.found || 0}/${s.sites ? s.sites.length : 3})` : 'Beat what is left'),
+    done: (g, s) => s.after && noneComing(g),
+    failed: () => null };
+}
+// lab (pink light) to ring (blue light), n times
+function hCarry(o) {
+  return { title: o.title, ...HUN(o.allies), hole: o.hole, brief: o.brief, win: o.win,
+    start(g, s) { hCommon(g, s, { friends: true, ring: o.ring, lab: true }); s.cans = 0; s.has = false; s.beacon = g.addBeacon(g.labAt.x, g.labAt.z, '#ff5af0'); g.ringCharge(0); },
+    tick(g, s, dt) {
+      hWave(g, s, dt, { alive: o.alive, every: 14 });
+      if (s.cans >= o.n) return;
+      const who = g.pilot && !g.pilot.dead ? g.pilot.pos : g.mech.pos, to = s.has ? g.ring : g.labAt;
+      if (Math.hypot(who.x - to.x, who.z - to.z) < 80) {
+        g.scene.remove(s.beacon); audio.play('uiBig');
+        if (!s.has) { s.has = true; s.beacon = g.addBeacon(g.ring.x, g.ring.z, '#38a8ff'); g.hud.alert('ANTIMATTER PICKED UP! CARRY IT TO THE RING', 4, true); }
+        else { s.has = false; s.cans++; g.hud.alert(`ANTIMATTER LOADED (${s.cans}/${o.n})`, 4); g.fx.ring({ x: g.ring.x, y: g.ring.y, z: g.ring.z }, 10, 170, 1, ANTI_RING.beamColor || '#ff5af0', 0.9); if (s.cans < o.n) s.beacon = g.addBeacon(g.labAt.x, g.labAt.z, '#ff5af0'); else clearVoid(g); }
+      }
+    },
+    goal: (g, s) => (s.cans >= o.n ? 'All loaded!' : s.has ? `Carry the antimatter to the ring: blue light (${s.cans}/${o.n} loaded)` : `Pick up antimatter at the lab: pink light (${s.cans}/${o.n} loaded)`),
+    done: (g, s) => s.cans >= o.n && noneComing(g),
+    failed: () => null };
+}
+// protect something while a number climbs to 100%: the lab making antimatter, or (charge: true) the ring charging
+function hPercent(o) {
+  const secs = () => (o.charge ? Math.max(20, Math.min(180, +ANTI_RING.chargeSeconds || 60)) : o.secs);
+  return { title: o.title, ...HUN(o.allies), hole: o.hole, brief: o.brief, win: o.win,
+    start(g, s) { hCommon(g, s, { friends: true, ring: o.ring, lab: o.lab }); s.p = 0; s.fin = false; },
+    tick(g, s, dt) {
+      if (s.fin) return;
+      hWave(g, s, dt, { alive: o.alive });
+      s.p = Math.min(1, s.p + dt / secs());
+      if (o.charge) g.ringCharge(s.p);
+      if (s.p >= 1) { s.fin = true; clearVoid(g); audio.play('uiBig'); g.hud.alert(o.charge ? 'THE RING IS FULLY CHARGED!' : 'THE ANTIMATTER IS READY!', 5, true); }
+    },
+    goal: (g, s) => (s.fin ? 'Finished!' : `${o.goalText} (${Math.floor((s.p || 0) * 100)}%)`),
+    done: (g, s) => s.fin && noneComing(g),
+    failed: () => null };
+}
+
 export const MISSIONS = [
   {
     title: 'First Contact',
@@ -1279,6 +1385,107 @@ export const MISSIONS = [
     done: (g, s) => s.gone && noneComing(g),
     failed: () => null,
     win: 'Everyone got out: humans, Kree-Lin, titans, tripods and Jaegers, all on the Venture Stars together. And the star stones were right: there is a new home. Its name is Hundun.',
+  },
+  // ================================================================== CHAPTER 7: HUNDUN (15 missions)
+  // Patrick, 2026-11-28: "More campaign for Hundun. Humans took one year to make anti black hole ring. Humans
+  // made antimatter to shoot the black hole." "Make 15 missions." The 15 missions and their order are Claude's
+  // calls. They are built from a few kinds (hRing, hHunt, hWalk, hCarry, hPercent) at the bottom of this file.
+  hWalk({ title: 'Landing on Hundun', town: false, allies: ['tank', 'gatling'],
+    brief: 'CHAPTER 7: HUNDUN. A green and gold world with a golden lake. This is home now, for humans AND Kree-Lin. Walk to the three blue lights to put up New Hope Town. Keep your space helmet on until the scientists have tested the air!',
+    sites: (g) => { const c = g.city.places.base; return [[c.x, c.z, 'pad'], [c.x + 170, c.z + 110, 'dome'], [c.x - 150, c.z + 150, 'dome']]; },
+    color: '#38a8ff', arrive(g, s, site) { g.addSpaceBuilding(site[2], site[0], site[1]); g.hud.alert(site[2] === 'pad' ? 'LANDING PAD BUILT' : 'GLASS DOME BUILT', 3); },
+    after(g) { const c = g.city.places.base; g.buildSpaceBase(c.x, c.z, 3); }, enemy: 'wild', each: false, tail: 1,
+    goalText: 'Walk to the blue lights to build New Hope Town', win: 'New Hope Town is standing. Humans and Kree-Lin, one town, on a brand new world.' }),
+  hHunt({ title: 'Wild Hundun', friends: true, n: 3, kind: 'wild', cat: (i) => (i === 3 ? 4 : 3), allies: ['tank', 'gatling'],
+    brief: 'Hundun has monsters of its own: wild golden beasts, and they are sniffing round the town. The Kree-Lin riders will help you. Beat three of them.',
+    goalText: 'Beat the wild Hundun beasts', win: 'The beasts have backed off. The Kree-Lin say they could tame these too, one day.' }),
+  hWalk({ title: 'A Year of Work', friends: true, allies: ['tank', 'gatling'],
+    brief: 'The black hole ate the Earth and Pandora. It WILL come here too. The scientists have a plan: an Anti Black Hole Ring. It will take a whole year to build. First, find three places with the right metal. Walk to the purple lights.',
+    sites: (g) => { const c = g.city.places.base, L = g.city.places.lake; return [[c.x + 420, c.z - 330], [L.x - 100, L.z - 620], [c.x - 560, c.z - 300]]; },
+    color: '#c07dff', arrive(g, s) { g.hud.alert(`RING METAL FOUND (${s.found}/3)`, 3); }, enemy: 'wild', each: true,
+    goalText: 'Walk to the purple lights to find ring metal', win: 'Enough metal for the whole ring. The building starts tomorrow, and it will take a year.' }),
+  hRing({ title: 'Ring: The First Quarter', from: 0, to: 0.25, secs: 55, kind: 'wild', allies: ['tank', 'gatling'],
+    brief: 'Three months later. The Anti Black Hole Ring is going up beside the town, one piece at a time. Wild beasts keep bothering the builders. Protect them until the first quarter is finished!',
+    win: 'One quarter of the ring is standing. Nine months to go.' }),
+  hRing({ title: 'Ring: Halfway', from: 0.25, to: 0.5, secs: 60, kind: 'wild', allies: ['uber', 'tank'],
+    brief: 'Six months in. Half a ring. The beasts are getting braver, and the Kree-Lin have noticed something: the stars in one part of the sky are going out.',
+    win: 'Half the ring is built. But the Kree-Lin keep pointing at that dark patch of sky.' }),
+  {
+    title: 'It Found Us', ...HUN(['uber', 'tank', 'gatling']),
+    brief: 'The dark patch in the sky is getting bigger. Two wild beasts are attacking, but keep one eye on the sky...',
+    start(g, s) { hCommon(g, s, { friends: true, ring: 0.5 }); s.phase = 'wild'; s.t = 0; },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (s.phase === 'wild') {
+        hWave(g, s, dt, { total: 2, kind: 'wild' });
+        if (s.sent >= 2 && killed(g, s) >= 2 && noneComing(g)) { s.phase = 'reveal'; s.t = 0; g.showBlackHole(1); g.blackHole.k = 0.02; g.hud.alert('THE BLACK HOLE HAS FOUND HUNDUN!', 7, true); g.nav.say('bhHundun', 'There it is. The black hole. It has found us again, and the ring is only half built. We have to hurry!', 3, 0); }
+      } else if (s.phase === 'reveal') {
+        g.blackHole.k = Math.min(0.5, 0.02 + s.t * 0.08); g.shake(0.4, g.mech.pos);
+        if (s.t >= 7) { s.phase = 'void'; s.b0 = g.stats.stars || 0; s.sent = 0; s.w = 4; }
+      } else hWave(g, s, dt, { total: 3 });
+    },
+    goal: (g, s) => (s.phase === 'wild' ? `Beat the wild beasts (${Math.min(2, killed(g, s))}/2)` : s.phase === 'reveal' ? 'LOOK AT THE SKY!' : `Beat the Void Kaiju (${Math.min(3, killed(g, s))}/3)`),
+    done: (g, s) => s.phase === 'void' && s.sent >= 3 && killed(g, s) >= 3 && noneComing(g),
+    failed: () => null,
+    win: 'The black hole is here, and Void Kaiju are falling out of it. Half a ring will not stop it. Build faster!',
+  },
+  hRing({ title: 'Ring: Three Quarters', from: 0.5, to: 0.75, secs: 60, hole: 1.6, allies: ['uber', 'tank', 'gatling'],
+    brief: 'Nine months in, and the black hole is closer. Void Kaiju keep falling near the ring. Protect the builders!',
+    win: 'Three quarters of the ring. One more piece.' }),
+  hRing({ title: 'The Ring Is Finished', from: 0.75, to: 1, secs: 65, hole: 2.1, alive: 2, allies: ['uber', 'titan', 'tank'],
+    brief: 'One whole year. The last piece of the Anti Black Hole Ring is going up today. The black hole knows it. Hold them off until the circle is closed!',
+    win: 'THE RING IS FINISHED! One year of work. But a ring is no use with nothing to shoot through it.' }),
+  hPercent({ title: 'The Antimatter Lab', ring: 1, hole: 2.4, lab: true, secs: 70, allies: ['uber', 'tank', 'gatling'],
+    brief: 'The ring needs antimatter: the only thing a black hole cannot swallow. The scientists have built an Antimatter Lab beside the town. Protect it while it makes the very first batch.',
+    goalText: 'Protect the lab while it makes antimatter', win: 'The first antimatter is ready, glowing pink in its tanks. Now somebody has to carry it to the ring. Very, very carefully.' }),
+  hCarry({ title: 'Carry the Antimatter', ring: 1, hole: 2.7, n: 2, allies: ['uber', 'tank', 'gatling'],
+    brief: 'Antimatter goes BOOM if you drop it. Walk to the lab (pink light), pick up a tank, and carry it to the ring (blue light). Do it twice. Void Kaiju will try to stop you.',
+    win: 'Two tanks loaded. The scientists say the ring needs five.' }),
+  hHunt({ title: 'Void Storm', friends: true, ring: 1, lab: true, hole: 3.1, n: 5, alive: 2, cat: (i) => (i % 2 ? 3 : 4), rocks: true, allies: ['uber', 'titan', 'tank', 'gatling'],
+    brief: 'The black hole is throwing everything at us: five Void Kaiju and a rain of space rocks. Watch for the rings on the ground, and keep them away from the ring and the lab!',
+    goalText: 'Beat the Void Kaiju and dodge the space rocks', win: 'The storm is over. The ring and the lab are both still standing.' }),
+  hCarry({ title: 'More Antimatter', ring: 1, hole: 3.5, n: 3, alive: 2, allies: ['uber', 'titan', 'tank'],
+    brief: 'Three more tanks and the ring is fully loaded. The black hole is so close now that the ground shakes all the time. Lab to ring, three times. Go!',
+    win: 'Five tanks of antimatter. The ring is loaded. All it needs now is time to charge.' }),
+  {
+    title: 'The Void Titan', ...HUN(['uber', 'titan', 'tank', 'gatling'], 4), hole: 3.9,
+    brief: 'Something enormous is climbing out of the black hole: the VOID TITAN, the biggest thing it has ever made. If it reaches the ring, a year of work is gone. Everybody together!',
+    start(g, s) { hCommon(g, s, { friends: true, ring: 1, lab: true }); s.t = 0; s.boss = null; },
+    tick(g, s, dt) {
+      s.t += dt; g.blackHolePull();
+      if (!s.boss && s.t >= 6) {
+        const k = s.boss = g.spawnVoidKaiju(5);
+        k.name = 'VOID TITAN'; k.maxHp = k.hp = Math.round(k.hp * 2.2); k.dmg *= 1.3; k.scale *= 1.6; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
+        g.hud.alert('THE VOID TITAN!', 6, true); g.nav.say('voidTitan', 'The VOID TITAN! Look at the size of it. Do not let it reach the ring!', 3, 0);
+      }
+    },
+    goal: (g, s) => (s.boss ? 'Beat the VOID TITAN' : 'Something is coming out of the black hole...'),
+    done: (g, s) => s.boss && s.boss.dead && noneComing(g),
+    failed: () => null,
+    win: 'The Void Titan is down! Nothing bigger is coming. It is time to switch the ring on.',
+  },
+  hPercent({ title: 'Charge the Ring', ring: 1, lab: true, hole: 4.4, secs: 0, charge: true, alive: 2, allies: ['uber', 'titan', 'tank', 'gatling'],
+    brief: 'The Anti Black Hole Ring is charging up. Watch the inside of the ring fill with pink light. The black hole is sending everything it has left. Protect the ring until it reaches 100%!',
+    goalText: 'Protect the ring while it charges', win: 'The ring is fully charged, and it is humming so loudly you can feel it in your teeth. One more job: FIRE.' }),
+  {
+    title: 'Fire the Ring!', ...HUN(['uber', 'titan', 'tank', 'gatling'], 4), hole: 5,
+    brief: 'This is the moment a whole year was for. The black hole fills the sky. Hold on for a few more seconds while the scientists aim... and then the Anti Black Hole Ring fires its antimatter straight into it.',
+    start(g, s) { hCommon(g, s, { friends: true, ring: 1, lab: true }); g.ringCharge(1); s.phase = 'aim'; s.t = 0; },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (s.phase === 'aim') {
+        hWave(g, s, dt, { alive: 2, cat: () => 4 });
+        if (s.t >= 25) { s.phase = 'fire'; s.t = 0; s.k0 = g.blackHole.k; g.hud.alert('FIRE THE RING!', 5, true); g.nav.say('ringFire', 'Antimatter away! Straight through the ring and into the black hole. GO GO GO!', 3, 0); }
+      } else if (s.phase === 'fire') {
+        g.ringFire(); g.blackHolePull();
+        g.blackHole.k = Math.max(0.03, s.k0 * (1 - s.t / 8)); // it shrinks, and shrinks...
+        if (s.t >= 8) { s.phase = 'gone'; s.t = 0; g.blackHoleGone(); g.ringCharge(0); clearVoid(g); g.nav.say('bhGone', 'SUPERNOVA! The antimatter made the black hole blow up like a giant star! Look at the sky! It is GONE. You did it. Humans, Kree-Lin, titans, tripods and Jaegers, all together. Hundun is safe!', 3, 0); }
+      }
+    },
+    goal: (g, s) => (s.phase === 'aim' ? `Hold on while they aim the ring (${Math.max(0, Math.ceil(25 - s.t))})` : s.phase === 'fire' ? 'THE RING IS FIRING!' : 'SUPERNOVA!'),
+    done: (g, s) => s.phase === 'gone' && s.t >= 10,
+    failed: () => null,
+    win: 'SUPERNOVA! The black hole blew up and lit the whole sky. One year of building, five tanks of antimatter, and one shot. Hundun is safe, and it is home.',
   },
 ];
 

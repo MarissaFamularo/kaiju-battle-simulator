@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { City } from './city.js';
 import { Wasteland } from './wasteland.js';
 import { makeNoiseTexture } from './textures.js';
-import { KREE_LIN, PANDORA_MAP } from '../patrick.js';
+import { KREE_LIN, PANDORA_MAP, HUNDUN_MAP } from '../patrick.js';
 
 // PANDORA: "a whole new map and structures" (Patrick, 2026-11-28). Chapter 5 of the campaign happens here.
 // This is OUR Pandora, an original planet: no Earth city at all, a blue lake (his), and Claude's calls for the
@@ -24,7 +24,27 @@ export const PANDORA_PLACES = {
 };
 // older code asks for these Earth names; point them somewhere sensible so nothing breaks
 const ALIASES = { crater: PANDORA_PLACES.lake, hill: PANDORA_PLACES.mountain, south: PANDORA_PLACES.base, ruins: PANDORA_PLACES.base };
-const P = PANDORA_PLACES;
+let P = PANDORA_PLACES;
+// The same map-maker builds two planets. HUNDUN (chapter 7) is turned right round, has different hills, and is
+// green and gold instead of teal and purple.
+const pick = (v, d) => { try { return '#' + new THREE.Color(v).getHexString(); } catch (e) { return d; } };
+const THEMES = {
+  pandora: () => ({ id: 'pandora', noise: 0, grassA: '#2f9a8a', grassB: '#2a6f9a', rock: '#7a6ab0', peak: '#c8b8ff', shore: '#f0c8e8', packed: '#8f88a8',
+    lake: pick(PANDORA_MAP.lakeColor, '#1a6aff'), crystals: ['#5affc8', '#8ad8ff', '#ff8ad8', '#fff2a8', '#c8a8ff'], caps: ['#5ad8ff', '#ff7ad8'],
+    leaf: pick(PANDORA_MAP.bigTreeColor, '#3ad8a0'), trunk: '#5a4a7a', boulder: '#6a5a9a', far: '#4a3a7a' }),
+  hundun: () => { const g = new THREE.Color(pick(HUNDUN_MAP.grassColor, '#5ab83a')); return { id: 'hundun', noise: 40, grassA: '#' + g.getHexString(), grassB: '#' + g.clone().multiplyScalar(0.7).getHexString(), rock: '#b89a5a', peak: '#fff2c8', shore: '#ffe8a8', packed: '#b8b09a',
+    lake: pick(HUNDUN_MAP.lakeColor, '#ffb03a'), crystals: ['#fff2a8', '#ffd23a', '#c8ff8a', '#ffb03a'], caps: ['#ffd23a', '#ff8a3a'],
+    leaf: '#e8c23a', trunk: '#6a4a2a', boulder: '#a88a5a', far: '#5a7a3a' }; },
+};
+const HUNDUN_NAMES = { base: 'NEW HOPE TOWN', lake: 'THE GOLDEN LAKE', mountain: 'STRIPE MOUNTAIN', village: 'THE KREE-LIN CAMP', forest: 'THE GOLD WOODS' };
+let THEME = THEMES.pandora(), RIDGE = { x: -1750, z: -1850 };
+export function setPandoraTheme(name) {
+  THEME = (THEMES[name] || THEMES.pandora)();
+  if (THEME.id === 'hundun') {
+    P = {}; for (const [k, v] of Object.entries(PANDORA_PLACES)) P[k] = { name: HUNDUN_NAMES[k], x: -v.x, z: -v.z };
+    RIDGE = { x: 1750, z: 1850 };
+  } else { P = PANDORA_PLACES; RIDGE = { x: -1750, z: -1850 }; }
+}
 const WATER_Y = -2.5;
 
 const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -40,12 +60,12 @@ const lakeSize = () => { const v = +PANDORA_MAP.lakeSize; return Number.isFinite
 
 // Height of the land at (x, z).
 export function pandoraHeight(x, z) {
-  let h = 22 + (fbm(x / 300, z / 300) - 0.5) * 56; // rolling hills
+  let h = 22 + (fbm(x / 300 + THEME.noise, z / 300) - 0.5) * 56; // rolling hills
   // Crystal Mountain
   const mk = 1 - smooth(Math.hypot(x - P.mountain.x, z - P.mountain.z), 0, 950);
   h += 460 * mk ** 1.5 + (fbm(x / 90 + 3, z / 90) - 0.5) * 70 * mk;
   // a ridge behind the village
-  h += 170 * (1 - smooth(Math.hypot(x + 1750, z + 1850), 0, 700)) ** 1.5;
+  h += 170 * (1 - smooth(Math.hypot(x - RIDGE.x, z - RIDGE.z), 0, 700)) ** 1.5;
   // flat ground for the space base and for the village
   const bk = 1 - smooth(Math.hypot(x - P.base.x, z - P.base.z), 280, 540);
   h += (26 - h) * bk;
@@ -69,7 +89,8 @@ export class Pandora extends Wasteland {
     this.bound = 2500;
     this.hasTerrain = true;
     this.noPlant = true;
-    this.places = { ...PANDORA_PLACES, ...ALIASES };
+    this.places = { ...P, crater: P.lake, hill: P.mountain, south: P.base, ruins: P.base };
+    this.theme = THEME.id;
   }
 
   groundAt(x, z) { return pandoraHeight(x, z); }
@@ -102,7 +123,7 @@ export class Pandora extends Wasteland {
 
   nearestPlace(x, z) {
     let best = P.base, bd = Infinity;
-    for (const p of Object.values(PANDORA_PLACES)) {
+    for (const p of Object.values(P)) {
       const d = Math.hypot(p.x - x, p.z - z);
       if (d < bd) { bd = d; best = p; }
     }
@@ -119,8 +140,8 @@ export class Pandora extends Wasteland {
     const pos = geo.attributes.position;
     const col = new Float32Array(pos.count * 3);
     const c = new THREE.Color();
-    const grassA = new THREE.Color('#2f9a8a'), grassB = new THREE.Color('#2a6f9a'), rock = new THREE.Color('#7a6ab0');
-    const peak = new THREE.Color('#c8b8ff'), shore = new THREE.Color('#f0c8e8'), packed = new THREE.Color('#8f88a8');
+    const grassA = new THREE.Color(THEME.grassA), grassB = new THREE.Color(THEME.grassB), rock = new THREE.Color(THEME.rock);
+    const peak = new THREE.Color(THEME.peak), shore = new THREE.Color(THEME.shore), packed = new THREE.Color(THEME.packed);
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const h = pandoraHeight(x, z);
@@ -144,7 +165,7 @@ export class Pandora extends Wasteland {
     this.land = land;
 
     // the lake: one glowing sheet of water just under the land. It only shows where the land dips.
-    let wc = '#1a6aff'; try { wc = '#' + new THREE.Color(PANDORA_MAP.lakeColor).getHexString(); } catch (e) { /* keep blue */ }
+    const wc = THEME.lake;
     const water = new THREE.Mesh(new THREE.PlaneGeometry(14000, 14000), new THREE.MeshStandardMaterial({ color: wc, emissive: wc, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.4 }));
     water.rotation.x = -Math.PI / 2;
     water.position.y = WATER_Y;
@@ -164,7 +185,7 @@ export class Pandora extends Wasteland {
     const clear = (x, z) => Math.hypot(x - P.base.x, z - P.base.z) > 380 && Math.hypot(x - P.village.x, z - P.village.z) > 330;
 
     // crystal trees, everywhere, and thick in the Crystal Forest
-    const cols = ['#5affc8', '#8ad8ff', '#ff8ad8', '#fff2a8', '#c8a8ff'];
+    const cols = THEME.crystals;
     const spots = [];
     const tryCrystal = (x, z, hgt) => {
       if (Math.abs(x) > 3200 || Math.abs(z) > 3200 || !clear(x, z)) return;
@@ -196,7 +217,7 @@ export class Pandora extends Wasteland {
       q.identity();
       m.compose(p.set(x, y - 1, z), q, s.set(hgt, hgt, hgt)); stems.setMatrixAt(i, m);
       m.compose(p.set(x, y - 1 + hgt * 0.92, z), q, s.set(hgt, hgt * 0.6, hgt)); tops.setMatrixAt(i, m);
-      tops.setColorAt(i, col.set(i % 2 ? '#ff7ad8' : '#5ad8ff'));
+      tops.setColorAt(i, col.set(THEME.caps[i % 2]));
     });
     stems.castShadow = true;
     this.root.add(stems, tops);
@@ -204,7 +225,7 @@ export class Pandora extends Wasteland {
     // BIG trees (Patrick, 2026-11-28: "and big trees"): thick trunks and glowing leaf-clouds, about four Jaegers tall
     const nBig = Math.max(0, Math.min(120, Math.round(Number.isFinite(+PANDORA_MAP.bigTrees) ? +PANDORA_MAP.bigTrees : 40)));
     const bigK = Number.isFinite(+PANDORA_MAP.bigTreeSize) && +PANDORA_MAP.bigTreeSize > 0 ? Math.min(3, +PANDORA_MAP.bigTreeSize) : 1;
-    let leaf = '#3ad8a0'; try { leaf = '#' + new THREE.Color(PANDORA_MAP.bigTreeColor).getHexString(); } catch (e) { /* keep green */ }
+    const leaf = THEME.leaf;
     const big = [];
     for (let k = 0; k < nBig * 12 && big.length < nBig; k++) {
       const x = (r() - 0.5) * 4600, z = (r() - 0.5) * 4600, h = pandoraHeight(x, z);
@@ -221,7 +242,7 @@ export class Pandora extends Wasteland {
       big.push([x, h, z, made % 3 === 0 ? 100 + r() * 70 : 35 + r() * 55]); made++;
     }
     if (big.length) {
-      const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.085, 1, 8).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#5a4a7a', roughness: 1, flatShading: true }), big.length);
+      const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.085, 1, 8).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: THEME.trunk, roughness: 1, flatShading: true }), big.length);
       const roots = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 0.22, 7).translate(0, 0.11, 0), new THREE.MeshStandardMaterial({ color: '#4a3a6a', roughness: 1, flatShading: true }), big.length);
       const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshStandardMaterial({ color: leaf, emissive: leaf, emissiveIntensity: 0.35, roughness: 0.9, flatShading: true }), big.length * 4);
       big.forEach(([x, y, z, hgt], i) => {
@@ -244,7 +265,7 @@ export class Pandora extends Wasteland {
       const x = (r() - 0.5) * 6000, z = (r() - 0.5) * 6000, h = pandoraHeight(x, z);
       if (clear(x, z) && (h > 70 || (h > 8 && r() < 0.08))) rocks.push([x, h, z, 3 + r() * 10]);
     }
-    const rockMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#6a5a9a', roughness: 1, flatShading: true }), rocks.length);
+    const rockMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: THEME.boulder, roughness: 1, flatShading: true }), rocks.length);
     rocks.forEach(([x, y, z, sc], i) => {
       q.setFromEuler(new THREE.Euler(r() * 3, r() * 6, r() * 3));
       m.compose(p.set(x, y + sc * 0.2, z), q, s.set(sc, sc * 0.7, sc * (0.7 + r() * 0.6)));
@@ -301,7 +322,7 @@ export class Pandora extends Wasteland {
     const L = lakeSize();
     const arch = new THREE.Mesh(new THREE.TorusGeometry(120, 15, 8, 22, Math.PI), new THREE.MeshBasicMaterial({ color: '#b8fff0', transparent: true, opacity: 0.9 }));
     arch.rotation.y = 0.5;
-    put(arch, P.lake.x + 640 * L, P.lake.z + 120, -6);
+    if (THEME.id === 'pandora') put(arch, P.lake.x + 640 * L, P.lake.z + 120, -6); // the arch is Pandora's
 
     // ---- a giant spire on top of Crystal Mountain
     put(new THREE.Mesh(new THREE.ConeGeometry(46, 260, 6).translate(0, 130, 0), new THREE.MeshBasicMaterial({ color: '#e8d8ff' })), P.mountain.x, P.mountain.z, -10);
@@ -314,7 +335,7 @@ export class Pandora extends Wasteland {
 
   // crystal mountains all the way round
   makeMountains() {
-    const r = this.rng, mat = new THREE.MeshStandardMaterial({ color: '#4a3a7a', roughness: 1, flatShading: true });
+    const r = this.rng, mat = new THREE.MeshStandardMaterial({ color: THEME.far, roughness: 1, flatShading: true });
     for (let k = 0; k < 44; k++) {
       const a = (k / 44) * Math.PI * 2 + r() * 0.1, d = 4700 + r() * 700, h = 300 + r() * 700;
       const cone = new THREE.Mesh(new THREE.ConeGeometry(420 + r() * 480, h, 5 + Math.floor(r() * 3)), mat);
