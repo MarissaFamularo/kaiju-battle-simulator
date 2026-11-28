@@ -92,7 +92,7 @@ export const HUNDUN = {
 // HUNDUN, ON THE GROUND (chapter 7). Plain starter values.
 export const HUNDUN_MAP = {
   skyColor: '#bfe8a0',     // the colour of Hundun's sky and air
-  grassColor: '#5ab83a',   // the colour of the land
+  sandColor: '#e2c890',    // Hundun is a SAND planet (Patrick: "it's in the sand")
   lakeColor: '#ffb03a',    // the colour of Hundun's lake
 };
 
@@ -101,4 +101,14 @@ export const ANTI_RING = {
   ringColor: '#5ac8ff',     // the colour of the ring's glow
   beamColor: '#ff5af0',     // the colour of the antimatter beam
   chargeSeconds: 60,        // how long the ring takes to charge before it fires (20 to 180)
+};
+
+// SAND WORMS: Patrick, 2026-11-28: "It's in the sand, so sand worms." They burst up out of Hundun's sand.
+// 1 means "the same as a normal kaiju that size". All 1 right now. You decide!
+export const SAND_WORM = {
+  health: 1,          // how much damage it can take
+  damage: 1,          // how hard it bites
+  speed: 1,           // how fast it slides through the sand
+  size: 1,            // how big it is
+  color: '#c89a5a',   // its colour
 };

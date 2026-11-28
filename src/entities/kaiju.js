@@ -7,12 +7,12 @@ const PRE = ['Razor', 'Skull', 'Thunder', 'Gore', 'Spine', 'Doom', 'Crag', 'Veno
 const SUF = ['back', 'maw', 'jaw', 'fang', 'claw', 'horn', 'tail', 'crusher', 'scale', 'tooth', 'spitter', 'breaker', 'stomper', 'ripper'];
 const TYPES = ['brute', 'stalker', 'hammer'];
 
-import { MOON_KAIJU, PLANET_TITAN } from '../patrick.js';
+import { MOON_KAIJU, PLANET_TITAN, SAND_WORM } from '../patrick.js';
 const pnum = (v, max = 10) => (Number.isFinite(+v) && +v > 0 ? Math.min(max, +v) : 1); // one of Patrick's numbers, kept sane
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), SAND_PUFF = new THREE.Color('#e2c890');
 
 export class Kaiju {
-  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false, titan = null, star = null }) {
+  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false, titan = null, star = null, worm = false }) {
     this.game = game;
     this.friendly = friendly;   // part 4: a kaiju a human has linked with. It only fights the aliens.
     const c = KAIJU_CATS[cat];
@@ -80,6 +80,35 @@ export class Kaiju {
       mm.glow.emissive.set(glowCol); mm.mouth.emissive.set(glowCol); mm.mouth.emissiveIntensity = 2;
       mm.spike.emissive.set(glowCol); mm.spike.emissiveIntensity = 0.9;
     }
+    if (worm) {
+      // Chapter 7 (Patrick): "It's in the sand, so sand worms." The usual body is hidden and a worm stands in its
+      // place, so it fights, takes hits and bursts out of the ground exactly like any other kaiju.
+      this.worm = true; this.star = true; // (star: it counts in the mission's score)
+      this.name = 'Sand Worm ' + this.name;
+      const P = SAND_WORM;
+      this.maxHp = this.hp = Math.round(this.hp * pnum(P.health));
+      this.dmg *= pnum(P.damage); this.speed *= pnum(P.speed);
+      this.scale *= pnum(P.size, 3); this.root.scale.setScalar(this.scale);
+      this.radius = this.model.radius * this.scale; this.height = this.model.height * this.scale;
+      this.root.traverse((o) => { if (o.isMesh) o.visible = false; });
+      let wc = '#c89a5a'; try { wc = '#' + new THREE.Color(P.color).getHexString(); } catch (e) { /* keep sand */ }
+      const H = this.model.height, R = this.model.radius * 1.7; // a good fat worm
+      const skin = new THREE.MeshStandardMaterial({ color: wc, roughness: 0.9, flatShading: true });
+      const band = new THREE.MeshStandardMaterial({ color: new THREE.Color(wc).multiplyScalar(0.6), roughness: 0.9, flatShading: true });
+      const body = new THREE.Group(); this.wormSegs = [];
+      for (let i = 0; i < 11; i++) {
+        const seg = new THREE.Mesh(new THREE.SphereGeometry(R * (0.5 - i * 0.012), 10, 8), i % 2 ? band : skin);
+        seg.position.set(0, -H * 0.15 + i * H * 0.16, 0); seg.scale.y = 1.25; seg.castShadow = true;
+        body.add(seg); this.wormSegs.push(seg);
+      }
+      const head = new THREE.Group(); head.position.set(0, H * 1.62, 0); head.rotation.x = 0.9; // the mouth tips forward, at you
+      head.add(new THREE.Mesh(new THREE.SphereGeometry(R * 0.44, 12, 10), skin));
+      const maw = new THREE.Mesh(new THREE.CircleGeometry(R * 0.34, 14), new THREE.MeshBasicMaterial({ color: '#2a0508', side: THREE.DoubleSide })); maw.rotation.x = -Math.PI / 2; maw.position.y = R * 0.36; head.add(maw);
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(R * 0.34, R * 0.06, 6, 14), band); lip.rotation.x = Math.PI / 2; lip.position.y = R * 0.36; head.add(lip);
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28, t = new THREE.Mesh(new THREE.ConeGeometry(R * 0.045, R * 0.22, 4), new THREE.MeshStandardMaterial({ color: '#f4eedc', roughness: 0.5 })); t.position.set(Math.cos(a) * R * 0.28, R * 0.44, Math.sin(a) * R * 0.28); t.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); head.add(t); }
+      body.add(head); this.wormHead = head;
+      this.root.add(body);
+    }
     if (star) {
       // Chapter 4 (Patrick): "the galaxy wakes up and everything in it". A kaiju made of starlight.
       this.star = true;
@@ -136,6 +165,13 @@ export class Kaiju {
     for (const k in this.cd) this.cd[k] -= dt;
     this.aggro = Math.max(0, this.aggro - dt);
     this.stagger = Math.max(0, this.stagger - dt * 0.4);
+    if (this.worm && !this.dead) {
+      // it sways, and kicks up sand where it comes out of the ground
+      const t = g.time * 1.6 + this.walkPhase, H = this.model.height;
+      this.wormSegs.forEach((seg, i) => { seg.position.x = Math.sin(t + i * 0.55) * H * 0.012 * i; seg.position.z = Math.cos(t * 0.7 + i * 0.4) * H * 0.008 * i; });
+      this.wormHead.position.x = Math.sin(t + 6) * H * 0.13; this.wormHead.rotation.z = Math.sin(t * 1.3) * 0.2;
+      if (Math.random() < 0.3) g.fx.glow(_v.set(this.pos.x + (Math.random() - 0.5) * this.radius * 2, this.pos.y + 3, this.pos.z + (Math.random() - 0.5) * this.radius * 2), SAND_PUFF, 14 + Math.random() * 14, 0.7, _v2.set((Math.random() - 0.5) * 20, 26, (Math.random() - 0.5) * 20));
+    }
 
     switch (this.state) {
       case 'emerge': this.updateEmerge(dt); break;

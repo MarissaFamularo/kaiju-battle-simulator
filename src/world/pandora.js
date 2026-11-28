@@ -32,7 +32,7 @@ const THEMES = {
   pandora: () => ({ id: 'pandora', noise: 0, grassA: '#2f9a8a', grassB: '#2a6f9a', rock: '#7a6ab0', peak: '#c8b8ff', shore: '#f0c8e8', packed: '#8f88a8',
     lake: pick(PANDORA_MAP.lakeColor, '#1a6aff'), crystals: ['#5affc8', '#8ad8ff', '#ff8ad8', '#fff2a8', '#c8a8ff'], caps: ['#5ad8ff', '#ff7ad8'],
     leaf: pick(PANDORA_MAP.bigTreeColor, '#3ad8a0'), trunk: '#5a4a7a', boulder: '#6a5a9a', far: '#4a3a7a' }),
-  hundun: () => { const g = new THREE.Color(pick(HUNDUN_MAP.grassColor, '#5ab83a')); return { id: 'hundun', noise: 40, grassA: '#' + g.getHexString(), grassB: '#' + g.clone().multiplyScalar(0.7).getHexString(), rock: '#b89a5a', peak: '#fff2c8', shore: '#ffe8a8', packed: '#b8b09a',
+  hundun: () => { const g = new THREE.Color(pick(HUNDUN_MAP.sandColor, '#e2c890')); return { id: 'hundun', noise: 40, grassA: '#' + g.getHexString(), grassB: '#' + g.clone().multiplyScalar(0.82).getHexString(), rock: '#b89a5a', peak: '#fff2c8', shore: '#ffe8a8', packed: '#b8b09a',
     lake: pick(HUNDUN_MAP.lakeColor, '#ffb03a'), crystals: ['#fff2a8', '#ffd23a', '#c8ff8a', '#ffb03a'], caps: ['#ffd23a', '#ff8a3a'],
     leaf: '#e8c23a', trunk: '#6a4a2a', boulder: '#a88a5a', far: '#5a7a3a' }; },
 };

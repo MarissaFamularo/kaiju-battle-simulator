@@ -87,7 +87,7 @@ function hWave(g, s, dt, o = {}) {
   if (s.w > 0 || living(g).length >= (o.alive || 1) || (o.total && s.sent >= o.total)) return;
   s.w = o.every || 9; s.sent++;
   const cat = o.cat ? o.cat(s.sent) : 3;
-  if (o.kind === 'wild') g.spawnStarKaiju(cat, '#ffd23a', 'Wild'); else g.spawnVoidKaiju(cat);
+  if (o.kind === 'wild') g.spawnSandWorm(cat); else g.spawnVoidKaiju(cat);
 }
 function hHunt(o) {
   return { title: o.title, ...HUN(o.allies), hole: o.hole, brief: o.brief, win: o.win,
@@ -122,9 +122,9 @@ function hWalk(o) {
         st.done = true; s.found++; g.scene.remove(st.beacon); audio.play('uiBig');
         g.fx.ring({ x: st.site[0], y: g.city.groundAt(st.site[0], st.site[1]) + 2, z: st.site[1] }, 6, 110, 1, '#fff2a8', 0.9);
         o.arrive(g, s, st.site);
-        if (o.each && s.found < s.sites.length) { s.sent++; if (o.enemy === 'wild') g.spawnStarKaiju(3, '#ffd23a', 'Wild'); else g.spawnVoidKaiju(3); }
+        if (o.each && s.found < s.sites.length) { s.sent++; if (o.enemy === 'wild') g.spawnSandWorm(3); else g.spawnVoidKaiju(3); }
       }
-      if (s.found >= s.sites.length && !s.after) { s.after = true; if (o.after) o.after(g, s); if (o.tail) { s.sent++; if (o.enemy === 'wild') g.spawnStarKaiju(3, '#ffd23a', 'Wild'); else g.spawnVoidKaiju(3); } }
+      if (s.found >= s.sites.length && !s.after) { s.after = true; if (o.after) o.after(g, s); if (o.tail) { s.sent++; if (o.enemy === 'wild') g.spawnSandWorm(3); else g.spawnVoidKaiju(3); } }
     },
     goal: (g, s) => (s.found < (s.sites ? s.sites.length : 3) ? `${o.goalText} (${s.found || 0}/${s.sites ? s.sites.length : 3})` : 'Beat what is left'),
     done: (g, s) => s.after && noneComing(g),
@@ -1391,28 +1391,28 @@ export const MISSIONS = [
   // made antimatter to shoot the black hole." "Make 15 missions." The 15 missions and their order are Claude's
   // calls. They are built from a few kinds (hRing, hHunt, hWalk, hCarry, hPercent) at the bottom of this file.
   hWalk({ title: 'Landing on Hundun', town: false, allies: ['tank', 'gatling'],
-    brief: 'CHAPTER 7: HUNDUN. A green and gold world with a golden lake. This is home now, for humans AND Kree-Lin. Walk to the three blue lights to put up New Hope Town. Keep your space helmet on until the scientists have tested the air!',
+    brief: 'CHAPTER 7: HUNDUN. A world of golden sand, with a golden lake. This is home now, for humans AND Kree-Lin. Walk to the three blue lights to put up New Hope Town. Keep your space helmet on until the scientists have tested the air!',
     sites: (g) => { const c = g.city.places.base; return [[c.x, c.z, 'pad'], [c.x + 170, c.z + 110, 'dome'], [c.x - 150, c.z + 150, 'dome']]; },
     color: '#38a8ff', arrive(g, s, site) { g.addSpaceBuilding(site[2], site[0], site[1]); g.hud.alert(site[2] === 'pad' ? 'LANDING PAD BUILT' : 'GLASS DOME BUILT', 3); },
     after(g) { const c = g.city.places.base; g.buildSpaceBase(c.x, c.z, 3); }, enemy: 'wild', each: false, tail: 1,
     goalText: 'Walk to the blue lights to build New Hope Town', win: 'New Hope Town is standing. Humans and Kree-Lin, one town, on a brand new world.' }),
-  hHunt({ title: 'Wild Hundun', friends: true, n: 3, kind: 'wild', cat: (i) => (i === 3 ? 4 : 3), allies: ['tank', 'gatling'],
-    brief: 'Hundun has monsters of its own: wild golden beasts, and they are sniffing round the town. The Kree-Lin riders will help you. Beat three of them.',
-    goalText: 'Beat the wild Hundun beasts', win: 'The beasts have backed off. The Kree-Lin say they could tame these too, one day.' }),
+  hHunt({ title: 'Sand Worms', friends: true, n: 3, kind: 'wild', cat: (i) => (i === 3 ? 4 : 3), allies: ['tank', 'gatling'],
+    brief: 'Hundun is a sand planet, and something lives IN the sand: giant sand worms. They burst up out of the ground with their mouths wide open. The Kree-Lin riders will help you. Beat three of them.',
+    goalText: 'Beat the sand worms', win: 'The worms have gone back under the sand. The Kree-Lin say they could tame these too, one day.' }),
   hWalk({ title: 'A Year of Work', friends: true, allies: ['tank', 'gatling'],
     brief: 'The black hole ate the Earth and Pandora. It WILL come here too. The scientists have a plan: an Anti Black Hole Ring. It will take a whole year to build. First, find three places with the right metal. Walk to the purple lights.',
     sites: (g) => { const c = g.city.places.base, L = g.city.places.lake; return [[c.x + 420, c.z - 330], [L.x - 100, L.z - 620], [c.x - 560, c.z - 300]]; },
     color: '#c07dff', arrive(g, s) { g.hud.alert(`RING METAL FOUND (${s.found}/3)`, 3); }, enemy: 'wild', each: true,
     goalText: 'Walk to the purple lights to find ring metal', win: 'Enough metal for the whole ring. The building starts tomorrow, and it will take a year.' }),
   hRing({ title: 'Ring: The First Quarter', from: 0, to: 0.25, secs: 55, kind: 'wild', allies: ['tank', 'gatling'],
-    brief: 'Three months later. The Anti Black Hole Ring is going up beside the town, one piece at a time. Wild beasts keep bothering the builders. Protect them until the first quarter is finished!',
+    brief: 'Three months later. The Anti Black Hole Ring is going up beside the town, one piece at a time. Sand worms keep coming up under the builders. Protect them until the first quarter is finished!',
     win: 'One quarter of the ring is standing. Nine months to go.' }),
   hRing({ title: 'Ring: Halfway', from: 0.25, to: 0.5, secs: 60, kind: 'wild', allies: ['uber', 'tank'],
-    brief: 'Six months in. Half a ring. The beasts are getting braver, and the Kree-Lin have noticed something: the stars in one part of the sky are going out.',
+    brief: 'Six months in. Half a ring. The sand worms are getting braver, and the Kree-Lin have noticed something: the stars in one part of the sky are going out.',
     win: 'Half the ring is built. But the Kree-Lin keep pointing at that dark patch of sky.' }),
   {
     title: 'It Found Us', ...HUN(['uber', 'tank', 'gatling']),
-    brief: 'The dark patch in the sky is getting bigger. Two wild beasts are attacking, but keep one eye on the sky...',
+    brief: 'The dark patch in the sky is getting bigger. Two sand worms are attacking, but keep one eye on the sky...',
     start(g, s) { hCommon(g, s, { friends: true, ring: 0.5 }); s.phase = 'wild'; s.t = 0; },
     tick(g, s, dt) {
       s.t += dt;
@@ -1424,7 +1424,7 @@ export const MISSIONS = [
         if (s.t >= 7) { s.phase = 'void'; s.b0 = g.stats.stars || 0; s.sent = 0; s.w = 4; }
       } else hWave(g, s, dt, { total: 3 });
     },
-    goal: (g, s) => (s.phase === 'wild' ? `Beat the wild beasts (${Math.min(2, killed(g, s))}/2)` : s.phase === 'reveal' ? 'LOOK AT THE SKY!' : `Beat the Void Kaiju (${Math.min(3, killed(g, s))}/3)`),
+    goal: (g, s) => (s.phase === 'wild' ? `Beat the sand worms (${Math.min(2, killed(g, s))}/2)` : s.phase === 'reveal' ? 'LOOK AT THE SKY!' : `Beat the Void Kaiju (${Math.min(3, killed(g, s))}/3)`),
     done: (g, s) => s.phase === 'void' && s.sent >= 3 && killed(g, s) >= 3 && noneComing(g),
     failed: () => null,
     win: 'The black hole is here, and Void Kaiju are falling out of it. Half a ring will not stop it. Build faster!',

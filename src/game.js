@@ -690,6 +690,17 @@ export class Game {
     return k;
   }
 
+  // Hundun's own monster: a sand worm bursts up out of the sand near you
+  spawnSandWorm(cat = 3) {
+    const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 2.4, d = 300 + Math.random() * 180, B = this.city.bound - 150;
+    const k = new Kaiju(this, { cat, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground', worm: true });
+    this.kaijus.push(k);
+    this.hud.alert(`SAND WORM: ${k.name.replace('Sand Worm ', '').toUpperCase()}`, 4, true);
+    this.nav.say('sandWorm', `A sand worm! It came straight up out of the sand. Watch that mouth! Category ${cat}.`, 3, 25);
+    this.shake(1.6, k.pos);
+    return k;
+  }
+
   // things that fall out of the black hole
   spawnVoidKaiju(cat = 3) {
     let col = '#7a2aff'; try { col = '#' + new THREE.Color(BLACK_HOLE.voidColor).getHexString(); } catch (e) { /* keep purple */ }

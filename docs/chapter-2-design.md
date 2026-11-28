@@ -335,3 +335,4 @@ Patrick's words: "More campaign for Hundun. Humans took one year to make anti bl
 - The ring: `buildRing(progress)`, `ringCharge`, `ringFire`; the ending: `blackHoleGone` makes the supernova.
 - His to set in `src/patrick.js`: `HUNDUN_MAP` (sky, grass, lake colours) and `ANTI_RING` (ring colour, beam colour, charge seconds).
 - Claude's calls: all 15 missions and their order, wild beasts, the lab, the Void Titan, how Hundun's land looks. (Real black holes do not go supernova; in this game the antimatter makes it happen.)
+- Same day, Patrick: "It's in the sand, so sand worms." Hundun's ground is sand now (`HUNDUN_MAP.sandColor`), and its own monster is the **sand worm**: a Kaiju with `worm: true`, whose usual body is hidden behind a segmented worm with a round toothed mouth. It replaces the "wild beasts" in missions 57 to 62. His numbers: `SAND_WORM` in `src/patrick.js` (all 1 for now). Keep the worm our own design.
