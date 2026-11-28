@@ -22,4 +22,5 @@ export const MOON_SHOT = {
   chargeSeconds: 60,      // how many seconds they need to charge up before they fire
   laserColor: '#ffffff',  // the colour of their lasers. '#ffffff' is white. '#ff0000' is red, '#00ff00' is green, '#00aaff' is blue
   moonPieces: 40,         // how many pieces the Moon breaks into (10 to 80)
+  planetEyeColor: '#ffffff', // the colour of the planets' eyes when they wake up at the end
 };

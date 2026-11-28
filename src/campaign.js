@@ -15,6 +15,7 @@
 import { CoreReactor } from './entities/ship.js';
 
 const s0 = { Reactor: CoreReactor };
+import { audio } from './audio.js';
 import { MOON_SHOT } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
@@ -899,10 +900,21 @@ export const MISSIONS = [
       const kinds = ['uber', 'attacker', 'tank', 'gatling', 'titan', 'flame', 'sprinter', 'sniper'];
       for (let i = 0; i < n; i++) g.spawnAllyPod(kinds[i % kinds.length]);
       s.secs = Math.max(10, Math.min(300, +MOON_SHOT.chargeSeconds || 60));
-      s.charge = 0; s.fire = 0; s.boom = false; s.after = 5; s.beam = 12; s.at = null; s.k = 15; g.moonAwake = 1;
+      if (g.skyShips) g.skyShips.visible = false; // the Tri Legion's Star Destroyers are gone from the sky
+      s.charge = 0; s.fire = 0; s.boom = false; s.after = 26; s.beam = 12; s.at = null; s.k = 15; g.moonAwake = 1;
     },
     tick(g, s, dt) {
-      if (s.boom) { s.after -= dt; return; }
+      if (s.boom) {
+        s.after -= dt;
+        // the end: 5 seconds of Moon pieces, then the planets show up and wake, then the Earth itself wakes up
+        if (s.after < 21 && !s.planets) { s.planets = true; g.wakePlanets(MOON_SHOT.planetEyeColor); g.nav.say('planets', 'Wait. Look up! Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune... every planet is in the sky. And they are opening their EYES. The planets are waking up!', 3, 0); }
+        if (s.after < 8 && !s.earth) { s.earth = true; g.hud.alert('THE EARTH IS WAKING UP!', 7, true); g.nav.say('earthWakes', 'The ground is shaking! It is not an earthquake. It is the EARTH. The Earth is waking up too!', 3, 0); audio.play('thunder', g.mech.pos, 1.4); }
+        if (s.earth) {
+          g.shake(0.7, g.mech.pos);
+          if (Math.random() < 0.35) { const a = Math.random() * 6.28, d = 30 + Math.random() * 260, x = g.mech.pos.x + Math.cos(a) * d, z = g.mech.pos.z + Math.sin(a) * d; g.fx.ring({ x, y: g.city.groundAt(x, z) + 1.5, z }, 6, 60, 0.9, '#5affc8', 0.8); }
+        }
+        return;
+      }
       if (s.fire > 0) {
         s.fire -= dt;
         g.moonLasers(MOON_SHOT.laserColor);
@@ -937,9 +949,9 @@ export const MISSIONS = [
       s.at = { x: g.mech.pos.x, z: g.mech.pos.z, t: 2 };
       g.hud.alert('MOON BEAM COMING! MOVE!', 2.5, true);
     },
-    goal: (g, s) => (s.boom ? 'The Moon is destroyed!' : s.fire > 0 ? 'ALL TRIPODS ARE FIRING AT THE MOON!' : `Protect the tripods while they charge their lasers (${Math.floor((s.charge || 0) * 100)}%)`),
+    goal: (g, s) => (s.earth ? 'THE EARTH IS WAKING UP!' : s.planets ? 'The planets are waking up!' : s.boom ? 'The Moon is destroyed!' : s.fire > 0 ? 'ALL TRIPODS ARE FIRING AT THE MOON!' : `Protect the tripods while they charge their lasers (${Math.floor((s.charge || 0) * 100)}%)`),
     done: (g, s) => s.boom && s.after <= 0,
     failed: () => null,
-    win: 'THE MOON IS DESTROYED! The tripods fired every laser they had, all at once. No more Moon Beams. No more Moon Kaiju. The sky is full of Moon pieces.',
+    win: 'THE MOON IS DESTROYED! The tripods fired every laser they had, all at once. No more Moon Beams. No more Moon Kaiju. But now every planet has opened an eye. And the Earth is awake too...',
   },
 ];

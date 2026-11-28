@@ -57,7 +57,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -405,6 +405,35 @@ export class Game {
     this.hud.alert('THE MOON IS DESTROYED!', 6, true);
   }
 
+  // The very end of chapter 2 part 2 (Patrick, 2026-11-28): "make the sky show all of the planets. At the end
+  // the planets wake up, and the Earth." Seven planets grow into the sky, then open one eye each, one after another.
+  wakePlanets(eyeColor = '#ffffff') {
+    if (!this.sky || this.planets) return;
+    const noFog = { fog: false, depthWrite: false };
+    let eyeCol = '#ffffff'; try { eyeCol = '#' + new THREE.Color(eyeColor).getHexString(); } catch (e) { /* keep white */ }
+    const LIST = [ // name, colour, size, where in the sky (angle, height), ring?
+      ['Mercury', '#9a8f86', 150, 0.4, 1500], ['Venus', '#e8c98a', 230, 1.25, 2300], ['Mars', '#c8522e', 200, 2.1, 1700],
+      ['Jupiter', '#d8a878', 520, 3.0, 3000], ['Saturn', '#e2cf9a', 430, 3.95, 2400, true], ['Uranus', '#9fe3e6', 300, 4.8, 1900], ['Neptune', '#3f63d8', 290, 5.6, 2700],
+    ];
+    this.planets = [];
+    LIST.forEach(([name, col, R, ang, h, ring], i) => {
+      const p = new THREE.Group();
+      p.position.set(Math.cos(ang) * 4300, h, Math.sin(ang) * 4300);
+      p.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), p.position.clone().negate().normalize()); // its face (+z) looks at you
+      p.add(new THREE.Mesh(new THREE.SphereGeometry(R, 28, 20), new THREE.MeshBasicMaterial({ color: col, ...noFog })));
+      if (name === 'Jupiter') for (const y of [-0.35, 0.1, 0.5]) { const band = new THREE.Mesh(new THREE.TorusGeometry(R * Math.sqrt(1 - y * y) * 1.004, R * 0.06, 6, 40), new THREE.MeshBasicMaterial({ color: '#a8683a', ...noFog })); band.rotation.x = Math.PI / 2; band.position.y = y * R; p.add(band); }
+      if (ring) { const rg = new THREE.Mesh(new THREE.RingGeometry(R * 1.3, R * 2.1, 48), new THREE.MeshBasicMaterial({ color: '#cbb98a', side: THREE.DoubleSide, transparent: true, opacity: 0.8, ...noFog })); rg.rotation.x = Math.PI / 2 - 0.35; p.add(rg); }
+      const eye = new THREE.Group();
+      const white = new THREE.Mesh(new THREE.SphereGeometry(R * 0.4, 20, 14), new THREE.MeshBasicMaterial({ color: eyeCol, ...noFog })); white.scale.z = 0.2; eye.add(white);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(R * 0.17, 14, 10), new THREE.MeshBasicMaterial({ color: '#12060a', ...noFog })); pupil.scale.set(0.5, 1, 0.3); pupil.position.z = R * 0.07; eye.add(pupil);
+      eye.position.z = R * 0.97; eye.scale.y = 0.02; p.add(eye);
+      p.scale.setScalar(0.001);
+      this.sky.add(p);
+      this.planets.push({ name, p, eye, pupil, R, t: -i * 1.1 }); // they show up, and wake up, one after another
+    });
+    this.hud.alert('LOOK UP! THE PLANETS!', 5, true);
+  }
+
   // Part 6: the Earth has been corrupted. A sick green haze, purple growths all over the land, glowing nests.
   enterCorruption() {
     this.scene.fog = new THREE.Fog('#2f4a33', 320, 3000);
@@ -732,6 +761,12 @@ enterRift(count = 1, unstable = false) {
       this.sky.position.set(this.camera.position.x, 0, this.camera.position.z);
       this.skyShips.rotation.y += rawDt * (this.shieldDome ? 0.004 : 0.012);
       if (!this.moonEye) this.skyWreck.rotation.y += rawDt * (this.shieldDome ? 0.001 : 0.01); // (the Moon stays put)
+      if (this.planets) for (const q of this.planets) {
+        q.t += rawDt;
+        q.p.scale.setScalar(THREE.MathUtils.clamp(q.t / 1.5, 0.001, 1));                 // grows into the sky
+        q.eye.scale.y = THREE.MathUtils.clamp((q.t - 2.5) / 1.2, 0.02, 1);               // then its eye opens
+        q.pupil.position.x = Math.sin(this.time * 0.8 + q.R) * q.R * 0.12;
+      }
       if (this.moonBits) for (const b of this.moonBits) { b.position.addScaledVector(b.userData.v, rawDt); b.rotateOnAxis(b.userData.s, rawDt * 0.4); }
       if (this.moonEye) { const w = this.moonAwake || 0; this.moonEye.scale.set(1, Math.max(0.02, w), 1); this.moonPupil.position.x = Math.sin(this.time * 0.7) * 70 * w; }
       if (this.rift) for (const r of this.riftList) {
