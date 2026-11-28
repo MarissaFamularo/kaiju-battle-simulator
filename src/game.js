@@ -21,7 +21,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -61,7 +61,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -663,6 +663,7 @@ export class Game {
     const near = this.blackHolePos().sub(this.camera.position).normalize().multiplyScalar(1300).add(this.camera.position);
     // "Ending: black hole goes supernova" (Patrick): shells of light burst out of where it was and fill the sky
     const at = this.blackHole.g.position.clone(), big = this.blackHole.g.scale.x;
+    this.novaAt = at.clone();
     const nova = new THREE.Group(); nova.position.copy(at);
     const shells = [['#ffffff', 1], [ANTI_RING.beamColor || '#ff5af0', 0.8], ['#ffd23a', 0.62], ['#5ac8ff', 0.46]].map(([c, k]) => {
       let cc = '#ffffff'; try { cc = '#' + new THREE.Color(c).getHexString(); } catch (e) { /* white */ }
@@ -677,6 +678,63 @@ export class Game {
     for (let i = 0; i < 10; i++) this.fx.glow(near.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(200)), new THREE.Color(ANTI_RING.beamColor || '#ff5af0'), 380, 1.8);
     audio.play('thunder', this.mech.pos, 1.8); audio.play('uiBig'); this.shake(2.4, this.mech.pos);
     this.hud.alert('SUPERNOVA! THE BLACK HOLE IS BLOWING UP!', 7, true);
+  }
+
+  // The very end of chapter 7 (Patrick, 2026-11-28): "the black hole core makes a new earth". A blue and green
+  // world grows out of the spot where the black hole blew up.
+  newEarth() {
+    if (!this.sky || this.newEarthG || !this.novaAt) return;
+    const noFog = { fog: false, depthWrite: false };
+    const g = new THREE.Group(); g.position.copy(this.novaAt);
+    const sea = new THREE.Mesh(new THREE.SphereGeometry(560, 32, 22), new THREE.MeshBasicMaterial({ color: '#2a6ad8', ...noFog })); sea.renderOrder = 10; g.add(sea);
+    const land = new THREE.MeshBasicMaterial({ color: '#3aa85a', ...noFog }), cloud = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, ...noFog });
+    for (let i = 0; i < 9; i++) { const d = new THREE.Vector3().randomDirection(); const l = new THREE.Mesh(new THREE.SphereGeometry(120 + Math.random() * 130, 10, 8), land); l.position.copy(d).multiplyScalar(480); l.renderOrder = 11; g.add(l); }
+    for (let i = 0; i < 6; i++) { const d = new THREE.Vector3().randomDirection(); const c = new THREE.Mesh(new THREE.SphereGeometry(70 + Math.random() * 80, 8, 6), cloud); c.position.copy(d).multiplyScalar(560); c.scale.y = 0.4; c.renderOrder = 12; g.add(c); }
+    g.scale.setScalar(0.001);
+    this.sky.add(g);
+    this.newEarthG = { g, t: 0 };
+    this.hud.alert('THE CORE IS TURNING INTO A NEW EARTH!', 7, true);
+  }
+
+  // "the person with the hand comes to eat" Hundun: the owner of the giant hand that crushed the gas giants.
+  // A head as big as the sky rises over the edge of the world, its mouth opens, and its hand comes up beside it.
+  giantComes() {
+    if (!this.sky || this.giant) return;
+    const noFog = { fog: false, depthWrite: false };
+    const col = (v, d) => { try { return new THREE.Color(v); } catch (e) { return new THREE.Color(d); } };
+    const skinC = col(HUNGRY.handColor, '#2f8f5a');
+    const skin = new THREE.MeshBasicMaterial({ color: skinC, ...noFog }), dark = new THREE.MeshBasicMaterial({ color: skinC.clone().multiplyScalar(0.7), ...noFog });
+    const mk = (geo, mat, order, parent) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = order; parent.add(m); return m; };
+    const g = new THREE.Group();
+    // away from where the new Earth is, so you can see both
+    const side = this.novaAt ? Math.atan2(this.novaAt.x, this.novaAt.z) + 2.2 : 0;
+    g.position.set(Math.sin(side) * 4300, -3200, Math.cos(side) * 4300);
+    g.rotation.y = Math.atan2(-g.position.x, -g.position.z); // it faces you
+    const R = 1500;
+    mk(new THREE.SphereGeometry(R, 32, 22), skin, 13, g);
+    for (const sx of [-1, 1]) {
+      const eye = mk(new THREE.SphereGeometry(R * 0.2, 16, 12), new THREE.MeshBasicMaterial({ color: col(GIANT.eyeColor, '#ffffff'), ...noFog }), 14, g); eye.position.set(sx * R * 0.38, R * 0.3, R * 0.86); eye.scale.z = 0.3;
+      const pupil = mk(new THREE.SphereGeometry(R * 0.08, 10, 8), new THREE.MeshBasicMaterial({ color: '#12060a', ...noFog }), 15, g); pupil.position.set(sx * R * 0.38, R * 0.3, R * 0.93);
+      const brow = mk(new THREE.BoxGeometry(R * 0.5, R * 0.09, R * 0.1), dark, 15, g); brow.position.set(sx * R * 0.38, R * 0.56, R * 0.84); brow.rotation.z = -sx * 0.35; // angry eyebrows
+    }
+    const jaw = new THREE.Group(); jaw.position.set(0, -R * 0.32, R * 0.9); g.add(jaw);
+    const mouth = mk(new THREE.SphereGeometry(R * 0.5, 18, 12), new THREE.MeshBasicMaterial({ color: '#2a0508', ...noFog }), 14, jaw); mouth.scale.set(1, 0.7, 0.2);
+    const n = Math.max(2, Math.min(16, Math.round(+GIANT.teeth) || 8)), tooth = new THREE.MeshBasicMaterial({ color: '#f4eedc', ...noFog });
+    for (let i = 0; i < n; i++) { const up = i % 2 === 0, t = mk(new THREE.ConeGeometry(R * 0.05, R * 0.2, 4), tooth, 15, jaw); t.position.set((Math.floor(i / 2) - (Math.ceil(n / 2) - 1) / 2) * R * 0.16, up ? R * 0.24 : -R * 0.24, R * 0.06); if (up) t.rotation.z = Math.PI; }
+    jaw.scale.y = 0.15;
+    // the hand: the same shape that grabbed the gas giants, coming up beside the head
+    const hand = new THREE.Group(); hand.position.set(-R * 1.7, 0, R * 0.5);
+    mk(new THREE.BoxGeometry(R * 0.9, R * 0.9, R * 0.25), skin, 16, hand);
+    mk(new THREE.BoxGeometry(R * 0.5, R * 3, R * 0.25), dark, 15, hand).position.y = -R * 1.9;
+    for (let i = 0; i < 4; i++) mk(new THREE.BoxGeometry(R * 0.18, R * 0.8, R * 0.2), i % 2 ? dark : skin, 16, hand).position.set((i - 1.5) * R * 0.24, R * 0.82, 0);
+    mk(new THREE.BoxGeometry(R * 0.18, R * 0.6, R * 0.2), skin, 16, hand).position.set(R * 0.6, R * 0.1, 0);
+    g.add(hand);
+    this.sky.add(g);
+    this.giant = { g, jaw, hand, handY: R * 0.5, t: 0, y0: -3200, y1: 900 };
+    let name = String(GIANT.name || 'THE GIANT').slice(0, 30).toUpperCase();
+    this.hud.alert(`${name} HAS COME TO EAT HUNDUN!`, 9, true);
+    audio.play('rumble'); audio.play('alarm');
+    return name;
   }
 
   // a Kree-Lin rider and titan on OUR side (blue halo). They fight the Void Kaiju with you.
@@ -1166,6 +1224,15 @@ enterRift(count = 1, unstable = false) {
       if (!this.moonEye) this.skyWreck.rotation.y += rawDt * (this.shieldDome ? 0.001 : 0.01); // (the Moon stays put)
       for (const b of this.spaceB) { if (b.t < 1) { b.t = Math.min(1, b.t + rawDt * 1.2); const k = b.t; b.g.scale.setScalar(k * (2 - k)); } if (b.light) b.light.visible = Math.sin(this.time * 4 + b.g.position.x) > 0; }
       if (this.starEyes) for (const e of this.starEyes) { e.t += rawDt; e.g.scale.set(1, THREE.MathUtils.clamp(e.t / 0.8, 0.02, 1), 1); }
+      if (this.newEarthG) { const e = this.newEarthG; e.t += rawDt; const k = Math.min(1, e.t / 5); e.g.scale.setScalar(Math.max(0.001, k * k * (3 - 2 * k))); e.g.rotation.y += rawDt * 0.15; }
+      if (this.giant) {
+        const gi = this.giant; gi.t += rawDt;
+        const k = Math.min(1, gi.t / 9), e = k * k * (3 - 2 * k);
+        gi.g.position.y = gi.y0 + (gi.y1 - gi.y0) * e;                        // it rises up over the edge of the world
+        gi.jaw.scale.y = 0.15 + 0.85 * Math.min(1, Math.max(0, (gi.t - 5) / 3));   // and its mouth opens
+        gi.hand.position.y = gi.handY - 2600 * (1 - Math.min(1, Math.max(0, (gi.t - 2) / 6)));
+        if (gi.t < 10) this.shake(0.6, this.mech.pos);
+      }
       if (this.nova) { const n = this.nova; n.t += rawDt; n.g.scale.setScalar(n.k0 * (0.3 + n.t * 1.5)); n.g.rotation.z += rawDt * 0.2; for (const p of n.parts) p.material.opacity = Math.max(0, 0.9 * (1 - n.t / 9)); if (n.t > 9) { this.sky.remove(n.g); this.nova = null; } else if (n.t < 5) this.shake(0.5, this.mech.pos); }
       if (this.galaxyDisc) this.galaxyDisc.rotation.z += rawDt * 0.05;
       if (this.blackHole) { const b = this.blackHole; b.g.scale.setScalar(Math.max(0.01, b.k)); b.ring.rotation.z += rawDt * 0.8; }

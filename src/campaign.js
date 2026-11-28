@@ -1476,16 +1476,20 @@ export const MISSIONS = [
       if (s.phase === 'aim') {
         hWave(g, s, dt, { alive: 2, cat: () => 4 });
         if (s.t >= 25) { s.phase = 'fire'; s.t = 0; s.k0 = g.blackHole.k; g.hud.alert('FIRE THE RING!', 5, true); g.nav.say('ringFire', 'Antimatter away! Straight through the ring and into the black hole. GO GO GO!', 3, 0); }
+      } else if (s.phase === 'gone') {
+        // after the supernova: the core makes a new Earth, and then the owner of the giant hand arrives
+        if (s.step === 0 && s.t >= 8) { s.step = 1; g.newEarth(); g.nav.say('newEarth', 'Wait. Look where the black hole was. Its core is glowing blue and green. It is turning into... a NEW EARTH! The Earth is back!', 3, 0); }
+        if (s.step === 1 && s.t >= 17) { s.step = 2; const name = g.giantComes(); g.nav.say('giant', `Oh no. Something is rising over the edge of the world. That hand... it is the hand that crushed the planets! ${name} has come, and it wants to EAT Hundun!`, 3, 0); }
       } else if (s.phase === 'fire') {
         g.ringFire(); g.blackHolePull();
         g.blackHole.k = Math.max(0.03, s.k0 * (1 - s.t / 8)); // it shrinks, and shrinks...
-        if (s.t >= 8) { s.phase = 'gone'; s.t = 0; g.blackHoleGone(); g.ringCharge(0); clearVoid(g); g.nav.say('bhGone', 'SUPERNOVA! The antimatter made the black hole blow up like a giant star! Look at the sky! It is GONE. You did it. Humans, Kree-Lin, titans, tripods and Jaegers, all together. Hundun is safe!', 3, 0); }
+        if (s.t >= 8) { s.phase = 'gone'; s.t = 0; g.blackHoleGone(); s.step = 0; g.ringCharge(0); clearVoid(g); g.nav.say('bhGone', 'SUPERNOVA! The antimatter made the black hole blow up like a giant star! Look at the sky! It is GONE. You did it. Humans, Kree-Lin, titans, tripods and Jaegers, all together. Hundun is safe!', 3, 0); }
       }
     },
-    goal: (g, s) => (s.phase === 'aim' ? `Hold on while they aim the ring (${Math.max(0, Math.ceil(25 - s.t))})` : s.phase === 'fire' ? 'THE RING IS FIRING!' : 'SUPERNOVA!'),
-    done: (g, s) => s.phase === 'gone' && s.t >= 10,
+    goal: (g, s) => (s.phase === 'aim' ? `Hold on while they aim the ring (${Math.max(0, Math.ceil(25 - s.t))})` : s.phase === 'fire' ? 'THE RING IS FIRING!' : s.step === 2 ? 'IT HAS COME TO EAT HUNDUN!' : s.step === 1 ? 'A NEW EARTH!' : 'SUPERNOVA!'),
+    done: (g, s) => s.phase === 'gone' && s.step === 2 && s.t >= 30,
     failed: () => null,
-    win: 'SUPERNOVA! The black hole blew up and lit the whole sky. One year of building, five tanks of antimatter, and one shot. Hundun is safe, and it is home.',
+    win: 'The black hole went supernova, and its core made a NEW EARTH. But the giant with the hand is here now, and it is hungry. It has come to eat Hundun...',
   },
 ];
 
