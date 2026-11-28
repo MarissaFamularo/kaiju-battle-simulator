@@ -44,7 +44,7 @@ export const HUNGRY = {
 // THE GALAXY WAKES UP, and THE BLACK HOLE. Plain starter values. Make them yours!
 export const GALAXY = {
   stars: 30,                   // how many stars open an eye in the sky (5 to 60)
-  starColor: '#ffffff',        // the colour of the living stars
+  starColor: '#ffe14a',        // the colour of the living stars (Patrick picked yellow)
   starKaiju: 4,                // how many Star Kaiju you have to beat (1 to 8)
   blackHoleColor: '#ff9a3a',   // the colour of the glowing ring around the black hole
   pandoraColor: '#1f8a7a',     // the colour of the air on Pandora
