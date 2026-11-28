@@ -57,7 +57,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -364,6 +364,45 @@ export class Game {
     if (m && !m.dead && Math.hypot(m.pos.x - x, m.pos.z - z) < 40 + m.radius) m.takeDamage(42 * (m.mega > 1 ? 4 : 1), to);
     if (this.pilot && !this.pilot.dead && Math.hypot(this.pilot.pos.x - x, this.pilot.pos.z - z) < 32) this.pilot.takeDamage(20, to);
     for (const sc of this.scouts.list) if (!sc.dead && Math.hypot(sc.pos.x - x, sc.pos.z - z) < 45) this.scouts.hurt(sc, 200, to);
+  }
+
+  // Chapter 2 part 2 finale (Patrick, 2026-11-28): "the tripods shoot all their lasers at the Moon and destroy it".
+  // Call every frame while they are firing: a beam from the top of every tripod on our side, up at the Moon.
+  moonLasers(color) {
+    if (!this.moonBall) return;
+    const moon = this.moonBall.getWorldPosition(new THREE.Vector3()), col = new THREE.Color(color), a = new THREE.Vector3(), b = new THREE.Vector3();
+    for (const t of this.kaijus) {
+      if (!t.isTripod || !t.friendly || t.dead) continue;
+      a.set(t.pos.x, t.pos.y + t.height, t.pos.z);
+      b.copy(moon).sub(a).normalize().multiplyScalar(1500).add(a);
+      for (let i = 0; i <= 12; i++) this.fx.glow(a.clone().lerp(b, i / 12), col, 26 + i * 3, 0.12);
+    }
+    if (Math.random() < 0.2) audio.play('thunder', this.mech.pos, 0.5);
+    this.shake(0.25, this.mech.pos);
+  }
+
+  // ...and the Moon breaks into pieces that drift apart in the sky.
+  destroyMoon(pieces = 40) {
+    if (!this.moonBall || this.moonGone) return;
+    this.moonGone = true;
+    const ball = this.moonBall, at = ball.position.clone();
+    ball.visible = false;
+    const mat = new THREE.MeshBasicMaterial({ color: '#c4c4d0', fog: false, depthWrite: false }), hot = new THREE.MeshBasicMaterial({ color: '#ff8a2a', fog: false, depthWrite: false });
+    this.moonBits = [];
+    const n = Math.max(10, Math.min(this.lowPower ? 40 : 80, Math.round(+pieces) || 40));
+    for (let i = 0; i < n; i++) {
+      const bit = new THREE.Mesh(new THREE.DodecahedronGeometry(60 + Math.random() * 170, 0), i % 5 === 0 ? hot : mat);
+      const d = new THREE.Vector3().randomDirection();
+      bit.position.copy(at).addScaledVector(d, 150 + Math.random() * 250);
+      bit.userData.v = d.multiplyScalar(90 + Math.random() * 260); bit.userData.s = new THREE.Vector3().randomDirection();
+      ball.parent.add(bit); this.moonBits.push(bit);
+    }
+    const cam = this.camera.position, near = at.clone().normalize().multiplyScalar(1300).add(cam);
+    this.fx.flash(near, '#fff2c8', 60000, 1.2);
+    for (let i = 0; i < 8; i++) this.fx.glow(near.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(120)), new THREE.Color('#ffd28a'), 320, 1.6);
+    audio.play('thunder', this.mech.pos, 1.6); audio.play('uiBig');
+    this.shake(2.2, this.mech.pos);
+    this.hud.alert('THE MOON IS DESTROYED!', 6, true);
   }
 
   // Part 6: the Earth has been corrupted. A sick green haze, purple growths all over the land, glowing nests.
@@ -693,6 +732,7 @@ enterRift(count = 1, unstable = false) {
       this.sky.position.set(this.camera.position.x, 0, this.camera.position.z);
       this.skyShips.rotation.y += rawDt * (this.shieldDome ? 0.004 : 0.012);
       if (!this.moonEye) this.skyWreck.rotation.y += rawDt * (this.shieldDome ? 0.001 : 0.01); // (the Moon stays put)
+      if (this.moonBits) for (const b of this.moonBits) { b.position.addScaledVector(b.userData.v, rawDt); b.rotateOnAxis(b.userData.s, rawDt * 0.4); }
       if (this.moonEye) { const w = this.moonAwake || 0; this.moonEye.scale.set(1, Math.max(0.02, w), 1); this.moonPupil.position.x = Math.sin(this.time * 0.7) * 70 * w; }
       if (this.rift) for (const r of this.riftList) {
         const u = r.userData, wob = this.riftUnstable ? Math.sin(this.time * 7 + u.phase) * 0.06 + (Math.random() < 0.04 ? 0.12 : 0) : Math.sin(this.time * 2) * 0.015;

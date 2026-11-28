@@ -280,3 +280,4 @@ Patrick's words: "More campaign. This time moon loiter kaiju have been hurting t
 - Moon Kaiju (`corrupt: true` on a Kaiju) and the Tri Legion are the enemies; they leave each other alone.
 - **How much stronger a Moon Kaiju is belongs to Patrick**: `src/patrick.js` ("Patrick's Numbers"). All 1 until he changes them. Mom asked (same day) that he does some of the coding himself, so new features should leave him a piece there.
 - Claude's calls: the three missions, the Legion Warlord boss, a Forge building only Troopers during the truce.
+- Mission 45, Shoot the Moon (Patrick, 2026-11-28: "the tripods shoot all their lasers at the Moon and destroy it"). The tripods charge, fire together, the Moon breaks into pieces and the Moon Kaiju fall. His to set in `src/patrick.js` (`MOON_SHOT`): how many tripods, charge seconds, laser colour, Moon pieces. The charging and the Moon Beams/Kaiju during it are Claude's calls.

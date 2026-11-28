@@ -15,6 +15,7 @@
 import { CoreReactor } from './entities/ship.js';
 
 const s0 = { Reactor: CoreReactor };
+import { MOON_SHOT } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -886,5 +887,59 @@ export const MISSIONS = [
     done: (g, s) => s.sent && beaten(g, 'legionWarlord') >= 1 && beaten(g, 'destroyer') >= 2 && noneComing(g),
     failed: () => null,
     win: 'THE TRI LEGION IS DESTROYED! Humans and tripods did it together. But the Moon is still up there, still awake, still making Moon Kaiju...',
+  },
+  // Patrick, 2026-11-28: "Last campaign of this part: the tripods shoot all their lasers at the Moon and destroy it."
+  // How many tripods, how long they charge, the laser colour and the number of Moon pieces are HIS: src/patrick.js.
+  {
+    title: 'Shoot the Moon',
+    part: 12, legion: true, truce: true, scouts: 3, walkers: 1, allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'The last mission of this part. The Tri Legion is gone, but the Moon is still awake and still making Moon Kaiju. The tripods have a plan: charge up ALL their lasers and fire at the Moon together. Keep them safe while they charge. Watch out for Moon Beams and Moon Kaiju!',
+    start(g, s) {
+      const n = Math.max(1, Math.min(g.lowPower ? 5 : 8, Math.round(+MOON_SHOT.tripods) || 4));
+      const kinds = ['uber', 'attacker', 'tank', 'gatling', 'titan', 'flame', 'sprinter', 'sniper'];
+      for (let i = 0; i < n; i++) g.spawnAllyPod(kinds[i % kinds.length]);
+      s.secs = Math.max(10, Math.min(300, +MOON_SHOT.chargeSeconds || 60));
+      s.charge = 0; s.fire = 0; s.boom = false; s.after = 5; s.beam = 12; s.at = null; s.k = 15; g.moonAwake = 1;
+    },
+    tick(g, s, dt) {
+      if (s.boom) { s.after -= dt; return; }
+      if (s.fire > 0) {
+        s.fire -= dt;
+        g.moonLasers(MOON_SHOT.laserColor);
+        if (s.fire <= 0) {
+          s.boom = true;
+          g.destroyMoon(MOON_SHOT.moonPieces);
+          for (const k of g.kaijus) if (k.corrupt && !k.dead) k.takeDamage(1e7, k.pos, 'laser'); // no Moon, no Moon Kaiju
+          g.nav.say('moonGone', 'THEY DID IT! The Moon is in pieces! And look: without the Moon, the Moon Kaiju cannot fight any more!', 3, 0);
+        }
+        return;
+      }
+      const allies = g.kaijus.filter((k) => k.ally && !k.dead).length;
+      if (!allies) { g.spawnAllyPod('attacker'); g.spawnAllyPod('tank'); g.hud.alert('MORE TRIPODS HAVE COME TO HELP', 3); }
+      else s.charge = Math.min(1, s.charge + dt / s.secs);
+      if (s.charge >= 1) {
+        s.fire = 5; s.at = null;
+        g.hud.alert('ALL TRIPODS: FIRE AT THE MOON!', 5, true);
+        g.nav.say('moonFire', 'The lasers are charged! Every tripod is aiming at the Moon. FIRE!', 3, 0);
+        return;
+      }
+      s.k -= dt;
+      if (s.k <= 0 && living(g, (k) => k.corrupt).length < 1) { s.k = 30; g.spawnMoonKaiju(2); }
+      if (s.at) {
+        s.at.t -= dt;
+        if (Math.random() < 0.6) g.fx.ring({ x: s.at.x, y: g.city.groundAt(s.at.x, s.at.z) + 1.5, z: s.at.z }, 34, 38, 0.25, '#ffb04a', 0.85);
+        if (s.at.t <= 0) { g.moonBeam(s.at.x, s.at.z); s.at = null; }
+        return;
+      }
+      s.beam -= dt;
+      if (s.beam > 0) return;
+      s.beam = 13;
+      s.at = { x: g.mech.pos.x, z: g.mech.pos.z, t: 2 };
+      g.hud.alert('MOON BEAM COMING! MOVE!', 2.5, true);
+    },
+    goal: (g, s) => (s.boom ? 'The Moon is destroyed!' : s.fire > 0 ? 'ALL TRIPODS ARE FIRING AT THE MOON!' : `Protect the tripods while they charge their lasers (${Math.floor((s.charge || 0) * 100)}%)`),
+    done: (g, s) => s.boom && s.after <= 0,
+    failed: () => null,
+    win: 'THE MOON IS DESTROYED! The tripods fired every laser they had, all at once. No more Moon Beams. No more Moon Kaiju. The sky is full of Moon pieces.',
   },
 ];
