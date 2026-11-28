@@ -1051,8 +1051,8 @@ export const MISSIONS = [
   },
   {
     title: 'The Black Hole',
-    part: 14, legion: true, truce: true, scouts: 3, walkers: 1, allies: ['uber', 'tank', 'gatling', 'titan'], allyFrames: ['titan', 'ranger', 'scout'],
-    brief: 'A BLACK HOLE is coming, and it swallows everything. We will try everything we have: every tripod laser, then a nuke. If nothing works, there is only one thing left to do: get everyone to the ships and leave the Earth.',
+    part: 14, legion: true, truce: true, scouts: 3, walkers: 1, allies: ['uber', 'tank', 'gatling', 'titan'], allyFrames: ['titan', 'ranger', 'scout'], ending: 'pandora', // the Venture Stars fly everyone to Pandora
+    brief: 'A BLACK HOLE is coming, and it swallows everything. We will try everything we have: every tripod laser, then a nuke. If nothing works, there is only one thing left to do: get everyone to the Venture Stars and leave the Earth.',
     start(g, s) {
       if (g.skyShips) g.skyShips.visible = false;
       if (g.moonBall) g.moonBall.visible = false;
@@ -1066,7 +1066,7 @@ export const MISSIONS = [
     tick(g, s, dt) {
       s.t += dt;
       const b = g.blackHole;
-      if (s.phase === 'pandora') return;
+      if (s.phase === 'gone') return;
       if (b) { b.k = Math.min(2.2, b.k + dt * (s.phase === 'run' ? 0.012 : 0.03)); g.blackHolePull(); }
       if (s.phase === 'come') {
         if (s.t >= 10) { s.phase = 'lasers'; s.t = 0; g.hud.alert('ALL TRIPODS: FIRE AT THE BLACK HOLE!', 4, true); g.nav.say('bhLasers', 'Every tripod, fire your lasers at it! It worked on the Moon!', 3, 0); }
@@ -1080,7 +1080,7 @@ export const MISSIONS = [
           s.ship = { x: Math.max(-B, Math.min(B, m.x + Math.sin(g.mech.yaw) * 520)), z: Math.max(g.city.waterEdge + 200, Math.min(B, m.z + Math.cos(g.mech.yaw) * 520)) };
           s.beacon = g.addBeacon(s.ship.x, s.ship.z, '#38a8ff');
           g.hud.alert('WE CANNOT STOP IT. EVERYONE TO THE SHIPS!', 7, true);
-          g.nav.say('bhRun', 'It ate the nuke too. Pilot... we cannot stop a black hole. Nobody can. Everyone is leaving the Earth. Get to the blue light. That is your ship!', 3, 0);
+          g.nav.say('bhRun', 'It ate the nuke too. Pilot... we cannot stop a black hole. Nobody can. Everyone is leaving the Earth. Get to the blue light. The Venture Stars are waiting there, the same ships that carried our mechs to stop the tripods!', 3, 0);
         }
       } else if (s.phase === 'run') {
         if (s.at) {
@@ -1093,11 +1093,11 @@ export const MISSIONS = [
       } else if (s.phase === 'leave') {
         g.shake(1, g.mech.pos);
         if (Math.random() < 0.5) g.fx.glow(g.mech.pos.clone().add({ x: (Math.random() - 0.5) * 200, y: 20 + Math.random() * 200, z: (Math.random() - 0.5) * 200 }), new THREE.Color('#ffffff'), 60, 0.5);
-        if (s.t >= 4) { s.phase = 'pandora'; s.t = 0; if (s.beacon) g.scene.remove(s.beacon); g.enterPandora(GALAXY.pandoraColor); g.nav.say('pandora', 'We are here. A new planet, with two suns and glowing crystal trees. Its name is Pandora. This is home now.', 3, 0); }
+        if (s.t >= 4) { s.phase = 'gone'; s.t = 0; }
       }
     },
-    goal: (g, s) => (s.phase === 'come' ? 'A black hole is coming!' : s.phase === 'lasers' ? 'The tripods are firing at the black hole!' : s.phase === 'nuke' ? 'Nuke away! Will it work?' : s.phase === 'run' ? `Get to your ship at the blue light! (${Math.round(Math.hypot(g.mech.pos.x - s.ship.x, g.mech.pos.z - s.ship.z))} m)` : s.phase === 'leave' ? 'Leaving Earth...' : 'Welcome to Pandora'),
-    done: (g, s) => s.phase === 'pandora' && s.t >= 9,
+    goal: (g, s) => (s.phase === 'come' ? 'A black hole is coming!' : s.phase === 'lasers' ? 'The tripods are firing at the black hole!' : s.phase === 'nuke' ? 'Nuke away! Will it work?' : s.phase === 'run' ? `Get to the Venture Stars at the blue light! (${Math.round(Math.hypot(g.mech.pos.x - s.ship.x, g.mech.pos.z - s.ship.z))} m)` : 'Leaving Earth...'),
+    done: (g, s) => s.phase === 'gone',
     failed: () => null,
     win: 'Nobody could stop the black hole. But everybody got away: people, Jaegers, tripods and friendly kaiju, all together. Welcome to Pandora.',
   },

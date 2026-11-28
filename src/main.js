@@ -273,8 +273,8 @@ class App {
       this.state = 'outro';
       this.input.unlock();
       const end = s.campaign.ending;
-      this.cine = end === 'message' ? this.alienMsg : end === 'peace' ? this.corrupted : this.outro; // part 4: a message; part 10: peace
-      this.cine.start(() => this.showEnd(win, { ...s, afterOutro: true }), end === 'bomb' ? 'bomb' : end === 'peace' ? 'healed' : 'planet');
+      this.cine = end === 'message' ? this.alienMsg : end === 'peace' ? this.corrupted : end === 'pandora' ? this.venture : this.outro; // part 4: a message; part 10: peace
+      this.cine.start(() => this.showEnd(win, { ...s, afterOutro: true }), end === 'bomb' ? 'bomb' : end === 'peace' ? 'healed' : end === 'pandora' ? 'pandora' : 'planet');
       return;
     }
     this.state = 'end';

@@ -2,6 +2,7 @@
 // Titans, Rangers and the walking Guardians, hundreds, and they are all on the planet."
 import * as THREE from 'three';
 import { audio } from '../audio.js';
+import { GALAXY } from '../patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const T = { ARRIVE: 0, OPEN: 6, DROP: 9, END: 19 };
@@ -24,7 +25,33 @@ export class VentureScene {
     const planet = new THREE.Mesh(new THREE.SphereGeometry(2600, 64, 40), new THREE.MeshStandardMaterial({ color: '#3a2a5a', roughness: 0.85, emissive: '#1a0a2a', emissiveIntensity: 0.9 }));
     planet.position.set(600, -3300, -900); s.add(planet);
     const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(2780, 3), new THREE.MeshBasicMaterial({ color: '#5affc0', wireframe: true, transparent: true, opacity: 0.25 }));
-    shield.position.copy(planet.position); s.add(shield); this.shield = shield;
+    shield.position.copy(planet.position); s.add(shield); this.shield = shield; this.alienPlanet = planet;
+    // Chapter 4's ending (Patrick, 2026-11-28): "the ISV Venture Stars used to stop the tripods will get the
+    // people to Pandora". The same three ships; the Earth and the black hole behind them, Pandora ahead.
+    const col = (v, d) => { try { return new THREE.Color(v); } catch (e) { return new THREE.Color(d); } };
+    const trip = this.trip = new THREE.Group(); trip.visible = false; s.add(trip);
+    const earth = this.earth = new THREE.Group();
+    earth.add(new THREE.Mesh(new THREE.SphereGeometry(900, 40, 28), new THREE.MeshStandardMaterial({ color: '#2a6ad8', roughness: 0.8, emissive: '#0a1a4a', emissiveIntensity: 0.8 })));
+    const land = new THREE.MeshStandardMaterial({ color: '#3aa85a', roughness: 0.9, emissive: '#0a2a12', emissiveIntensity: 0.8 });
+    for (let i = 0; i < 9; i++) { const d = new THREE.Vector3().randomDirection(); const l = new THREE.Mesh(new THREE.SphereGeometry(180 + Math.random() * 220, 12, 8), land); l.position.copy(d).multiplyScalar(790); l.scale.setScalar(0.9); earth.add(l); }
+    trip.add(earth);
+    const hole = this.hole = new THREE.Group();
+    hole.add(new THREE.Mesh(new THREE.SphereGeometry(520, 32, 22), new THREE.MeshBasicMaterial({ color: '#000' })));
+    const hr = this.holeRing = new THREE.Mesh(new THREE.RingGeometry(600, 1250, 56), new THREE.MeshBasicMaterial({ color: col(GALAXY.blackHoleColor, '#ff9a3a'), side: THREE.DoubleSide, transparent: true, opacity: 0.9 })); hr.rotation.x = 1.15; hole.add(hr);
+    const hrim = new THREE.Mesh(new THREE.RingGeometry(530, 610, 56), new THREE.MeshBasicMaterial({ color: '#fff2c8', side: THREE.DoubleSide })); hrim.rotation.x = 1.15; hole.add(hrim);
+    trip.add(hole);
+    const pan = this.pandora = new THREE.Group();
+    const air = col(GALAXY.pandoraColor, '#1f8a7a');
+    pan.add(new THREE.Mesh(new THREE.SphereGeometry(1500, 48, 32), new THREE.MeshStandardMaterial({ color: air, roughness: 0.8, emissive: air.clone().multiplyScalar(0.35), emissiveIntensity: 1 })));
+    const cry = ['#5affc8', '#8ad8ff', '#ff8ad8', '#fff2a8'];
+    for (let i = 0; i < 26; i++) { const d = new THREE.Vector3().randomDirection(); const c = new THREE.Mesh(new THREE.SphereGeometry(60 + Math.random() * 130, 8, 6), new THREE.MeshBasicMaterial({ color: cry[i % 4] })); c.position.copy(d).multiplyScalar(1460); c.scale.setScalar(0.6); pan.add(c); } // glowing crystal forests
+    const sun1 = new THREE.Mesh(new THREE.SphereGeometry(420, 20, 14), new THREE.MeshBasicMaterial({ color: '#fff2a8' })); sun1.position.set(5200, 2600, 6000); pan.add(sun1);
+    const sun2 = new THREE.Mesh(new THREE.SphereGeometry(240, 20, 14), new THREE.MeshBasicMaterial({ color: '#ff8ad8' })); sun2.position.set(6100, 1900, 5200); pan.add(sun2);
+    const giant = new THREE.Group(); giant.position.set(-5200, 2400, 5600);
+    giant.add(new THREE.Mesh(new THREE.SphereGeometry(1300, 28, 20), new THREE.MeshStandardMaterial({ color: '#7a5ad8', roughness: 0.9, emissive: '#2a1a5a', emissiveIntensity: 0.9 })));
+    const grg = new THREE.Mesh(new THREE.RingGeometry(1650, 2600, 48), new THREE.MeshBasicMaterial({ color: '#d8c8ff', side: THREE.DoubleSide, transparent: true, opacity: 0.7 })); grg.rotation.x = 1.2; giant.add(grg);
+    pan.add(giant);
+    trip.add(pan);
     // three Venture Stars: long white carriers with blue engines and a glowing drop bay underneath
     const white = new THREE.MeshStandardMaterial({ color: '#dfe6f0', metalness: 0.5, roughness: 0.4 });
     const dark = new THREE.MeshStandardMaterial({ color: '#39404e', metalness: 0.6, roughness: 0.5 });
@@ -56,7 +83,10 @@ export class VentureScene {
     s.add(this.mechs);
   }
 
-  start(onDone) {
+  start(onDone, mode = 'drop') {
+    this.mode = mode === 'pandora' ? 'pandora' : 'drop';
+    const go = this.mode === 'pandora';
+    this.trip.visible = go; this.alienPlanet.visible = !go; this.shield.visible = !go; this.mechs.visible = !go;
     this.onDone = onDone; this.t = 0; this.beat = ''; this.active = true;
     this.app.nav.clear(); this.app.nav.show(false); this.app.game.hud.show(false); audio.stopLoops();
     $('cine').classList.add('show');
@@ -77,6 +107,7 @@ export class VentureScene {
     if (!this.active) return;
     const t = this.t += dt, cam = this.camera;
     cam.aspect = window.innerWidth / window.innerHeight; cam.updateProjectionMatrix();
+    if (this.mode === 'pandora') { this.updateTrip(t); return; }
     this.shield.rotation.y = t * 0.02;
     const k = Math.min(1, t / T.OPEN), e = 1 - (1 - k) ** 3;
     this.stars.forEach((g, i) => { g.position.copy(g.userData.home).add(_p.set(0, 0, -2600 * (1 - e))); g.position.y += Math.sin(t * 0.7 + i) * 4; });
@@ -99,5 +130,33 @@ export class VentureScene {
     this.mechs.instanceMatrix.needsUpdate = true;
     if (this.mechs.instanceColor) this.mechs.instanceColor.needsUpdate = true;
     if (t >= T.END) this.finish();
+  }
+
+  // leaving the Earth (0-9 s), then arriving at Pandora (9-21 s)
+  updateTrip(t) {
+    const cam = this.camera;
+    this.bayMat.opacity = 0;
+    this.stars.forEach((g, i) => { g.position.copy(g.userData.home); g.position.y += Math.sin(t * 0.7 + i) * 4; });
+    this.holeRing.rotation.z = t * 0.6;
+    // behind the ships: the Earth gets pulled into the black hole
+    const pull = Math.min(1, Math.max(0, (t - 3) / 5)), back = -3400 - t * 220;
+    this.hole.position.set(900, 350, back - 900);
+    this.earth.position.set(-700, -450, back).lerp(this.hole.position, pull * pull);
+    this.earth.scale.setScalar(Math.max(0.02, 1 - pull * 0.98));
+    this.earth.rotation.y = t * 0.1;
+    // ahead of them: Pandora gets closer
+    this.pandora.position.set(300, -700, Math.max(4200, 15000 - Math.max(0, t - 9) * 1000));
+    this.pandora.rotation.y = t * 0.03;
+    if (t < 9) {
+      cam.position.set(560 - t * 10, 150, 880 + t * 12); cam.lookAt(0, -40, -500);
+      if (t < 4) { if (this.enter('leave')) { this.say('LEAVING EARTH', 'nobody could stop the black hole'); audio.play('rumble'); audio.play('jet'); } }
+      else if (this.enter('ships')) { this.say('THE VENTURE STARS', 'the ships that carried our mechs are carrying everyone now'); audio.play('uiBig'); }
+    } else {
+      const u = t - 9;
+      cam.position.set(-430 + u * 8, 210, -1350 + u * 20); cam.lookAt(150, -200, 2600);
+      if (u < 6) { if (this.enter('fly')) { this.say('A NEW HOME', 'people, Jaegers, tripods and friendly kaiju, all together'); audio.play('jet'); } }
+      else if (this.enter('pandora')) { this.say('PANDORA', 'two suns, crystal forests, and no black hole'); audio.play('uiBig'); }
+    }
+    if (t >= 21) this.finish();
   }
 }
