@@ -29,7 +29,7 @@ export const MOON_SHOT = {
 // 1 means "the same as the biggest normal kaiju". All 1 right now. You decide!
 export const PLANET_TITAN = {
   health: 10,  // how much damage it can take (Patrick picked 10)
-  damage: 1,   // how hard it hits
+  damage: 5,   // how hard it hits (Patrick picked 5: "a challenge")
   speed: 1,    // how fast it walks
   size: 1,     // how big it is
 };
