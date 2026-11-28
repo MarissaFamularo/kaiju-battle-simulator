@@ -391,6 +391,17 @@ Object.assign(TRIPODS, {
   },
 });
 
+// Chapter 2 part 2 (Patrick, 2026-11-28): "to destroy the Tri Legion". Its last boss is Claude's call.
+Object.assign(TRIPODS, {
+  legionWarlord: {
+    id: 'legionWarlord', name: 'LEGION WARLORD', short: 'Warlord', size: 3, hull: 2.5, legion: true, boss: '#ffd23a', radar: 4,
+    hp: 6500, speed: 11, laser: 5, minigun: 6, fireEvery: 3, big: 26, bigEvery: 7, bigRange: 680, storm: 22, stormEvery: 8, stomp: 60,
+    shield: 600, shieldWait: 6, range: 640, cone: 0.3, lose: 14, far: 720,
+    summon: { type: 'legionTrooper', every: 26, max: 2 },
+    intro: 'The LEGION WARLORD! The boss of the whole Tri Legion. Shield, lasers, lightning, and it calls Troopers. Everybody attack!',
+  },
+});
+
 // Invasion mode waves: numbers are kaiju categories, 'T' is an attacker tripod.
 export const INVASION_WAVES = [
   ['T'],

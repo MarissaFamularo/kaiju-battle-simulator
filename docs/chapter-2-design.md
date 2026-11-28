@@ -271,3 +271,12 @@ Built the same day. **Claude's calls:**
 4. Harvester, Uber Pod, Laser Blaster weapon, campaign missions. **(Built 2026-11-27. Mission list is Claude's call, in `src/campaign.js`: First Contact, Supply Run, Rescue, The Harvester, Hold the Bunker, Monsters of the Crater, The Uber Pod.)**
    Mission 8, The Emperor Pod, added the same day.
 5. The new space intro. **(Built 2026-11-27: `src/scenes/invasionIntro.js`, about 47 seconds, shown on the first chapter 2 launch each visit.)**
+
+## Story chapter 2, part 2: The Truce (2026-11-28)
+
+Patrick's words: "More campaign. This time moon loiter kaiju have been hurting the tripods so we team up with them to destroy the Tri Legion. Kaiju are corrupted so they are stronger." Asked who "them" is, he picked: **the tripods**.
+
+- Tripods fight on our side in missions 42 to 44 (`allies: [...]` on a mission, `spawnAllyPod`, blue lights, green on radar).
+- Moon Kaiju (`corrupt: true` on a Kaiju) and the Tri Legion are the enemies; they leave each other alone.
+- **How much stronger a Moon Kaiju is belongs to Patrick**: `src/patrick.js` ("Patrick's Numbers"). All 1 until he changes them. Mom asked (same day) that he does some of the coding himself, so new features should leave him a piece there.
+- Claude's calls: the three missions, the Legion Warlord boss, a Forge building only Troopers during the truce.

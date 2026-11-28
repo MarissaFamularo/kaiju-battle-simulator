@@ -226,14 +226,15 @@ function place(mesh, a, b) {
 }
 
 export class Tripod {
-  constructor(game, { type = 'attacker', x = 0, z = 0, awake = false }) {
+  constructor(game, { type = 'attacker', x = 0, z = 0, awake = false, ally = false }) {
     this.game = game;
     this.isTripod = true;
     this.type = type;
     this.spec = TRIPODS[type];
-    this.friendly = !!this.spec.human;   // human-made walkers fight for us
+    this.friendly = !!this.spec.human || ally;   // human-made walkers fight for us; so do alien tripods in the truce (chapter 2 part 2)
+    this.ally = ally;
     this.cat = this.spec.radar || 2; // radar dot size
-    this.name = `${this.spec.short} ${NAMES[nameIdx++ % NAMES.length]}`;
+    this.name = `${ally ? 'Ally ' : ''}${this.spec.short} ${NAMES[nameIdx++ % NAMES.length]}`;
     this.blinkCd = 4; this.leechT = 0;
     const S = this.spec.size;
     this.stand = STAND * S; this.l1 = L1 * S; this.l2 = L2 * S; this.footR = FOOT_R * S; // bigger types stand taller
@@ -387,7 +388,7 @@ export class Tripod {
       this.summonCd -= dt;
       const sm = sp.summon;
       // a Legion Forge can build any kind (sm.types); it stops while there are already plenty of tripods around
-      const made = sm.types ? sm.types[Math.floor(Math.random() * sm.types.length)] : sm.type;
+      const made = g.mission && g.mission.truce ? 'legionTrooper' : sm.types ? sm.types[Math.floor(Math.random() * sm.types.length)] : sm.type; // in the truce the tripods are ours, so a Forge can only build Troopers
       const have = sm.types ? g.kaijus.filter((k) => k.isTripod && !k.isShip && !k.friendly && !k.dead && k !== this).length : g.kaijus.filter((k) => k.type === sm.type && !k.dead).length;
       if (this.summonCd <= 0 && have < sm.max) {
         this.summonCd = sm.every;
@@ -490,6 +491,7 @@ export class Tripod {
       if (k === this || k.dead || k.emerging || k.cloaked) continue;
       // sides: alien tripods fight wild kaiju and everything on the human side; human walkers fight everything that is not
       if (this.friendly ? k.friendly : (k.isTripod && !k.friendly)) continue;
+      if (this.spec.legion && k.corrupt) continue; // the Legion and the Moon's kaiju are on the same side
       const d = k.pos.distanceTo(this.pos);
       if (d < bd) { bd = d; best = k; }
     }

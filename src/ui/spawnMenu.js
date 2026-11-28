@@ -43,9 +43,13 @@ const CHOICES = [
   { id: 'overlord', label: 'Boss Pod: Overlord' },
   { id: 'friend', label: 'FRIEND: a linked kaiju', ally: true },
   { id: 'walker', label: 'FRIEND: a human Guardian Walker', ally: true },
+  { id: 'allyPod', label: 'FRIEND: a tripod on your side', ally: true },
+  { id: 'moon3', label: 'MOON KAIJU (corrupted, big)' },
+  { id: 'moon5', label: 'MOON KAIJU (corrupted, giant)' },
   { id: 'legionTrooper', label: 'Legion Trooper' },
   { id: 'legionForge', label: 'Legion Forge (builds any tripod)' },
   { id: 'legionGeneral', label: 'LEGION GENERAL' },
+  { id: 'legionWarlord', label: 'LEGION WARLORD' },
   { id: 'destroyer', label: 'Star Destroyer' },
   { id: 'ship', label: 'Alien Dropship (drops 2, then leaves)' },
   { id: 'mothership', label: 'The Mothership' },
@@ -102,12 +106,13 @@ export class SpawnMenu {
     if (!c) return;
     if (c.ally) {
       if (g.kaijus.filter((k) => !k.dead && k.friendly).length >= (g.lowPower ? 2 : 4)) { g.hud.alert('YOU HAVE ENOUGH FRIENDS OUT RIGHT NOW', 2.5); return; }
-      if (c.id === 'friend') g.spawnFriend(); else g.spawnWalker();
+      if (c.id === 'friend') g.spawnFriend(); else if (c.id === 'allyPod') g.spawnAllyPod(['attacker', 'tank', 'gatling', 'flame', 'uber'][Math.floor(Math.random() * 5)]); else g.spawnWalker();
       return;
     }
     const busy = g.kaijus.filter((k) => !k.dead && !k.friendly).length + g.warnings.length;
     if (busy >= (g.lowPower ? 6 : MAX_ENEMIES)) { g.hud.alert('TOO MANY BAD GUYS! BEAT SOME FIRST', 2.5); return; }
     if (/^k\d$/.test(c.id)) g.queueKaiju(+c.id[1]);
+    else if (/^moon\d$/.test(c.id)) g.spawnMoonKaiju(+c.id[4]);
     else if (c.id === 'baby') { const m = g.mech.pos, a = g.view.yaw; for (let i = 0; i < 4; i++) g.spawnAwake('baby', m.x + Math.sin(a) * 260 + (i - 1.5) * 40, m.z + Math.cos(a) * 260 + (i % 2) * 40); g.hud.alert('BABY TRIPODS!', 3, true); }
     else if (c.id === 'ship') g.queueShip(['attacker', ['sprinter', 'shield', 'mortar', 'ghost', 'splitter', 'sniper', 'repair', 'flame', 'thunder'][Math.floor(Math.random() * 9)]]);
     else if (c.id === 'destroyer') g.queueShip(['legionTrooper', 'legionTrooper'], 'destroyer');

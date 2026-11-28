@@ -824,4 +824,67 @@ export const MISSIONS = [
     failed: () => null,
     win: 'The General has fallen! But the Moon is awake, it is angry, and it is still staring down at the Earth. To be continued...',
   },
+  // ================================================================== CHAPTER 2, PART 2: THE TRUCE
+  // Patrick, 2026-11-28: "More campaign. This time moon [loiter] kaiju have been hurting the tripods, so we team
+  // up with them to destroy the Tri Legion. Kaiju are corrupted so they are stronger." Asked who "them" is: THE
+  // TRIPODS. So the tripods are on our side here; the corrupted Moon kaiju and the Tri Legion are the enemies.
+  {
+    title: 'The Truce',
+    part: 12, legion: true, truce: true, scouts: 3, allies: ['attacker', 'tank', 'gatling'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'CHAPTER 2, PART 2: THE TRUCE. The Moon has corrupted the kaiju. They glow orange, they are bigger and stronger, and they have been smashing the tripods. So the tripods want to team up with US. The tripods with blue lights are on your side now. Together, beat 5 Moon Kaiju!',
+    start(g, s) { s.sent = 0; s.wait = 4; g.moonAwake = 1; },
+    tick(g, s, dt) {
+      s.wait -= dt;
+      if (s.sent >= 5 || s.wait > 0 || living(g).length >= 2) return;
+      s.wait = 9; s.sent++;
+      g.spawnMoonKaiju(s.sent >= 5 ? 4 : s.sent >= 3 ? 3 : 2);
+    },
+    goal: (g) => `Beat the Moon Kaiju with your tripod allies (${Math.min(5, g.stats.moonKaiju || 0)}/5)`,
+    done: (g, s) => s.sent >= 5 && (g.stats.moonKaiju || 0) >= 5 && noneComing(g),
+    failed: () => null,
+    win: 'Five Moon Kaiju beaten, and the tripods fought right beside you. The truce is real. Now for the Tri Legion.',
+  },
+  {
+    title: 'Side by Side',
+    part: 12, legion: true, truce: true, scouts: 3, allies: ['uber', 'flame', 'tank', 'sprinter'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'The Tri Legion is furious that the tripods changed sides. A Star Destroyer is coming down with Legion Troopers, then a Legion Forge to build more Troopers. And the Moon keeps sending its kaiju. Fight side by side with the tripods!',
+    start(g, s) { g.queueShip(['legionTrooper', 'legionTrooper'], 'destroyer'); s.sent = true; s.forge = false; s.k = 20; s.kn = 0; g.moonAwake = 1; },
+    tick(g, s, dt) {
+      s.k -= dt;
+      if (s.k <= 0 && s.kn < 3 && living(g, (k) => k.corrupt).length < 1) { s.k = 35; s.kn++; g.spawnMoonKaiju(3); }
+      if (!s.forge && beaten(g, 'destroyer') >= 1) {
+        s.forge = true;
+        const m = g.mech.pos, B = g.city.bound - 250;
+        g.spawnAwake('legionForge', Math.max(-B, Math.min(B, m.x + Math.sin(g.mech.yaw) * 420)), Math.max(g.city.waterEdge + 200, Math.min(B, m.z + Math.cos(g.mech.yaw) * 420)));
+        g.hud.alert('A LEGION FORGE!', 4, true);
+        g.nav.say('rise_legionForge2', 'A Legion Forge! The tripods will not listen to it any more, so it is building Legion Troopers. Destroy it!', 3, 0);
+      }
+    },
+    goal: (g, s) => (!beaten(g, 'destroyer') ? 'Shoot down the Star Destroyer' : !beaten(g, 'legionForge') ? 'Destroy the Legion Forge' : 'Beat everything that is left'),
+    done: (g, s) => s.forge && beaten(g, 'legionForge') >= 1 && noneComing(g),
+    failed: () => null,
+    win: 'The Star Destroyer and the Forge are gone. There is only one thing left: the Legion Warlord, and the last of the fleet.',
+  },
+  {
+    title: 'Destroy the Tri Legion',
+    part: 12, legion: true, truce: true, scouts: 4, walkers: 1, allies: ['uber', 'titan', 'gatling', 'tank'], allyFrames: ['titan', 'ranger', 'titan', 'scout'],
+    brief: 'This is it. The LEGION WARLORD, the boss of the whole Tri Legion, is here with its last two Star Destroyers and the biggest Moon Kaiju yet. Humans, Jaegers and tripods, all on one team. Destroy the Tri Legion!',
+    start(g, s) {
+      const m = g.mech.pos, B = g.city.bound - 300;
+      g.spawnAwake('legionWarlord', Math.max(-B, Math.min(B, m.x + Math.sin(g.mech.yaw) * 600)), Math.max(g.city.waterEdge + 250, Math.min(B, m.z + Math.cos(g.mech.yaw) * 600)));
+      g.queueShip(['legionTrooper'], 'destroyer');
+      s.sent = true; s.k = 25; s.kn = 0; s.second = false; g.moonAwake = 1;
+      g.hud.alert('THE LEGION WARLORD', 5, true);
+      g.nav.say('rise_legionWarlord', 'The LEGION WARLORD! The boss of the whole Tri Legion. It is even bigger than the General. All of us together, tripods too. Attack!', 3, 0);
+    },
+    tick(g, s, dt) {
+      if (!s.second && beaten(g, 'destroyer') >= 1) { s.second = true; g.queueShip(['legionTrooper'], 'destroyer'); } // the second Star Destroyer waits for the first to fall
+      s.k -= dt;
+      if (s.k <= 0 && s.kn < 3 && living(g, (k) => k.corrupt).length < 1 && !beaten(g, 'legionWarlord')) { s.k = 40; s.kn++; g.spawnMoonKaiju(s.kn === 3 ? 5 : 4); }
+    },
+    goal: (g) => (beaten(g, 'legionWarlord') ? 'Beat the last of the Legion and the Moon Kaiju' : 'Destroy the LEGION WARLORD'),
+    done: (g, s) => s.sent && beaten(g, 'legionWarlord') >= 1 && beaten(g, 'destroyer') >= 2 && noneComing(g),
+    failed: () => null,
+    win: 'THE TRI LEGION IS DESTROYED! Humans and tripods did it together. But the Moon is still up there, still awake, still making Moon Kaiju...',
+  },
 ];

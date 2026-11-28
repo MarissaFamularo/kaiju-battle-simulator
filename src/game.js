@@ -237,6 +237,25 @@ export class Game {
     return t;
   }
 
+  // Chapter 2 part 2: the truce. An alien tripod that fights on OUR side (blue lights, green on the radar).
+  spawnAllyPod(type = 'attacker') {
+    const m = this.mech, a = Math.random() * 6.28, d = 150 + Math.random() * 110, B = this.city.bound - 150;
+    const t = this.spawnAwake(type, THREE.MathUtils.clamp(m.pos.x + Math.cos(a) * d, -B, B), THREE.MathUtils.clamp(m.pos.z + Math.sin(a) * d, this.city.waterEdge + 120, B), true);
+    this.nav.say('allyPod', `${t.name} is on OUR side now! Look for the blue lights. You cannot hurt it, and it will not hurt you.`, 2, 40);
+    return t;
+  }
+
+  // Chapter 2 part 2: a kaiju the Moon has corrupted. Bigger, faster, and it hits harder. It comes up near you.
+  spawnMoonKaiju(cat = 3) {
+    const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 2.6, d = 300 + Math.random() * 200, B = this.city.bound - 150;
+    const k = new Kaiju(this, { cat, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground', corrupt: true });
+    this.kaijus.push(k);
+    this.hud.alert(`MOON KAIJU: ${k.name.toUpperCase()}`, 4, true);
+    this.nav.say('moonKaiju', `A Moon Kaiju! The Moon has corrupted it. See the orange glow? It is bigger and stronger than a normal one. Category ${cat}!`, 3, 20);
+    this.shake(1.2, k.pos);
+    return k;
+  }
+
   // Part 4: the tripods' base under the Earth. Turns wherever you are into a cave, and puts the Core Reactor in it.
   enterCore(x, z) {
     this.scene.fog = new THREE.Fog('#2a0a0a', 180, 1500);
@@ -447,8 +466,8 @@ enterRift(count = 1, unstable = false) {
   }
 
   // a tripod that is already awake and walking (part 3: nothing is asleep underground any more)
-  spawnAwake(type, x, z) {
-    const t = new Tripod(this, { type, x, z, awake: true });
+  spawnAwake(type, x, z, ally = false) {
+    const t = new Tripod(this, { type, x, z, awake: true, ally });
     this.kaijus.push(t);
     return t;
   }
@@ -595,7 +614,7 @@ enterRift(count = 1, unstable = false) {
   }
 
   onTripodKilled(t) {
-    if (t.friendly) { this.hud.alert(`OUR ${t.name.toUpperCase()} WAS DESTROYED`, 3); this.nav.say('walkerDown', `We lost ${t.name}! The crew got out safely.`, 2, 10); return; }
+    if (t.friendly) { this.hud.alert(`OUR ${t.name.toUpperCase()} WAS DESTROYED`, 3); this.nav.say('walkerDown', t.ally ? `We lost ${t.name}! It fought on our side to the end.` : `We lost ${t.name}! The crew got out safely.`, 2, 10); return; }
     this.stats.kills++;
     this.stats.tripods++;
     this.stats.byType[t.type] = (this.stats.byType[t.type] || 0) + 1;
@@ -862,7 +881,7 @@ enterRift(count = 1, unstable = false) {
     if (this.mission && this.mission.rift) this.enterRift(this.mission.rift === true ? 1 : this.mission.rift, !!this.mission.storm);
     if (this.megaOn && this.scene.fog) { this.scene.fog.near = 1100; this.scene.fog.far = 7000; } // you are 5 times bigger, so you see 5 times farther
     if (this.mission && this.mission.alien) { this.enterAlienPlanet(); this.addArmy(this.mech.pos.x, this.mech.pos.z, this.mech.yaw); }
-    if (this.mission) { for (let i = 0; i < (this.mission.friends || 0); i++) this.spawnFriend(); for (let i = 0; i < (this.mission.walkers || 0); i++) this.spawnWalker(); }
+    if (this.mission) { for (let i = 0; i < (this.mission.friends || 0); i++) this.spawnFriend(); for (let i = 0; i < (this.mission.walkers || 0); i++) this.spawnWalker(); for (const ty of (this.mission.allies || [])) this.spawnAllyPod(ty); }
     if (!['campaign', 'mission'].includes(this.mode)) {
       this.scouts.deploy(this.mode === 'freeplay' ? 3 : 2);
       setTimeout(() => this.nav.say('scouts', 'Scout Jaegers are patrolling with you. They are the small colored arrows on your radar, and they shoot at any bad guy they find.', 2, 0), 38000);
@@ -1175,6 +1194,7 @@ enterRift(count = 1, unstable = false) {
   }
 
   onKaijuKilled(k) {
+    if (k.corrupt) this.stats.moonKaiju = (this.stats.moonKaiju || 0) + 1;
     if (k.friendly) { this.hud.alert(`${k.name.toUpperCase()} IS DOWN`, 3); this.nav.say('friendDown', `${k.name} cannot fight any more. It fought bravely for its home.`, 2, 0); return; }
     this.stats.kills++;
     this.fieldRepair();

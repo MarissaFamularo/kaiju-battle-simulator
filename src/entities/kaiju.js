@@ -7,10 +7,11 @@ const PRE = ['Razor', 'Skull', 'Thunder', 'Gore', 'Spine', 'Doom', 'Crag', 'Veno
 const SUF = ['back', 'maw', 'jaw', 'fang', 'claw', 'horn', 'tail', 'crusher', 'scale', 'tooth', 'spitter', 'breaker', 'stomper', 'ripper'];
 const TYPES = ['brute', 'stalker', 'hammer'];
 
+import { MOON_KAIJU } from '../patrick.js';
 const _v = new THREE.Vector3();
 
 export class Kaiju {
-  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false }) {
+  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false }) {
     this.game = game;
     this.friendly = friendly;   // part 4: a kaiju a human has linked with. It only fights the aliens.
     const c = KAIJU_CATS[cat];
@@ -61,6 +62,22 @@ export class Kaiju {
       this.halo = new THREE.Mesh(new THREE.TorusGeometry(this.model.radius * 0.55, 1.4, 8, 30), this.haloMat);
       this.halo.rotation.x = Math.PI / 2; this.halo.position.y = this.model.height * 1.15;
       this.root.add(this.halo);
+    }
+    if (corrupt) {
+      // Chapter 2 part 2 (Patrick): the Moon has corrupted these kaiju, "so they are stronger"
+      this.corrupt = true;
+      this.name = 'Moon ' + this.name;
+      // how much stronger is up to Patrick: the numbers live in src/patrick.js
+      const P = MOON_KAIJU, num = (v) => (Number.isFinite(+v) && +v > 0 ? Math.min(10, +v) : 1);
+      this.maxHp = this.hp = Math.round(this.hp * num(P.health));
+      this.dmg *= num(P.damage); this.speed *= num(P.speed);
+      this.scale *= Math.min(3, num(P.size)); this.root.scale.setScalar(this.scale);
+      this.radius = this.model.radius * this.scale; this.height = this.model.height * this.scale;
+      const mm = this.model.mats; let glowCol = '#ffb04a'; try { glowCol = new THREE.Color(P.glow).getStyle(); } catch (e) { /* a colour the game cannot read: keep orange */ }
+      mm.skin.color.set('#3a2a4a'); mm.skin.emissive.set(glowCol); mm.skin.emissiveIntensity = 0.38;
+      mm.belly.color.set('#241a30');
+      mm.glow.emissive.set(glowCol); mm.mouth.emissive.set(glowCol); mm.mouth.emissiveIntensity = 2;
+      mm.spike.emissive.set(glowCol); mm.spike.emissiveIntensity = 0.9;
     }
     game.scene.add(this.root);
     this.body = game.physics.kinematicBall(x, -50, z, this.radius * 0.9);
@@ -197,6 +214,7 @@ export class Kaiju {
     // kaiju and tripods fight each other
     for (const t of g.kaijus) {
       if (!t.isTripod || t.isShip || t.dead || t.emerging) continue; // kaiju cannot reach a ship
+      if (this.corrupt && t.spec && t.spec.legion) continue; // the Moon's kaiju leave the Tri Legion alone
       const d = t.pos.distanceTo(this.pos);
       if (d < 320) cands.push({ kind: 'tripod', ent: t, pos: t.pos, radius: t.radius, score: d * 0.9 });
     }
