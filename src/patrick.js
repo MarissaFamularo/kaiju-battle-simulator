@@ -31,7 +31,7 @@ export const PLANET_TITAN = {
   health: 10,  // how much damage it can take (Patrick picked 10)
   damage: 5,   // how hard it hits (Patrick picked 5: "a challenge")
   speed: 1,    // how fast it walks
-  size: 1,     // how big it is
+  size: 3,     // how big it is (Patrick picked 3, the biggest allowed)
 };
 
 // THE HUNGRY PLANETS
