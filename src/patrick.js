@@ -6,12 +6,12 @@
 
 // MOON KAIJU: the kaiju that the Moon corrupted.
 // 1 means "the same as a normal kaiju". 2 means "twice as much". 0.5 means "half".
-// Patrick picked 6, 4, 8, 3 on 2026-11-28.
+// Patrick picked 6, 4, 8, 3 first, played it, said "too strong", and balanced it to 2, 2, 2, 2 (2026-11-28).
 export const MOON_KAIJU = {
-  health: 6,        // how much damage it can take before it falls
-  damage: 4,        // how hard it hits
-  speed: 8,         // how fast it walks
-  size: 3,          // how big it is
+  health: 2,        // how much damage it can take before it falls
+  damage: 2,        // how hard it hits
+  speed: 2,         // how fast it walks
+  size: 2,          // how big it is
   glow: '#ffb04a',  // its glow colour. '#ffb04a' is orange. Try '#ff0000' (red) or '#00ff00' (green)
 };
 
