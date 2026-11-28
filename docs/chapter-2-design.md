@@ -282,3 +282,12 @@ Patrick's words: "More campaign. This time moon loiter kaiju have been hurting t
 - Claude's calls: the three missions, the Legion Warlord boss, a Forge building only Troopers during the truce.
 - Mission 45, Shoot the Moon (Patrick, 2026-11-28: "the tripods shoot all their lasers at the Moon and destroy it"). The tripods charge, fire together, the Moon breaks into pieces and the Moon Kaiju fall. His to set in `src/patrick.js` (`MOON_SHOT`): how many tripods, charge seconds, laser colour, Moon pieces. The charging and the Moon Beams/Kaiju during it are Claude's calls.
 - End of mission 45 (Patrick, 2026-11-28: "make the sky show all of the planets. At the end the planets wake up, and the Earth"). After the Moon breaks, seven planets grow into the sky and each opens an eye; then the ground shakes and the Earth wakes up. Eye colour is his (`MOON_SHOT.planetEyeColor`). How the Earth "wakes" (shaking, green rings, the words) is Claude's call: there is no picture of the Earth with an eye.
+
+## Story chapter 3: The Hungry Planets (2026-11-28)
+
+Patrick's words: "Make the planets get closer to eat the Earth in the new campaign." "For the gas giants a hand comes and grabs it then destroys it and some moons hit the Earth. For the rocky planets they get destroyed by a nuke and planet titans come."
+
+- Mission 46, The Rocky Planets: Mercury, Venus, Mars each come close (mouth opens), get nuked, and a Planet Titan (a Kaiju with `titan`) climbs out.
+- Mission 47, The Gas Giants: Jupiter, Saturn, Uranus, Neptune each come close, a giant hand grabs and crushes it, then its moons fall (rings on the ground, dodge).
+- His to set in `src/patrick.js`: `PLANET_TITAN` (all 1 for now), `HUNGRY.moonsPerGiant`, `HUNGRY.handColor`.
+- Claude's calls: the order and timing, the nuke launching by itself on a countdown, the hand being a mystery ("whose hand was that?").

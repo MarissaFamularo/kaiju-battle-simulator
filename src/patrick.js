@@ -24,3 +24,18 @@ export const MOON_SHOT = {
   moonPieces: 40,         // how many pieces the Moon breaks into (10 to 80)
   planetEyeColor: '#ffffff', // the colour of the planets' eyes when they wake up at the end
 };
+
+// PLANET TITANS: the giants that come when a rocky planet gets nuked.
+// 1 means "the same as the biggest normal kaiju". All 1 right now. You decide!
+export const PLANET_TITAN = {
+  health: 1,   // how much damage it can take
+  damage: 1,   // how hard it hits
+  speed: 1,    // how fast it walks
+  size: 1,     // how big it is
+};
+
+// THE HUNGRY PLANETS
+export const HUNGRY = {
+  moonsPerGiant: 5,       // how many moons hit the Earth after each gas giant is crushed (1 to 12)
+  handColor: '#2f8f5a',   // the colour of the giant hand
+};

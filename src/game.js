@@ -26,6 +26,7 @@ const LAND = new THREE.Vector3(0, 0, 60);
 // third-person camera framing (multiplied by the Jaeger's size)
 const CAM = { height: 72, dist: 150, side: 40 };
 
+const _handFrom = new THREE.Vector3();
 export class Game {
   constructor(app) {
     this.app = app;
@@ -427,11 +428,105 @@ export class Game {
       const white = new THREE.Mesh(new THREE.SphereGeometry(R * 0.4, 20, 14), new THREE.MeshBasicMaterial({ color: eyeCol, ...noFog })); white.scale.z = 0.2; eye.add(white);
       const pupil = new THREE.Mesh(new THREE.SphereGeometry(R * 0.17, 14, 10), new THREE.MeshBasicMaterial({ color: '#12060a', ...noFog })); pupil.scale.set(0.5, 1, 0.3); pupil.position.z = R * 0.07; eye.add(pupil);
       eye.position.z = R * 0.97; eye.scale.y = 0.02; p.add(eye);
+      const mouth = new THREE.Mesh(new THREE.SphereGeometry(R * 0.5, 20, 12), new THREE.MeshBasicMaterial({ color: '#1a0508', ...noFog })); // it opens when the planet gets hungry
+      mouth.scale.set(1, 0.02, 0.2); mouth.position.set(0, -R * 0.55, R * 0.8); p.add(mouth);
+      p.traverse((o) => { if (o.isMesh) o.renderOrder = 3; }); p.children[0].renderOrder = 2; pupil.renderOrder = 4; // no depth in the sky, so say what is in front
       p.scale.setScalar(0.001);
       this.sky.add(p);
-      this.planets.push({ name, p, eye, pupil, R, t: -i * 1.1 }); // they show up, and wake up, one after another
+      this.planets.push({ name, p, eye, pupil, mouth, R, col, base: p.position.clone(), near: 0, squash: 1, t: -i * 1.1 }); // they show up, and wake up, one after another
     });
     this.hud.alert('LOOK UP! THE PLANETS!', 5, true);
+  }
+
+  // ---- Chapter 3: THE HUNGRY PLANETS (Patrick, 2026-11-28)
+  planetByName(name) { return this.planets && this.planets.find((q) => q.name === name); }
+
+  // a planet breaks into pieces of its own colour
+  shatterPlanet(q) {
+    if (!q || q.gone) return;
+    q.gone = true; q.p.visible = false;
+    const mat = new THREE.MeshBasicMaterial({ color: q.col, fog: false, depthWrite: false });
+    this.moonBits = this.moonBits || [];
+    const size = q.R * q.p.scale.x;
+    for (let i = 0; i < (this.lowPower ? 12 : 22); i++) {
+      const bit = new THREE.Mesh(new THREE.DodecahedronGeometry(size * (0.12 + Math.random() * 0.25), 0), mat);
+      const d = new THREE.Vector3().randomDirection();
+      bit.position.copy(q.p.position).addScaledVector(d, size * 0.4);
+      bit.userData.v = d.multiplyScalar(60 + Math.random() * 200); bit.userData.s = new THREE.Vector3().randomDirection();
+      this.sky.add(bit); this.moonBits.push(bit);
+    }
+    const near = q.p.position.clone().normalize().multiplyScalar(1300).add(this.camera.position);
+    this.fx.flash(near, '#fff2c8', 60000, 1.0);
+    for (let i = 0; i < 6; i++) this.fx.glow(near.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(140)), new THREE.Color(q.col), 300, 1.4);
+    audio.play('thunder', this.mech.pos, 1.6); this.shake(1.8, this.mech.pos);
+  }
+
+  // "the rocky planets get destroyed by a nuke": the rocket's trail goes up from beside you
+  nukeTrail(q) {
+    const from = new THREE.Vector3(this.mech.pos.x + 80, this.mech.pos.y + 10, this.mech.pos.z + 80);
+    const to = q.p.getWorldPosition(new THREE.Vector3()).sub(from).normalize().multiplyScalar(1500).add(from);
+    for (let i = 0; i <= 30; i++) this.fx.glow(from.clone().lerp(to, i / 30), new THREE.Color(i % 2 ? '#fff2a8' : '#ff9a3a'), 30 + i, 0.5 + i * 0.03);
+    this.fx.explosion(from, 1.5); audio.play('uiBig');
+    this.hud.alert(`NUKE LAUNCHED AT ${q.name.toUpperCase()}!`, 4, true);
+  }
+
+  // "for the gas giants a hand comes and grabs it then destroys it"
+  handGrab(q, color = '#2f8f5a') {
+    if (!q || q.gone || q.hand) return;
+    let col = '#2f8f5a'; try { col = '#' + new THREE.Color(color).getHexString(); } catch (e) { /* keep green */ }
+    const mat = new THREE.MeshBasicMaterial({ color: col, fog: false, depthWrite: false }), dark = new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(0.7), fog: false, depthWrite: false });
+    const g = new THREE.Group(), R = q.R;
+    g.quaternion.copy(q.p.quaternion);
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(R * 2.3, R * 2.3, R * 0.6), mat); palm.position.z = -R * 1.25; g.add(palm);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(R * 1.3, R * 9, R * 0.6), dark); arm.position.set(0, -R * 5.6, -R * 1.25); g.add(arm);
+    const fingers = [];
+    for (let i = 0; i < 5; i++) {
+      const piv = new THREE.Group(), thumb = i === 4;
+      const f = new THREE.Mesh(new THREE.BoxGeometry(R * 0.5, R * 2.2, R * 0.5), i % 2 ? dark : mat); f.position.y = R * 1.1; piv.add(f);
+      if (thumb) { piv.position.set(R * 1.3, -R * 0.4, -R * 1.25); piv.rotation.z = -1.1; } else piv.position.set((i - 1.5) * R * 0.6, R * 1.15, -R * 1.25);
+      g.add(piv); fingers.push(piv);
+    }
+    palm.renderOrder = 1; arm.renderOrder = 1; for (const f of fingers) f.children[0].renderOrder = 5; // palm behind the planet, fingers in front
+    this.sky.add(g);
+    q.hand = { g, fingers, t: 0 };
+    this.hud.alert(`A GIANT HAND IS GRABBING ${q.name.toUpperCase()}!`, 5, true);
+  }
+
+  updateHand(q, big, dt) {
+    const h = q.hand; h.t += dt;
+    const u = h.t, target = q.p.position, start = _handFrom.copy(target); start.y -= 4200;
+    const a = u < 2.5 ? u / 2.5 : u > 4.6 ? Math.max(0, 1 - (u - 4.6) / 1.8) : 1;
+    h.g.position.lerpVectors(start, target, a * a * (3 - 2 * a));
+    h.g.scale.setScalar(big);
+    const close = THREE.MathUtils.clamp((u - 2.5) / 1.1, 0, 1);
+    for (const f of h.fingers) f.rotation.x = close * 1.5;
+    q.squash = 1 - THREE.MathUtils.clamp((u - 3.3) / 0.9, 0, 1) * 0.6; // the planet gets squeezed
+    if (u > 4.2 && !q.gone) this.shatterPlanet(q);
+    if (u > 6.5) { this.sky.remove(h.g); q.hand = null; }
+  }
+
+  // "and some moons hit the earth": one of the crushed giant's moons lands where the ring was
+  moonStrike(x, z) {
+    const to = new THREE.Vector3(x, this.city.groundAt(x, z) + 4, z);
+    const from = to.clone().add(new THREE.Vector3(500, 1300, -400));
+    for (let i = 0; i <= 22; i++) this.fx.glow(from.clone().lerp(to, i / 22), new THREE.Color(i % 3 ? '#c4c4d0' : '#ff9a3a'), 46, 0.6);
+    this.fx.explosion(to, 2.4); this.fx.flash(to, '#ffd28a', 14000, 0.4);
+    this.city.damageArea(to, 50, 1000, { source: 'tripod', force: 2 });
+    audio.play('thunder', to, 1.3); this.shake(1.6, to);
+    const m = this.mech;
+    if (m && !m.dead && Math.hypot(m.pos.x - x, m.pos.z - z) < 44 + m.radius) m.takeDamage(40 * (m.mega > 1 ? 4 : 1), to);
+    if (this.pilot && !this.pilot.dead && Math.hypot(this.pilot.pos.x - x, this.pilot.pos.z - z) < 34) this.pilot.takeDamage(20, to);
+    for (const sc of this.scouts.list) if (!sc.dead && Math.hypot(sc.pos.x - x, sc.pos.z - z) < 48) this.scouts.hurt(sc, 200, to);
+  }
+
+  spawnPlanetTitan(name, color) {
+    const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 1.6, d = 340 + Math.random() * 160, B = this.city.bound - 150;
+    const k = new Kaiju(this, { cat: 5, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground', titan: { name, color } });
+    this.kaijus.push(k);
+    this.hud.alert(`PLANET TITAN: ${k.name.toUpperCase()}`, 5, true);
+    this.nav.say('titan_' + name, `A Planet Titan! It is made out of the pieces of ${name}. It is as strong as the biggest kaiju. Get it!`, 3, 0);
+    this.shake(1.6, k.pos);
+    return k;
   }
 
   // Part 6: the Earth has been corrupted. A sick green haze, purple growths all over the land, glowing nests.
@@ -763,7 +858,12 @@ enterRift(count = 1, unstable = false) {
       if (!this.moonEye) this.skyWreck.rotation.y += rawDt * (this.shieldDome ? 0.001 : 0.01); // (the Moon stays put)
       if (this.planets) for (const q of this.planets) {
         q.t += rawDt;
-        q.p.scale.setScalar(THREE.MathUtils.clamp(q.t / 1.5, 0.001, 1));                 // grows into the sky
+        if (q.gone && !q.hand) continue;
+        const big = THREE.MathUtils.clamp(q.t / 1.5, 0.001, 1) * (1 + q.near * 0.9);       // grows into the sky; a hungry planet comes closer and looks bigger
+        q.p.scale.setScalar(big * q.squash);
+        q.p.position.copy(q.base).multiplyScalar(1 - 0.3 * q.near);
+        q.mouth.scale.y = Math.max(0.02, q.near * 0.55);
+        if (q.hand) this.updateHand(q, big, rawDt);
         q.eye.scale.y = THREE.MathUtils.clamp((q.t - 2.5) / 1.2, 0.02, 1);               // then its eye opens
         q.pupil.position.x = Math.sin(this.time * 0.8 + q.R) * q.R * 0.12;
       }
@@ -1270,6 +1370,7 @@ enterRift(count = 1, unstable = false) {
 
   onKaijuKilled(k) {
     if (k.corrupt) this.stats.moonKaiju = (this.stats.moonKaiju || 0) + 1;
+    if (k.titan) this.stats.titans = (this.stats.titans || 0) + 1;
     if (k.friendly) { this.hud.alert(`${k.name.toUpperCase()} IS DOWN`, 3); this.nav.say('friendDown', `${k.name} cannot fight any more. It fought bravely for its home.`, 2, 0); return; }
     this.stats.kills++;
     this.fieldRepair();

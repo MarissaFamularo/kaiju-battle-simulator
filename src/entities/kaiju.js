@@ -7,11 +7,12 @@ const PRE = ['Razor', 'Skull', 'Thunder', 'Gore', 'Spine', 'Doom', 'Crag', 'Veno
 const SUF = ['back', 'maw', 'jaw', 'fang', 'claw', 'horn', 'tail', 'crusher', 'scale', 'tooth', 'spitter', 'breaker', 'stomper', 'ripper'];
 const TYPES = ['brute', 'stalker', 'hammer'];
 
-import { MOON_KAIJU } from '../patrick.js';
+import { MOON_KAIJU, PLANET_TITAN } from '../patrick.js';
+const pnum = (v, max = 10) => (Number.isFinite(+v) && +v > 0 ? Math.min(max, +v) : 1); // one of Patrick's numbers, kept sane
 const _v = new THREE.Vector3();
 
 export class Kaiju {
-  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false }) {
+  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false, titan = null }) {
     this.game = game;
     this.friendly = friendly;   // part 4: a kaiju a human has linked with. It only fights the aliens.
     const c = KAIJU_CATS[cat];
@@ -78,6 +79,20 @@ export class Kaiju {
       mm.belly.color.set('#241a30');
       mm.glow.emissive.set(glowCol); mm.mouth.emissive.set(glowCol); mm.mouth.emissiveIntensity = 2;
       mm.spike.emissive.set(glowCol); mm.spike.emissiveIntensity = 0.9;
+    }
+    if (titan) {
+      // Chapter 3 (Patrick): "planet titans come" when a rocky planet is nuked. Made of that planet's rock.
+      this.titan = titan.name;
+      this.name = `${titan.name} Titan`;
+      const P = PLANET_TITAN;
+      this.maxHp = this.hp = Math.round(this.hp * pnum(P.health));
+      this.dmg *= pnum(P.damage); this.speed *= pnum(P.speed);
+      this.scale *= 1.2 * pnum(P.size, 3); this.root.scale.setScalar(this.scale);
+      this.radius = this.model.radius * this.scale; this.height = this.model.height * this.scale;
+      const mm = this.model.mats;
+      mm.skin.color.set(titan.color); mm.skin.emissive.set(titan.color); mm.skin.emissiveIntensity = 0.2; mm.skin.roughness = 1;
+      mm.belly.color.set(titan.color).multiplyScalar(0.6);
+      mm.spike.color.set('#3a3430');
     }
     game.scene.add(this.root);
     this.body = game.physics.kinematicBall(x, -50, z, this.radius * 0.9);

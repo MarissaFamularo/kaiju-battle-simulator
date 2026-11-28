@@ -16,7 +16,7 @@ import { CoreReactor } from './entities/ship.js';
 
 const s0 = { Reactor: CoreReactor };
 import { audio } from './audio.js';
-import { MOON_SHOT } from './patrick.js';
+import { MOON_SHOT, HUNGRY } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -954,4 +954,74 @@ export const MISSIONS = [
     failed: () => null,
     win: 'THE MOON IS DESTROYED! The tripods fired every laser they had, all at once. No more Moon Beams. No more Moon Kaiju. But now every planet has opened an eye. And the Earth is awake too...',
   },
+  // ================================================================== CHAPTER 3: THE HUNGRY PLANETS
+  // Patrick, 2026-11-28: "Make the planets get closer to eat the Earth in the new campaign." "For the gas giants
+  // a hand comes and grabs it then destroys it, and some moons hit the Earth. For the rocky planets they get
+  // destroyed by a nuke, and planet titans come." Order, timing and whose hand it is are Claude's calls.
+  {
+    title: 'The Rocky Planets',
+    part: 13, legion: true, truce: true, scouts: 3, walkers: 1, allies: ['uber', 'tank', 'gatling'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'CHAPTER 3: THE HUNGRY PLANETS. The planets are awake, and they are HUNGRY. They are coming closer to eat the Earth! First the rocky ones: Mercury, Venus and Mars. We have a nuke for each of them. But when a rocky planet blows up, a Planet Titan climbs out of the pieces. Beat all three!',
+    start(g, s) { planetSky(g); s.list = [['Mercury', '#9a8f86'], ['Venus', '#e8c98a'], ['Mars', '#c8522e']]; s.i = 0; s.phase = 'come'; s.t = 0; },
+    tick(g, s, dt) {
+      if (s.i >= s.list.length) return;
+      const [name, col] = s.list[s.i], q = g.planetByName(name);
+      s.t += dt;
+      if (s.phase === 'come') {
+        if (s.t < dt * 1.5) { g.hud.alert(`${name.toUpperCase()} IS COMING TO EAT THE EARTH!`, 5, true); g.nav.say('come_' + name, `${name} is getting closer, and its mouth is opening! The nuke is counting down. Hold on!`, 3, 0); }
+        q.near = Math.min(1, s.t / 16);
+        if (s.t >= 16) { s.phase = 'nuke'; s.t = 0; g.nukeTrail(q); }
+      } else if (s.phase === 'nuke') {
+        if (s.t >= 1.4) { g.shatterPlanet(q); g.hud.alert(`${name.toUpperCase()} IS DESTROYED!`, 4, true); s.phase = 'titan'; s.t = 0; s.need = (g.stats.titans || 0) + 1; g.spawnPlanetTitan(name, col); }
+      } else if (s.phase === 'titan') {
+        if ((g.stats.titans || 0) >= s.need) { s.i++; s.phase = 'come'; s.t = 0; }
+      }
+    },
+    goal: (g, s) => (s.i >= 3 ? 'All three rocky planets are gone!' : s.phase === 'come' ? `${s.list[s.i][0]} is coming! Nuke launches in ${Math.max(0, Math.ceil(16 - s.t))}` : s.phase === 'nuke' ? 'NUKE AWAY!' : `Beat the ${s.list[s.i][0]} Titan (${s.i}/3 planets done)`),
+    done: (g, s) => s.i >= 3 && noneComing(g),
+    failed: () => null,
+    win: 'Mercury, Venus and Mars are gone, and so are their Planet Titans. But the four biggest planets are still coming...',
+  },
+  {
+    title: 'The Gas Giants',
+    part: 13, legion: true, truce: true, scouts: 3, walkers: 1, allies: ['uber', 'tank', 'gatling'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'Jupiter, Saturn, Uranus and Neptune are too big for a nuke. But something is helping us: a GIANT HAND comes out of space, grabs each gas giant, and crushes it! Then that planet\'s moons fall on the Earth. Watch for the rings on the ground and get out of the way!',
+    start(g, s) {
+      planetSky(g);
+      for (const n of ['Mercury', 'Venus', 'Mars']) { const q = g.planetByName(n); q.gone = true; q.p.visible = false; } // already nuked
+      s.list = ['Jupiter', 'Saturn', 'Uranus', 'Neptune']; s.i = 0; s.phase = 'come'; s.t = 0; s.at = null;
+      s.moons = Math.max(1, Math.min(12, Math.round(+HUNGRY.moonsPerGiant) || 5));
+    },
+    tick(g, s, dt) {
+      if (s.i >= s.list.length) return;
+      const name = s.list[s.i], q = g.planetByName(name);
+      s.t += dt;
+      if (s.phase === 'come') {
+        if (s.t < dt * 1.5) { g.hud.alert(`${name.toUpperCase()} IS COMING TO EAT THE EARTH!`, 5, true); g.nav.say('come_' + name, `${name} is coming, and it is enormous! No nuke is big enough for that. Wait... what is THAT behind it?`, 3, 0); }
+        q.near = Math.min(1, s.t / 12);
+        if (s.t >= 12) { s.phase = 'hand'; s.t = 0; g.handGrab(q, HUNGRY.handColor); }
+      } else if (s.phase === 'hand') {
+        if (s.t >= 5) { s.phase = 'moons'; s.t = 0; s.left = s.moons; s.wait = 1; g.hud.alert(`${name.toUpperCase()} IS CRUSHED! ITS MOONS ARE FALLING!`, 5, true); g.nav.say('moonsFall', 'The hand crushed it! But its moons are falling on us. Watch the rings on the ground and MOVE!', 3, 20); }
+      } else if (s.phase === 'moons') {
+        if (s.at) {
+          s.at.t -= dt;
+          if (Math.random() < 0.6) g.fx.ring({ x: s.at.x, y: g.city.groundAt(s.at.x, s.at.z) + 1.5, z: s.at.z }, 38, 42, 0.25, '#ffd28a', 0.85);
+          if (s.at.t <= 0) { g.moonStrike(s.at.x, s.at.z); s.at = null; s.left--; s.wait = 1.6; }
+        } else if (s.left <= 0) { s.i++; s.phase = 'come'; s.t = 0; }
+        else { s.wait -= dt; if (s.wait <= 0) s.at = { x: g.mech.pos.x, z: g.mech.pos.z, t: 2 }; }
+      }
+    },
+    goal: (g, s) => (s.i >= 4 ? 'All the planets are gone!' : s.phase === 'come' ? `${s.list[s.i]} is coming to eat the Earth!` : s.phase === 'hand' ? `A giant hand is crushing ${s.list[s.i]}!` : `Dodge the falling moons! (${s.left} left) · ${s.i}/4 gas giants done`),
+    done: (g, s) => s.i >= 4,
+    failed: () => null,
+    win: 'Every planet that tried to eat the Earth is gone. The Earth is safe. But whose giant hand was that?',
+  },
 ];
+
+// Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.
+function planetSky(g) {
+  if (g.skyShips) g.skyShips.visible = false;
+  if (g.moonBall) g.moonBall.visible = false;
+  g.wakePlanets(MOON_SHOT.planetEyeColor);
+  if (g.planets) for (const q of g.planets) q.t = 5;
+}
