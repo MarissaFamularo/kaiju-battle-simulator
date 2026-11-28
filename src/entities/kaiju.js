@@ -83,7 +83,7 @@ export class Kaiju {
     if (star) {
       // Chapter 4 (Patrick): "the galaxy wakes up and everything in it". A kaiju made of starlight.
       this.star = true;
-      this.name = 'Star ' + this.name;
+      this.name = (star.label || 'Star') + ' ' + this.name; star = star.color || star;
       this.maxHp = this.hp = Math.round(this.hp * 1.3);
       const mm = this.model.mats;
       mm.skin.color.set('#2a2a44'); mm.skin.emissive.set(star); mm.skin.emissiveIntensity = 0.55;
@@ -230,12 +230,12 @@ export class Kaiju {
       // linked kaiju: go for the nearest alien machine; with none around, stay near the Jaeger
       let best = null, bd = 1000;
       for (const t of g.kaijus) {
-        if (!t.isTripod || t.isShip || t.friendly || t.dead || t.emerging || t.cloaked) continue;
+        if (t === this || t.isShip || t.friendly || t.dead || t.emerging || t.cloaked) continue; // any enemy: alien machines, and enemy kaiju too
         const d = t.pos.distanceTo(this.pos);
         if (d < bd) { bd = d; best = t; }
       }
       const jm = g.mech;
-      this.target = best ? { kind: 'tripod', ent: best, pos: best.pos, radius: best.radius } : (jm && !jm.dead ? { kind: 'follow', ent: jm, pos: jm.pos, radius: 130 } : null);
+      this.target = best ? { kind: best.isTripod ? 'tripod' : 'kaiju', ent: best, pos: best.pos, radius: best.radius } : (jm && !jm.dead ? { kind: 'follow', ent: jm, pos: jm.pos, radius: 130 } : null);
       return;
     }
     const cands = [];
@@ -433,8 +433,9 @@ export class Kaiju {
       if (u.pos.distanceTo(center) < radius + 25) u.destroy(true);
     }
     for (const t of g.kaijus) {
-      if (!t.isTripod || t.isShip || t.dead || t.emerging || (this.friendly && t.friendly)) continue; // kaiju cannot reach a ship; friends do not hit friends
-      if (Math.hypot(t.pos.x - center.x, t.pos.z - center.z) < radius + t.radius + 14) t.takeDamage(dmg * 1.6, t.hitCache[0].p.clone(), f, { source: 'kaiju', knockback: 30 });
+      if (t === this || t.isShip || t.dead || t.emerging || (this.friendly && t.friendly)) continue; // kaiju cannot reach a ship; friends do not hit friends
+      if (!t.isTripod && !!t.friendly === !!this.friendly) continue; // kaiju only hit kaiju on the other side (a friend against an enemy)
+      if (Math.hypot(t.pos.x - center.x, t.pos.z - center.z) < radius + t.radius + 14) t.takeDamage(dmg * 1.6, t.hitCache[0].p.clone(), f, { source: 'kaiju', knockback: t.isTripod ? 30 : 0 });
     }
     if (T && T.kind === 'plant' && T.ent.alive) {
       const pt = new THREE.Vector3(THREE.MathUtils.clamp(center.x, T.ent.x - T.ent.hw, T.ent.x + T.ent.hw), Math.min(center.y, T.ent.h - 1), THREE.MathUtils.clamp(center.z, T.ent.z - T.ent.hd, T.ent.z + T.ent.hd));

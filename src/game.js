@@ -21,7 +21,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -564,24 +564,25 @@ export class Game {
     this.hud.alert('THE STARS ARE OPENING THEIR EYES!', 5, true);
   }
 
-  spawnStarKaiju(cat = 3, color = '#ffffff') {
+  spawnStarKaiju(cat = 3, color = '#ffffff', label = 'Star') {
     const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 2.2, d = 320 + Math.random() * 180, B = this.city.bound - 150;
     let col = '#ffffff'; try { col = '#' + new THREE.Color(color).getHexString(); } catch (e) { /* keep white */ }
-    const k = new Kaiju(this, { cat, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground', star: col });
+    const k = new Kaiju(this, { cat, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground', star: { color: col, label } });
     this.kaijus.push(k);
-    this.hud.alert(`STAR KAIJU: ${k.name.toUpperCase()}`, 4, true);
-    this.nav.say('starKaiju', `A Star Kaiju! It fell out of the sky, and it is made of starlight. Category ${cat}!`, 3, 25);
+    this.hud.alert(`${label.toUpperCase()} KAIJU: ${k.name.toUpperCase()}`, 4, true);
+    if (label === 'Star') this.nav.say('starKaiju', `A Star Kaiju! It fell out of the sky, and it is made of starlight. Category ${cat}!`, 3, 25);
+    else this.nav.say('voidKaiju', `A Void Kaiju! It fell out of the black hole. Category ${cat}!`, 3, 25);
     this.shake(1.2, k.pos);
     return k;
   }
 
   // "the black hole comes": a black ball with a glowing ring. this.blackHole.k (0 to 1 and beyond) is how big it looks.
-  blackHoleStart(color = '#ff9a3a') {
+  blackHoleStart(color = '#ff9a3a', at = null) {
     if (!this.sky || this.blackHole) return;
     const noFog = { fog: false, depthWrite: false };
     let col = '#ff9a3a'; try { col = '#' + new THREE.Color(color).getHexString(); } catch (e) { /* keep orange */ }
     const g = new THREE.Group();
-    g.position.set(-2000, 2700, -3300);
+    if (at) g.position.copy(at); else g.position.set(-2000, 2700, -3300);
     g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), g.position.clone().negate().normalize());
     const ring = new THREE.Mesh(new THREE.RingGeometry(520, 1050, 48), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.85, ...noFog })); ring.renderOrder = 6; g.add(ring);
     const rim = new THREE.Mesh(new THREE.RingGeometry(470, 540, 48), new THREE.MeshBasicMaterial({ color: '#fff2c8', side: THREE.DoubleSide, ...noFog })); rim.renderOrder = 7; g.add(rim);
@@ -590,6 +591,31 @@ export class Game {
     g.scale.setScalar(0.01);
     this.sky.add(g);
     this.blackHole = { g, ring, k: 0.05 };
+  }
+
+  // chapter 6: the black hole in Pandora's sky. size 1 is the first time you see it; it gets bigger every mission.
+  showBlackHole(size) {
+    this.blackHoleStart(GALAXY.blackHoleColor, new THREE.Vector3(-700, 3000, 3700));
+    const grow = Number.isFinite(+BLACK_HOLE.growEachMission) && +BLACK_HOLE.growEachMission > 0 ? Math.min(3, +BLACK_HOLE.growEachMission) : 1;
+    if (this.blackHole) this.blackHole.k = Math.min(3.2, 0.5 + (size - 1) * 0.45 * grow);
+  }
+
+  // a Kree-Lin rider and titan on OUR side (blue halo). They fight the Void Kaiju with you.
+  spawnKreeFriend() {
+    const m = this.mech, a = Math.random() * 6.28, d = 150 + Math.random() * 90, B = this.city.bound - 150;
+    let rc = '#2a7aff'; try { rc = '#' + new THREE.Color(KREE_LIN.color).getHexString(); } catch (e) { /* keep blue */ }
+    const k = new Kaiju(this, { cat: 4, x: THREE.MathUtils.clamp(m.pos.x + Math.cos(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.sin(a) * d, this.city.waterEdge + 120, B), from: 'ground', friendly: true, titan: { name: 'Pandora', color: '#3ac8b0', rider: rc } });
+    k.name = 'Kree-Lin Friend';
+    this.kaijus.push(k);
+    this.hud.alert('A KREE-LIN RIDER IS ON YOUR SIDE', 4);
+    return k;
+  }
+
+  // things that fall out of the black hole
+  spawnVoidKaiju(cat = 3) {
+    let col = '#7a2aff'; try { col = '#' + new THREE.Color(BLACK_HOLE.voidColor).getHexString(); } catch (e) { /* keep purple */ }
+    const k = this.spawnStarKaiju(cat, col, 'Void');
+    return k;
   }
 
   blackHolePos() { return this.blackHole.g.getWorldPosition(new THREE.Vector3()); }
@@ -1247,6 +1273,7 @@ enterRift(count = 1, unstable = false) {
     if (this.mission && this.mission.rift) this.enterRift(this.mission.rift === true ? 1 : this.mission.rift, !!this.mission.storm);
     if (this.megaOn && this.scene.fog) { this.scene.fog.near = 1100; this.scene.fog.far = 7000; } // you are 5 times bigger, so you see 5 times farther
     if (this.mission && this.mission.pandora) this.enterPandora(GALAXY.pandoraColor, true);
+    if (this.mission && this.mission.hole) this.showBlackHole(this.mission.hole); // chapter 6: it is in Pandora's sky, bigger every mission
     if (this.mission && this.mission.alien) { this.enterAlienPlanet(); this.addArmy(this.mech.pos.x, this.mech.pos.z, this.mech.yaw); }
     if (this.mission) { for (let i = 0; i < (this.mission.friends || 0); i++) this.spawnFriend(); for (let i = 0; i < (this.mission.walkers || 0); i++) this.spawnWalker(); for (const ty of (this.mission.allies || [])) this.spawnAllyPod(ty); }
     if (!['campaign', 'mission'].includes(this.mode)) {

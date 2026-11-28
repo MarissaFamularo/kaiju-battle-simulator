@@ -273,8 +273,8 @@ class App {
       this.state = 'outro';
       this.input.unlock();
       const end = s.campaign.ending;
-      this.cine = end === 'message' ? this.alienMsg : end === 'peace' ? this.corrupted : end === 'pandora' ? this.venture : this.outro; // part 4: a message; part 10: peace
-      this.cine.start(() => this.showEnd(win, { ...s, afterOutro: true }), end === 'bomb' ? 'bomb' : end === 'peace' ? 'healed' : end === 'pandora' ? 'pandora' : 'planet');
+      this.cine = end === 'message' ? this.alienMsg : end === 'peace' ? this.corrupted : end === 'pandora' || end === 'search' ? this.venture : this.outro; // part 4: a message; part 10: peace
+      this.cine.start(() => this.showEnd(win, { ...s, afterOutro: true }), end === 'bomb' ? 'bomb' : end === 'peace' ? 'healed' : end === 'pandora' ? 'pandora' : end === 'search' ? 'search' : 'planet');
       return;
     }
     this.state = 'end';
@@ -284,7 +284,7 @@ class App {
     end.classList.toggle('end-defeat', !win);
     const camp = s.campaign;
     $('end-title').textContent = win ? (camp ? (camp.last ? 'CAMPAIGN COMPLETE' : 'MISSION COMPLETE') : 'VICTORY') : s.title;
-    $('end-sub').textContent = win ? (camp ? (camp.last ? `The Kree-Lin Chief has been beaten. Pandora is our home now too. To be continued...` : `Mission ${camp.n}: ${camp.title}`) : `${this.hangar.cfg.name} saved the city!`) : s.sub;
+    $('end-sub').textContent = win ? (camp ? (camp.last ? `Pandora is gone, but humans and Kree-Lin escaped together. Their new home is Hundun. To be continued...` : `Mission ${camp.n}: ${camp.title}`) : `${this.hangar.cfg.name} saved the city!`) : s.sub;
     $('end-stats').innerHTML = [
       ['Kaiju defeated', s.kills - (s.tripods || 0)], ['Tripods destroyed', s.tripods || 0], ...(s.saved !== null && s.saved !== undefined ? [['Survivors saved', s.saved]] : []), ['Weak spot hits', s.weak], ['Buildings smashed', s.buildings], ['Damage dealt', s.damage],
       ['Waves reached', s.wave], ['Power plant', `${s.plant}%`], ['Battle time', s.time],

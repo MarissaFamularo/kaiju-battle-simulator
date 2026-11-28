@@ -2,7 +2,7 @@
 // Titans, Rangers and the walking Guardians, hundreds, and they are all on the planet."
 import * as THREE from 'three';
 import { audio } from '../audio.js';
-import { GALAXY } from '../patrick.js';
+import { GALAXY, HUNDUN } from '../patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const T = { ARRIVE: 0, OPEN: 6, DROP: 9, END: 19 };
@@ -52,6 +52,14 @@ export class VentureScene {
     const grg = new THREE.Mesh(new THREE.RingGeometry(1650, 2600, 48), new THREE.MeshBasicMaterial({ color: '#d8c8ff', side: THREE.DoubleSide, transparent: true, opacity: 0.7 })); grg.rotation.x = 1.2; giant.add(grg);
     pan.add(giant);
     trip.add(pan);
+    // chapter 6's ending: nobody knows where the new home is yet. Just one bright star, far ahead.
+    // HUNDUN, the new home (Patrick named it). A striped world with moons.
+    const ns = this.newStar = new THREE.Group(); ns.visible = false; trip.add(ns);
+    const hc = col(HUNDUN.color, '#e8a23a'), hs = col(HUNDUN.stripeColor, '#fff2c8');
+    ns.add(new THREE.Mesh(new THREE.SphereGeometry(1500, 48, 32), new THREE.MeshStandardMaterial({ color: hc, roughness: 0.85, emissive: hc.clone().multiplyScalar(0.3), emissiveIntensity: 1 })));
+    for (const y of [-0.55, -0.15, 0.3, 0.65]) { const band = new THREE.Mesh(new THREE.TorusGeometry(1500 * Math.sqrt(1 - y * y) * 1.003, 70, 6, 48), new THREE.MeshBasicMaterial({ color: hs })); band.rotation.x = Math.PI / 2; band.position.y = y * 1500; ns.add(band); }
+    const nMoons = Math.max(0, Math.min(6, Math.round(Number.isFinite(+HUNDUN.moons) ? +HUNDUN.moons : 2)));
+    for (let i = 0; i < nMoons; i++) { const mn = new THREE.Mesh(new THREE.SphereGeometry(170 + (i % 3) * 60, 16, 12), new THREE.MeshStandardMaterial({ color: '#c4c4d0', roughness: 0.9, emissive: '#3a3a4a', emissiveIntensity: 0.8 })); const a = i * 2.2 + 0.6; mn.position.set(Math.cos(a) * 2500, 500 - i * 380, Math.sin(a) * 900 - 600); ns.add(mn); }
     // three Venture Stars: long white carriers with blue engines and a glowing drop bay underneath
     const white = new THREE.MeshStandardMaterial({ color: '#dfe6f0', metalness: 0.5, roughness: 0.4 });
     const dark = new THREE.MeshStandardMaterial({ color: '#39404e', metalness: 0.6, roughness: 0.5 });
@@ -84,8 +92,9 @@ export class VentureScene {
   }
 
   start(onDone, mode = 'drop') {
-    this.mode = mode === 'pandora' ? 'pandora' : 'drop';
-    const go = this.mode === 'pandora';
+    this.mode = mode === 'pandora' || mode === 'search' ? mode : 'drop';
+    const go = this.mode !== 'drop';
+    this.earth.visible = this.mode === 'pandora'; this.newStar.visible = this.mode === 'search';
     this.trip.visible = go; this.alienPlanet.visible = !go; this.shield.visible = !go; this.mechs.visible = !go;
     this.onDone = onDone; this.t = 0; this.beat = ''; this.active = true;
     this.app.nav.clear(); this.app.nav.show(false); this.app.game.hud.show(false); audio.stopLoops();
@@ -107,7 +116,7 @@ export class VentureScene {
     if (!this.active) return;
     const t = this.t += dt, cam = this.camera;
     cam.aspect = window.innerWidth / window.innerHeight; cam.updateProjectionMatrix();
-    if (this.mode === 'pandora') { this.updateTrip(t); return; }
+    if (this.mode !== 'drop') { this.updateTrip(t); return; }
     this.shield.rotation.y = t * 0.02;
     const k = Math.min(1, t / T.OPEN), e = 1 - (1 - k) ** 3;
     this.stars.forEach((g, i) => { g.position.copy(g.userData.home).add(_p.set(0, 0, -2600 * (1 - e))); g.position.y += Math.sin(t * 0.7 + i) * 4; });
@@ -144,7 +153,9 @@ export class VentureScene {
     this.earth.position.set(-700, -450, back).lerp(this.hole.position, pull * pull);
     this.earth.scale.setScalar(Math.max(0.02, 1 - pull * 0.98));
     this.earth.rotation.y = t * 0.1;
+    if (this.mode === 'search') { this.updateSearch(t, pull, back); return; }
     // ahead of them: Pandora gets closer
+    this.pandora.scale.setScalar(1);
     this.pandora.position.set(300, -700, Math.max(4200, 15000 - Math.max(0, t - 9) * 1000));
     this.pandora.rotation.y = t * 0.03;
     if (t < 9) {
@@ -156,6 +167,27 @@ export class VentureScene {
       cam.position.set(-430 + u * 8, 210, -1350 + u * 20); cam.lookAt(150, -200, 2600);
       if (u < 6) { if (this.enter('fly')) { this.say('A NEW HOME', 'people, Jaegers, tripods and friendly kaiju, all together'); audio.play('jet'); } }
       else if (this.enter('pandora')) { this.say('PANDORA', 'two suns, crystal forests, and no black hole'); audio.play('uiBig'); }
+    }
+    if (t >= 21) this.finish();
+  }
+
+  // chapter 6: this time it is Pandora that falls into the black hole, and the ships fly on to look for a new home
+  updateSearch(t, pull, back) {
+    const cam = this.camera;
+    this.pandora.position.set(-700, -450, back).lerp(this.hole.position, pull * pull);
+    this.pandora.scale.setScalar(Math.max(0.02, 0.6 * (1 - pull * 0.98)));
+    this.pandora.rotation.y = t * 0.1;
+    this.newStar.position.set(300, -700, Math.max(4200, 15000 - Math.max(0, t - 9) * 1000));
+    this.newStar.rotation.y = t * 0.04;
+    if (t < 9) {
+      cam.position.set(560 - t * 10, 150, 880 + t * 12); cam.lookAt(0, -40, -500);
+      if (t < 4) { if (this.enter('leave')) { this.say('LEAVING PANDORA', 'the black hole has come for this world too'); audio.play('rumble'); audio.play('jet'); } }
+      else if (this.enter('ships')) { this.say('THE VENTURE STARS', 'humans and Kree-Lin and their titans, all on board together'); audio.play('uiBig'); }
+    } else {
+      const u = t - 9;
+      cam.position.set(-430 + u * 8, 210, -1350 + u * 20); cam.lookAt(150, -200, 2600);
+      if (u < 6) { if (this.enter('fly')) { this.say('THE SEARCH', 'the star stones point the way'); audio.play('jet'); } }
+      else if (this.enter('home')) { this.say('HUNDUN', 'a new home for humans and Kree-Lin, together'); audio.play('uiBig'); }
     }
     if (t >= 21) this.finish();
   }

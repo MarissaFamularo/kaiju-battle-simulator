@@ -17,7 +17,7 @@ import { CoreReactor } from './entities/ship.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -1173,6 +1173,112 @@ export const MISSIONS = [
     done: (g, s) => s.phase === 3 && s.chief && s.chief.dead && noneComing(g),
     failed: () => null,
     win: 'The Chief has been beaten! The great titan sits down, and the Chief climbs off and looks at you for a long time. Pandora is big enough for everyone... is it not?',
+  },
+  // ================================================================== CHAPTER 6: THE BLACK HOLE COMES BACK
+  // Patrick, 2026-11-28: "The black hole comes closer each mission. At mission 2 it gets revealed, so Kree-Lin
+  // team up to search for a new home." Scared wild titans, Void Kaiju, the star stones and the 4 missions are
+  // Claude's calls. The new home, reached at the end of the last mission, is HUNDUN: Patrick named it.
+  {
+    title: 'Something Is Wrong',
+    startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; },
+    part: 16, pandora: true, truce: true, scouts: 3, walkers: 1, allies: ['tank', 'gatling'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'CHAPTER 6. Something is wrong on Pandora. The ground keeps shaking, and the wild titans are running in a panic, straight at our base. Stop three of them. What could scare a titan that much?',
+    start(g, s) { const c = g.city.places.base; g.buildSpaceBase(c.x, c.z); s.sent = 0; s.wait = 6; s.base = g.stats.titans || 0; s.q = 9; },
+    tick(g, s, dt) {
+      s.q -= dt; if (s.q <= 0) { s.q = 7 + Math.random() * 5; g.shake(1.1, g.mech.pos); audio.play('rumble'); }
+      s.wait -= dt;
+      if (s.sent < 3 && s.wait <= 0 && living(g).length < 1) { s.sent++; s.wait = 8; const k = g.spawnPlanetTitan('Pandora', '#3ac8b0'); k.name = 'Scared Titan'; }
+    },
+    goal: (g, s) => `Stop the scared wild titans (${Math.min(3, (g.stats.titans || 0) - (s.base || 0))}/3)`,
+    done: (g, s) => s.sent >= 3 && (g.stats.titans || 0) - s.base >= 3 && noneComing(g),
+    failed: () => null,
+    win: 'The titans are calm again. But they were not attacking us. They were running AWAY from something. Even the Kree-Lin are staring up at the sky.',
+  },
+  {
+    title: 'The Black Hole Returns',
+    startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; },
+    part: 16, pandora: true, truce: true, scouts: 3, walkers: 1, allies: ['uber', 'tank', 'gatling'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'Two Kree-Lin riders are charging the base again. Beat them... and then look up. Something is happening to the stars.',
+    start(g, s) { const c = g.city.places.base; g.buildSpaceBase(c.x, c.z); s.phase = 'riders'; s.sent = 0; s.wait = 5; s.base = g.stats.titans || 0; s.t = 0; s.vbase = g.stats.stars || 0; },
+    tick(g, s, dt) {
+      s.t += dt; s.wait -= dt;
+      if (s.phase === 'riders') {
+        if (s.sent < 2 && s.wait <= 0 && living(g).length < 1) { s.sent++; s.wait = 8; g.spawnTamedTitan(); }
+        if (s.sent >= 2 && (g.stats.titans || 0) - s.base >= 2 && noneComing(g)) {
+          s.phase = 'reveal'; s.t = 0;
+          g.showBlackHole(1); g.blackHole.k = 0.02;
+          g.hud.alert('THE BLACK HOLE! IT FOLLOWED US!', 7, true);
+          g.nav.say('bhBack', 'Oh no. Look at the sky. The black hole. It followed us all the way to Pandora! THAT is what scared the titans.', 3, 0);
+        }
+      } else if (s.phase === 'reveal') {
+        g.blackHole.k = Math.min(0.5, 0.02 + s.t * 0.08); g.shake(0.4, g.mech.pos);
+        if (s.t >= 8) {
+          s.phase = 'team'; s.t = 0; s.wait = 6; s.sent = 0;
+          const n = Math.max(1, Math.min(4, Math.round(+BLACK_HOLE.kreeFriends) || 2));
+          for (let i = 0; i < n; i++) g.spawnKreeFriend();
+          g.hud.alert('THE KREE-LIN ARE TEAMING UP WITH US!', 6, true);
+          g.nav.say('kreeTeam', 'The Kree-Lin Chief is riding up... and not attacking. The black hole will eat their home too. They want to team up! The riders with the blue halo are on our side now.', 3, 0);
+        }
+      } else if (s.phase === 'team') {
+        g.blackHolePull();
+        if (s.sent < 3 && s.wait <= 0 && living(g).length < 1) { s.sent++; s.wait = 8; g.spawnVoidKaiju(s.sent === 3 ? 4 : 3); }
+      }
+    },
+    goal: (g, s) => (s.phase === 'riders' ? `Beat the Kree-Lin riders (${Math.min(2, (g.stats.titans || 0) - (s.base || 0))}/2)` : s.phase === 'reveal' ? 'LOOK AT THE SKY!' : `Fight the Void Kaiju WITH the Kree-Lin (${Math.min(3, (g.stats.stars || 0) - (s.vbase || 0))}/3)`),
+    done: (g, s) => s.phase === 'team' && s.sent >= 3 && (g.stats.stars || 0) - s.vbase >= 3 && noneComing(g),
+    failed: () => null,
+    win: 'Humans and Kree-Lin, on the same side. The Chief says there are old star stones on Pandora that show the way to other worlds. We have to find them before the black hole gets here.',
+  },
+  {
+    title: 'The Star Stones',
+    startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; },
+    part: 16, pandora: true, truce: true, scouts: 3, walkers: 1, hole: 2, allies: ['uber', 'tank'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'The black hole is closer. The Kree-Lin know of three old star stones near the Blue Lake. Walk to each purple light with your Kree-Lin friends and wake the stone up. Together the stones will show the way to a new home. Watch out: Void Kaiju are falling out of the black hole.',
+    start(g, s) {
+      const c = g.city.places.base, L = g.city.places.lake; g.buildSpaceBase(c.x, c.z);
+      const n = Math.max(1, Math.min(4, Math.round(+BLACK_HOLE.kreeFriends) || 2)); for (let i = 0; i < n; i++) g.spawnKreeFriend();
+      s.stones = [[c.x - 360, c.z - 280], [L.x + 200, L.z + 640], [c.x + 600, c.z - 400]].map(([x, z]) => ({ x, z, beacon: g.addBeacon(x, z, '#c07dff'), done: false }));
+      s.found = 0; s.wait = 12;
+    },
+    tick(g, s, dt) {
+      g.blackHolePull();
+      const who = g.pilot && !g.pilot.dead ? g.pilot.pos : g.mech.pos;
+      for (const st of s.stones) if (!st.done && Math.hypot(who.x - st.x, who.z - st.z) < 70) {
+        st.done = true; s.found++; g.scene.remove(st.beacon); g.addBeacon(st.x, st.z, '#fff2a8');
+        g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 6, 120, 1.2, '#fff2a8', 0.9); audio.play('uiBig');
+        g.hud.alert(`STAR STONE ${s.found} OF 3 IS AWAKE`, 4);
+        if (s.found < 3) g.spawnVoidKaiju(3);
+      }
+      s.wait -= dt;
+      if (s.found < 3 && s.wait <= 0 && living(g).length < 1) { s.wait = 30; g.spawnVoidKaiju(3); }
+    },
+    goal: (g, s) => (s.found < 3 ? `Walk to the purple lights and wake the star stones (${s.found}/3)` : 'Beat the last Void Kaiju'),
+    done: (g, s) => s.found >= 3 && noneComing(g),
+    failed: () => null,
+    win: 'All three star stones are glowing, and their light is drawing a map across the sky. There IS another world out there. Now we have to get everyone onto the ships.',
+  },
+  {
+    title: 'Leaving Pandora',
+    startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; },
+    part: 16, pandora: true, truce: true, scouts: 3, walkers: 1, hole: 4, allies: ['uber', 'titan', 'tank', 'gatling'], allyFrames: ['titan', 'ranger', 'scout'], ending: 'search',
+    brief: 'The black hole is almost here. Everybody is getting on the Venture Stars: humans, Kree-Lin, and all the titans too. Protect the landing pad until everyone is on board. Void Kaiju are pouring out of the black hole!',
+    start(g, s) {
+      const c = g.city.places.base; g.buildSpaceBase(c.x, c.z);
+      const n = Math.max(1, Math.min(4, Math.round(+BLACK_HOLE.kreeFriends) || 2)); for (let i = 0; i < n; i++) g.spawnKreeFriend();
+      s.load = 0; s.wait = 8; s.sent = 0; s.gone = false;
+    },
+    tick(g, s, dt) {
+      g.blackHolePull();
+      if (g.blackHole) g.blackHole.k = Math.min(3.4, g.blackHole.k + dt * 0.012);
+      if (s.load < 1) s.load = Math.min(1, s.load + dt / 80);
+      s.wait -= dt;
+      if (s.load < 1 && s.wait <= 0 && living(g).length < 2) { s.sent++; s.wait = 11; g.spawnVoidKaiju(s.sent % 3 === 0 ? 4 : 3); }
+      if (s.load >= 1 && !s.gone) { s.gone = true; g.hud.alert('EVERYONE IS ON BOARD! GO!', 5, true); for (const k of g.kaijus) if (k.star && !k.dead) k.takeDamage(1e7, k.pos.clone(), null); }
+    },
+    goal: (g, s) => (s.load >= 1 ? 'Everyone is on board!' : `Protect the landing pad while everyone gets on the ships (${Math.floor((s.load || 0) * 100)}%)`),
+    done: (g, s) => s.gone && noneComing(g),
+    failed: () => null,
+    win: 'Everyone got out: humans, Kree-Lin, titans, tripods and Jaegers, all on the Venture Stars together. And the star stones were right: there is a new home. Its name is Hundun.',
   },
 ];
 

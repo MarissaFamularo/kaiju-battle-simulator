@@ -49,6 +49,8 @@ const CHOICES = [
   { id: 'planetTitan', label: 'PLANET TITAN' },
   { id: 'starKaiju', label: 'STAR KAIJU' },
   { id: 'tamedTitan', label: 'KREE-LIN RIDER on a Pandora Titan' },
+  { id: 'voidKaiju', label: 'VOID KAIJU (from the black hole)' },
+  { id: 'kreeFriend', label: 'FRIEND: a Kree-Lin rider', ally: true },
   { id: 'legionTrooper', label: 'Legion Trooper' },
   { id: 'legionForge', label: 'Legion Forge (builds any tripod)' },
   { id: 'legionGeneral', label: 'LEGION GENERAL' },
@@ -109,7 +111,7 @@ export class SpawnMenu {
     if (!c) return;
     if (c.ally) {
       if (g.kaijus.filter((k) => !k.dead && k.friendly).length >= (g.lowPower ? 2 : 4)) { g.hud.alert('YOU HAVE ENOUGH FRIENDS OUT RIGHT NOW', 2.5); return; }
-      if (c.id === 'friend') g.spawnFriend(); else if (c.id === 'allyPod') g.spawnAllyPod(['attacker', 'tank', 'gatling', 'flame', 'uber'][Math.floor(Math.random() * 5)]); else g.spawnWalker();
+      if (c.id === 'friend') g.spawnFriend(); else if (c.id === 'kreeFriend') g.spawnKreeFriend(); else if (c.id === 'allyPod') g.spawnAllyPod(['attacker', 'tank', 'gatling', 'flame', 'uber'][Math.floor(Math.random() * 5)]); else g.spawnWalker();
       return;
     }
     const busy = g.kaijus.filter((k) => !k.dead && !k.friendly).length + g.warnings.length;
@@ -118,6 +120,7 @@ export class SpawnMenu {
     else if (/^moon\d$/.test(c.id)) g.spawnMoonKaiju(+c.id[4]);
     else if (c.id === 'starKaiju') g.spawnStarKaiju(4);
     else if (c.id === 'tamedTitan') g.spawnTamedTitan();
+    else if (c.id === 'voidKaiju') g.spawnVoidKaiju(4);
     else if (c.id === 'planetTitan') { const t = [['Mercury', '#9a8f86'], ['Venus', '#e8c98a'], ['Mars', '#c8522e']][Math.floor(Math.random() * 3)]; g.spawnPlanetTitan(t[0], t[1]); }
     else if (c.id === 'baby') { const m = g.mech.pos, a = g.view.yaw; for (let i = 0; i < 4; i++) g.spawnAwake('baby', m.x + Math.sin(a) * 260 + (i - 1.5) * 40, m.z + Math.cos(a) * 260 + (i % 2) * 40); g.hud.alert('BABY TRIPODS!', 3, true); }
     else if (c.id === 'ship') g.queueShip(['attacker', ['sprinter', 'shield', 'mortar', 'ghost', 'splitter', 'sniper', 'repair', 'flame', 'thunder'][Math.floor(Math.random() * 9)]]);

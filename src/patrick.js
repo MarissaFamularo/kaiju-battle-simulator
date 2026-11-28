@@ -74,3 +74,17 @@ export const PANDORA_MAP = {
   smallTreesPerBig: 3,    // "not all big": how many middle and small trees for every big one (0 to 6)
   bigTreeColor: '#3ad8a0', // the colour of their leaves
 };
+
+// THE BLACK HOLE COMES BACK (chapter 6). Plain starter values.
+export const BLACK_HOLE = {
+  growEachMission: 1,     // how much bigger it gets every mission. 1 is normal, 2 grows twice as fast
+  kreeFriends: 2,         // how many Kree-Lin riders fight on your side once they team up (1 to 4)
+  voidColor: '#7a2aff',   // the colour of the Void Kaiju that fall out of the black hole
+};
+
+// HUNDUN: the new home planet. Patrick named it (2026-11-28). Plain starter values for how it looks.
+export const HUNDUN = {
+  color: '#e8a23a',       // the colour of the planet
+  stripeColor: '#fff2c8', // the colour of its stripes
+  moons: 2,               // how many moons it has (0 to 6)
+};

@@ -313,3 +313,14 @@ Patrick's words: "Rest of the campaign is on Pandora. Make space buildings. Ask 
 - **Helmets**: the pilot on foot gets a glass helmet and air tanks on Pandora missions; Kree-Lin riders have none (two crystal horns).
 - Missions 50 to 52: A New Home (walk to three blue lights to build), The Kree-Lin (defend the base), The Titan Tamers (the Chief).
 - His to set in `src/patrick.js`: `KREE_LIN`, `SPACE_BASE`, `PANDORA_MAP` (lake colour and size, number of huts).
+
+## Story chapter 6: The Black Hole Comes Back (2026-11-28)
+
+Patrick's words: "The black hole comes closer each mission. At mission 2 it gets revealed, so Kree-Lin team up to search for a new home." "[Hundun] is their new home at the last mission." (He named the planet Hundun.)
+
+- Missions 53 to 56, all on the Pandora map: Something Is Wrong (scared wild titans, no black hole visible yet), The Black Hole Returns (revealed; the Kree-Lin team up), The Star Stones (`hole: 2`), Leaving Pandora (`hole: 4`, `ending: 'search'`).
+- A mission's `hole` number puts the black hole in Pandora's sky at that size (`showBlackHole`); it also grows during the last mission.
+- Kree-Lin friends: `spawnKreeFriend` (a friendly Kaiju with a rider and a blue halo). Friendly kaiju now fight enemy kaiju as well as alien machines.
+- The ending scene is `VentureScene` mode `search`: Pandora falls into the black hole, the Venture Stars arrive at Hundun.
+- His to set in `src/patrick.js`: `BLACK_HOLE` (growth, number of Kree-Lin friends, Void Kaiju colour) and `HUNDUN` (colour, stripes, moons).
+- Claude's calls: the scared titans, Void Kaiju, the star stones, the four missions, how Hundun looks.
