@@ -71,5 +71,6 @@ export const PANDORA_MAP = {
   villageHuts: 7,         // how many huts in the Kree-Lin village (2 to 12)
   bigTrees: 40,           // how many BIG trees (Patrick asked for big trees). 0 to 120
   bigTreeSize: 1,         // 1 is about four Jaegers tall. 2 is twice that
+  smallTreesPerBig: 3,    // "not all big": how many middle and small trees for every big one (0 to 6)
   bigTreeColor: '#3ad8a0', // the colour of their leaves
 };

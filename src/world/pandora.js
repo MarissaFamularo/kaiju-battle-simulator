@@ -212,6 +212,14 @@ export class Pandora extends Wasteland {
       if (big.some(([bx, , bz]) => Math.hypot(bx - x, bz - z) < 150)) continue;
       big.push([x, h, z, (190 + r() * 110) * bigK]);
     }
+    // "Not all big" (Patrick): the same kind of tree in middle and small sizes too, three of those for every big one
+    const nSmall = Math.max(0, Math.min(360, Math.round((Number.isFinite(+PANDORA_MAP.smallTreesPerBig) ? +PANDORA_MAP.smallTreesPerBig : 3) * nBig)));
+    for (let k = 0, made = 0; k < nSmall * 12 && made < nSmall; k++) {
+      const x = (r() - 0.5) * 4800, z = (r() - 0.5) * 4800, h = pandoraHeight(x, z);
+      if (h < 5 || h > 220 || !clear(x, z)) continue;
+      if (big.some(([bx, , bz, bh]) => Math.hypot(bx - x, bz - z) < 30 + bh * 0.25)) continue;
+      big.push([x, h, z, made % 3 === 0 ? 100 + r() * 70 : 35 + r() * 55]); made++;
+    }
     if (big.length) {
       const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.085, 1, 8).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#5a4a7a', roughness: 1, flatShading: true }), big.length);
       const roots = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 0.22, 7).translate(0, 0.11, 0), new THREE.MeshStandardMaterial({ color: '#4a3a6a', roughness: 1, flatShading: true }), big.length);
