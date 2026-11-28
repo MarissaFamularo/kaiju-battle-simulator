@@ -1489,7 +1489,7 @@ export const MISSIONS = [
     goal: (g, s) => (s.phase === 'aim' ? `Hold on while they aim the ring (${Math.max(0, Math.ceil(25 - s.t))})` : s.phase === 'fire' ? 'THE RING IS FIRING!' : s.step === 2 ? 'IT HAS COME TO EAT HUNDUN!' : s.step === 1 ? 'A NEW EARTH!' : 'SUPERNOVA!'),
     done: (g, s) => s.phase === 'gone' && s.step === 2 && s.t >= 30,
     failed: () => null,
-    win: 'The black hole went supernova, and its core made a NEW EARTH. But the giant with the hand is here now, and it is hungry. It has come to eat Hundun...',
+    win: 'The black hole went supernova, and its core made a NEW EARTH. But Unkhon, the giant with the hand, is here now, and it is hungry. It has come to eat Hundun...',
   },
 ];
 

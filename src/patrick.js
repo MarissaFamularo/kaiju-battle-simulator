@@ -117,7 +117,7 @@ export const SAND_WORM = {
 // THE GIANT: "the person with the hand" (Patrick). The same hand that crushed the gas giants. Now it has come
 // to eat Hundun. It does not have a name yet. That is yours to choose!
 export const GIANT = {
-  name: 'THE GIANT',      // its name, in capital letters
+  name: 'UNKHON',         // its name, in capital letters (Patrick named it Unkhon)
   eyeColor: '#ffffff',    // the colour of its eyes
   teeth: 8,               // how many teeth it has (2 to 16)
 };
