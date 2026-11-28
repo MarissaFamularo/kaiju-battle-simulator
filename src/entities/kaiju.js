@@ -486,6 +486,18 @@ export class Kaiju {
   }
 
   updateDead(dt) {
+    if (this.worm) {
+      // "When sand worms die they head back in the sand" (Patrick, 2026-11-28): no falling over. It shakes, then
+      // slides straight back down into the ground and the sand closes over it.
+      this.deadT += dt;
+      const g = this.game, t = Math.min(1, this.deadT / 3.5), wob = (1 - t) * 4;
+      this.root.position.set(this.pos.x + Math.sin(this.deadT * 22) * wob, this.pos.y - this.height * 2.1 * t * t, this.pos.z + Math.cos(this.deadT * 19) * wob);
+      for (let i = 0; i < 2; i++) g.fx.glow(new THREE.Vector3(this.pos.x + (Math.random() - 0.5) * this.radius * 2.4, this.pos.y + 3, this.pos.z + (Math.random() - 0.5) * this.radius * 2.4), SAND_PUFF, 16 + Math.random() * 18, 0.8, new THREE.Vector3((Math.random() - 0.5) * 30, 30, (Math.random() - 0.5) * 30));
+      if (Math.random() < 0.2) g.shake(0.5, this.pos);
+      if (t >= 1 && !this.landed) { this.landed = true; g.fx.groundDust(this.pos.clone().setY(this.pos.y + 4), 80, 40); audio.play('rumble', this.pos, 0.8); }
+      if (this.deadT > 4.5) this.removeMe = true;
+      return;
+    }
     this.deadT += dt;
     const t = Math.min(1, this.deadT / 1.6);
     const e = t * t;
