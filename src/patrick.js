@@ -69,4 +69,7 @@ export const PANDORA_MAP = {
   lakeColor: '#1a6aff',   // Patrick picked a BLUE lake
   lakeSize: 1,            // 1 is normal. 2 is twice as wide. 0.5 is half
   villageHuts: 7,         // how many huts in the Kree-Lin village (2 to 12)
+  bigTrees: 40,           // how many BIG trees (Patrick asked for big trees). 0 to 120
+  bigTreeSize: 1,         // 1 is about four Jaegers tall. 2 is twice that
+  bigTreeColor: '#3ad8a0', // the colour of their leaves
 };

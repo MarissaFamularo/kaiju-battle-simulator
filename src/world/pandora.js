@@ -201,6 +201,35 @@ export class Pandora extends Wasteland {
     stems.castShadow = true;
     this.root.add(stems, tops);
 
+    // BIG trees (Patrick, 2026-11-28: "and big trees"): thick trunks and glowing leaf-clouds, about four Jaegers tall
+    const nBig = Math.max(0, Math.min(120, Math.round(Number.isFinite(+PANDORA_MAP.bigTrees) ? +PANDORA_MAP.bigTrees : 40)));
+    const bigK = Number.isFinite(+PANDORA_MAP.bigTreeSize) && +PANDORA_MAP.bigTreeSize > 0 ? Math.min(3, +PANDORA_MAP.bigTreeSize) : 1;
+    let leaf = '#3ad8a0'; try { leaf = '#' + new THREE.Color(PANDORA_MAP.bigTreeColor).getHexString(); } catch (e) { /* keep green */ }
+    const big = [];
+    for (let k = 0; k < nBig * 12 && big.length < nBig; k++) {
+      const x = (r() - 0.5) * 4600, z = (r() - 0.5) * 4600, h = pandoraHeight(x, z);
+      if (h < 5 || h > 200 || !clear(x, z) || Math.hypot(x - P.base.x, z - P.base.z) < 520) continue;
+      if (big.some(([bx, , bz]) => Math.hypot(bx - x, bz - z) < 150)) continue;
+      big.push([x, h, z, (190 + r() * 110) * bigK]);
+    }
+    if (big.length) {
+      const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.085, 1, 8).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#5a4a7a', roughness: 1, flatShading: true }), big.length);
+      const roots = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 0.22, 7).translate(0, 0.11, 0), new THREE.MeshStandardMaterial({ color: '#4a3a6a', roughness: 1, flatShading: true }), big.length);
+      const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshStandardMaterial({ color: leaf, emissive: leaf, emissiveIntensity: 0.35, roughness: 0.9, flatShading: true }), big.length * 4);
+      big.forEach(([x, y, z, hgt], i) => {
+        q.setFromEuler(new THREE.Euler(0, r() * 6, 0));
+        m.compose(p.set(x, y - 3, z), q, s.set(hgt, hgt * 0.8, hgt)); trunks.setMatrixAt(i, m);
+        m.compose(p.set(x, y - 3, z), q, s.set(hgt, hgt, hgt)); roots.setMatrixAt(i, m);
+        for (let j = 0; j < 4; j++) {
+          const a = j * 1.57 + r(), off = j === 0 ? 0 : hgt * 0.2;
+          m.compose(p.set(x + Math.cos(a) * off, y + hgt * (j === 0 ? 0.86 : 0.7 + r() * 0.08), z + Math.sin(a) * off), q, s.set(hgt * (j === 0 ? 1 : 0.75), hgt * (j === 0 ? 0.55 : 0.4), hgt * (j === 0 ? 1 : 0.75)));
+          leaves.setMatrixAt(i * 4 + j, m);
+        }
+      });
+      trunks.castShadow = leaves.castShadow = true;
+      this.root.add(trunks, roots, leaves);
+    }
+
     // purple boulders
     const rocks = [];
     for (let k = 0; k < 900 && rocks.length < 260; k++) {
