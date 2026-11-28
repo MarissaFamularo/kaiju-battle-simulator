@@ -106,9 +106,10 @@ export const ANTI_RING = {
 // SAND WORMS: Patrick, 2026-11-28: "It's in the sand, so sand worms." They burst up out of Hundun's sand.
 // 1 means "the same as a normal kaiju that size". All 1 right now. You decide!
 export const SAND_WORM = {
-  health: 1,          // how much damage it can take
-  damage: 1,          // how hard it bites
-  speed: 1,           // how fast it slides through the sand
-  size: 1,            // how big it is
+  health: 3,          // how much damage it can take
+  damage: 2,          // how hard it bites
+  speed: 3,           // how fast it slides through the sand
+  size: 3,            // how big it is
   color: '#c89a5a',   // its colour
+  // Patrick picked 3, 2, 3, 3 on 2026-11-28.
 };
