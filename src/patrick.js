@@ -84,7 +84,7 @@ export const BLACK_HOLE = {
 
 // HUNDUN: the new home planet. Patrick named it (2026-11-28). Plain starter values for how it looks.
 export const HUNDUN = {
-  color: '#e8a23a',       // the colour of the planet
+  color: '#3ac85a',       // the colour of the planet (Patrick picked green)
   stripeColor: '#fff2c8', // the colour of its stripes
   moons: 2,               // how many moons it has (0 to 6)
 };
