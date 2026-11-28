@@ -214,7 +214,7 @@ class App {
       this.cine.start(() => this.startGame(true));
       return;
     }
-    if (mis && (mis.alien || mis.corrupt || mis.legion)) { this.state = 'game'; this.startGame(true); return; } // already on the ground: no drop
+    if (mis && (mis.alien || mis.corrupt || mis.legion || mis.pandora)) { this.state = 'game'; this.startGame(true); return; } // already on the ground: no drop
     const ch2 = ['campaign', 'freeplay', 'invasion'].includes(this.hangar.settings.mode);
     const variant = !ch2 ? 'classic' : this.introSeen ? 'invasionShort' : 'invasion';
     if (ch2) this.introSeen = true;
@@ -284,7 +284,7 @@ class App {
     end.classList.toggle('end-defeat', !win);
     const camp = s.campaign;
     $('end-title').textContent = win ? (camp ? (camp.last ? 'CAMPAIGN COMPLETE' : 'MISSION COMPLETE') : 'VICTORY') : s.title;
-    $('end-sub').textContent = win ? (camp ? (camp.last ? `The black hole took the Earth, but everyone escaped. A new home: Pandora. To be continued...` : `Mission ${camp.n}: ${camp.title}`) : `${this.hangar.cfg.name} saved the city!`) : s.sub;
+    $('end-sub').textContent = win ? (camp ? (camp.last ? `The Kree-Lin Chief has been beaten. Pandora is our home now too. To be continued...` : `Mission ${camp.n}: ${camp.title}`) : `${this.hangar.cfg.name} saved the city!`) : s.sub;
     $('end-stats').innerHTML = [
       ['Kaiju defeated', s.kills - (s.tripods || 0)], ['Tripods destroyed', s.tripods || 0], ...(s.saved !== null && s.saved !== undefined ? [['Survivors saved', s.saved]] : []), ['Weak spot hits', s.weak], ['Buildings smashed', s.buildings], ['Damage dealt', s.damage],
       ['Waves reached', s.wave], ['Power plant', `${s.plant}%`], ['Battle time', s.time],

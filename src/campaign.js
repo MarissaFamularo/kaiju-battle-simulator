@@ -17,7 +17,7 @@ import { CoreReactor } from './entities/ship.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -1100,6 +1100,79 @@ export const MISSIONS = [
     done: (g, s) => s.phase === 'gone',
     failed: () => null,
     win: 'Nobody could stop the black hole. But everybody got away: people, Jaegers, tripods and friendly kaiju, all together. Welcome to Pandora.',
+  },
+  // ================================================================== CHAPTER 5: PANDORA
+  // Patrick, 2026-11-28: "Rest of the campaign is on Pandora. Make space buildings." Bad guys: he first said the
+  // Na'vi from the Avatar films, which we cannot copy, so he invented his own people instead: THE KREE-LIN, blue,
+  // who "have tamed Pandora's titans". The missions, the building-by-walking and the Chief are Claude's calls.
+  {
+    title: 'A New Home',
+    startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, // the flat ground on the Pandora map
+    part: 15, pandora: true, truce: true, scouts: 3, walkers: 1, allies: ['tank', 'gatling'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'CHAPTER 5: PANDORA. We made it. Two suns, crystal trees, and a whole new planet. First we need somewhere to live: walk to each blue light and a space building will go up there. Keep your space helmet on: humans cannot breathe the air here. And be careful. We might not be the only ones on Pandora...',
+    start(g, s) {
+      const m = g.mech.pos, B = g.city.bound - 250;
+      const c = g.city.places.base;
+      s.sites = ['pad', 'dome', 'dome'].map((kind, i) => { const a = i * 2.4, d = i === 0 ? 0 : 130 + (i % 3) * 70; const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; return { kind, x, z, beacon: g.addBeacon(x, z, '#38a8ff'), done: false }; });
+      s.built = 0; s.phase = 'build'; s.t = 0;
+      g.hud.alert('WELCOME TO PANDORA', 6, true);
+      g.nav.say('pandoraHome', 'Welcome to Pandora, pilot. Walk to each blue light and the builders will put up a space building there.', 3, 0);
+    },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (s.phase === 'build') {
+        const who = g.pilot && !g.pilot.dead ? g.pilot.pos : g.mech.pos;
+        for (const site of s.sites) if (!site.done && Math.hypot(who.x - site.x, who.z - site.z) < 70) {
+          site.done = true; s.built++; g.scene.remove(site.beacon); g.addSpaceBuilding(site.kind, site.x, site.z);
+          g.hud.alert(site.kind === 'pad' ? 'LANDING PAD BUILT' : site.kind === 'dome' ? 'GLASS DOME BUILT' : 'RADIO TOWER BUILT', 3);
+        }
+        if (s.built >= 3) { s.phase = 'rest'; s.t = 0; g.buildSpaceBase(g.city.places.base.x, g.city.places.base.z, 3); g.nav.say('baseDone', 'The builders are putting up the rest of the base. It is starting to look like home!', 3, 0); }
+      } else if (s.phase === 'rest') {
+        if (s.t >= 8) { s.phase = 'rider'; s.t = 0; s.need = (g.stats.titans || 0) + 1; g.spawnTamedTitan(); g.nav.say('kreeFirst', 'Something huge is coming, and there is somebody RIDING it! A blue rider with a crystal helmet. They are called the Kree-Lin. They have tamed the titans of Pandora, and they do not want us here!', 3, 0); }
+      }
+    },
+    goal: (g, s) => (s.phase === 'build' ? `Walk to the blue lights to build the base (${s.built}/3)` : s.phase === 'rest' ? 'The base is going up!' : 'Beat the Kree-Lin rider and its titan'),
+    done: (g, s) => s.phase === 'rider' && (g.stats.titans || 0) >= s.need && noneComing(g),
+    failed: () => null,
+    win: 'The base is built, and the first rider is beaten. But that was only a scout. The Kree-Lin know we are here now.',
+  },
+  {
+    title: 'The Kree-Lin',
+    startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, // the flat ground on the Pandora map
+    part: 15, pandora: true, truce: true, scouts: 3, walkers: 1, allies: ['uber', 'tank', 'gatling'], allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'The Kree-Lin are coming for our base, riding their tamed Pandora Titans. Stay near the space buildings and beat every rider they send!',
+    start(g, s) {
+      const c = g.city.places.base; g.buildSpaceBase(c.x, c.z);
+      s.need = Math.max(1, Math.min(6, Math.round(+KREE_LIN.titans) || 3)); s.sent = 0; s.wait = 6; s.base = (g.stats.titans || 0);
+    },
+    tick(g, s, dt) {
+      s.wait -= dt;
+      if (s.sent < s.need && s.wait <= 0 && living(g).length < 1) { s.sent++; s.wait = 8; g.spawnTamedTitan(); }
+    },
+    goal: (g, s) => `Defend the base! Beat the Kree-Lin riders (${Math.min(s.need || 0, (g.stats.titans || 0) - (s.base || 0))}/${s.need || 0})`,
+    done: (g, s) => s.sent >= s.need && (g.stats.titans || 0) - s.base >= s.need && noneComing(g),
+    failed: () => null,
+    win: 'The base is safe. But the riders are not finished. Their Chief is coming, on the biggest titan on Pandora.',
+  },
+  {
+    title: 'The Titan Tamers',
+    startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, // the flat ground on the Pandora map
+    part: 15, pandora: true, truce: true, scouts: 4, walkers: 1, allies: ['uber', 'titan', 'tank', 'gatling'], allyFrames: ['titan', 'ranger', 'titan', 'scout'],
+    brief: 'The Kree-Lin Chief is here, riding the biggest titan on Pandora, with two more riders beside it. Beat the Chief and the Kree-Lin will have to let us stay!',
+    start(g, s) {
+      const c = g.city.places.base; g.buildSpaceBase(c.x, c.z);
+      s.phase = 0; s.wait = 5; s.base = (g.stats.titans || 0);
+    },
+    tick(g, s, dt) {
+      s.wait -= dt;
+      if (s.wait > 0 || living(g).length >= 1) return;
+      if (s.phase < 2) { s.phase++; s.wait = 8; g.spawnTamedTitan(); }
+      else if (s.phase === 2) { s.phase = 3; s.chief = g.spawnTamedTitan(true); g.nav.say('kreeChief', 'The Kree-Lin Chief! That is the biggest titan on Pandora. Everybody together: Jaegers, tripods, all of us!', 3, 0); }
+    },
+    goal: (g, s) => (s.phase < 3 ? `Beat the Chief's riders (${Math.min(2, (g.stats.titans || 0) - (s.base || 0))}/2)` : 'Beat the KREE-LIN CHIEF'),
+    done: (g, s) => s.phase === 3 && s.chief && s.chief.dead && noneComing(g),
+    failed: () => null,
+    win: 'The Chief has been beaten! The great titan sits down, and the Chief climbs off and looks at you for a long time. Pandora is big enough for everyone... is it not?',
   },
 ];
 

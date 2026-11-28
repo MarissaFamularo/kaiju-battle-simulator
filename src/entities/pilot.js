@@ -14,6 +14,13 @@ export class Pilot {
     mk(new THREE.CapsuleGeometry(0.42, 0.8, 4, 8), suit, 0, 1.25, 0);
     mk(new THREE.SphereGeometry(0.34, 12, 10), white, 0, 2.05, 0);
     mk(new THREE.BoxGeometry(0.42, 0.14, 0.12), glow, 0, 2.08, 0.28);
+    if (game.mission && game.mission.pandora) {
+      // Pandora's air is toxic to humans (Patrick, 2026-11-28): a glass space helmet and an air tank
+      mk(new THREE.SphereGeometry(0.56, 16, 12), new THREE.MeshStandardMaterial({ color: '#c8f0ff', transparent: true, opacity: 0.4, roughness: 0.05, metalness: 0.3 }), 0, 2.08, 0);
+      mk(new THREE.TorusGeometry(0.4, 0.07, 6, 16), white, 0, 1.74, 0).rotation.x = Math.PI / 2;
+      mk(new THREE.CylinderGeometry(0.14, 0.14, 0.7, 8), white, 0.18, 1.5, -0.58);
+      mk(new THREE.CylinderGeometry(0.14, 0.14, 0.7, 8), white, -0.18, 1.5, -0.58);
+    }
     mk(new THREE.BoxGeometry(0.6, 0.7, 0.3), dark, 0, 1.35, -0.38);
     this.legL = mk(new THREE.CapsuleGeometry(0.16, 0.65, 4, 6), white, 0.2, 0.45, 0);
     this.legR = mk(new THREE.CapsuleGeometry(0.16, 0.65, 4, 6), white, -0.2, 0.45, 0);

@@ -49,3 +49,24 @@ export const GALAXY = {
   blackHoleColor: '#ffe14a',   // the colour of the glowing ring around the black hole (Patrick picked yellow)
   pandoraColor: '#1f8a7a',     // the colour of the air on Pandora
 };
+
+// THE KREE-LIN: Patrick invented them (2026-11-28). The people of Pandora, who have tamed its titans.
+export const KREE_LIN = {
+  color: '#2a7aff',   // Patrick picked BLUE
+  titans: 3,          // how many tamed titans attack the base in "The Kree-Lin" (1 to 6)
+};
+
+// THE SPACE BASE: the space buildings the humans put up on Pandora. Plain starter values.
+export const SPACE_BASE = {
+  domes: 2,               // how many glass domes (1 to 6). Patrick said: not too many buildings
+  towers: 1,              // how many radio towers (1 to 4)
+  domeColor: '#8ad8ff',   // the colour of the glass
+  lightColor: '#ff3a3a',  // the colour of the blinking lights
+};
+
+// THE PANDORA MAP: a whole new map (Patrick asked for it, and for the blue lake). Plain starter values.
+export const PANDORA_MAP = {
+  lakeColor: '#1a6aff',   // Patrick picked a BLUE lake
+  lakeSize: 1,            // 1 is normal. 2 is twice as wide. 0.5 is half
+  villageHuts: 7,         // how many huts in the Kree-Lin village (2 to 12)
+};

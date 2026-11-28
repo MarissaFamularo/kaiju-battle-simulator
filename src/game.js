@@ -4,6 +4,7 @@ import { Physics } from './physics.js';
 import { Particles } from './fx/particles.js';
 import { City } from './world/city.js';
 import { Wasteland } from './world/wasteland.js';
+import { Pandora } from './world/pandora.js';
 import { Mech } from './entities/mech.js';
 import { Kaiju } from './entities/kaiju.js';
 import { Projectiles } from './entities/projectiles.js';
@@ -20,6 +21,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
+import { GALAXY, KREE_LIN, SPACE_BASE } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -48,7 +50,7 @@ export class Game {
     this.scene = new THREE.Scene();
     this.physics = new Physics();
     this.fx = new Particles(this.scene);
-    this.city = kind === 'wasteland' ? new Wasteland(this.scene, this.physics, this.fx) : new City(this.scene, this.physics, this.fx);
+    this.city = kind === 'pandora' ? new Pandora(this.scene, this.physics, this.fx) : kind === 'wasteland' ? new Wasteland(this.scene, this.physics, this.fx) : new City(this.scene, this.physics, this.fx);
     this.city.onPlantDamaged = (b, amt, src) => this.onPlantDamaged(b, amt, src);
     this.city.onBuildingDestroyed = (b, src) => this.onBuildingDestroyed(b, src);
     this.projectiles = new Projectiles(this);
@@ -58,7 +60,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = [];
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -91,7 +93,7 @@ export class Game {
 
   // ---------------------------------------------------------------- mission flow
   startMission(cfg, mode, missionIdx = 0, grounded = false) {
-    const kind = mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city';
+    const kind = mode === 'campaign' && MISSIONS[Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0))].pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
     // campaign: which mission, and its scratch state
     this.missionIdx = Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0));
     this.mission = mode === 'campaign' ? MISSIONS[this.missionIdx] : null;
@@ -137,7 +139,7 @@ export class Game {
     this.attacked = false;
     audio.intensity = 0.2;
     this.clouds();
-    if ((this.mission && this.mission.part >= 3 && !this.mission.core && !this.mission.alien && !this.mission.corrupt && !this.mission.legion) || mode === 'freeplay') this.skyFleet();
+    if ((this.mission && this.mission.part >= 3 && !this.mission.core && !this.mission.alien && !this.mission.corrupt && !this.mission.legion && !this.mission.pandora) || mode === 'freeplay') this.skyFleet();
     if (grounded) this.startGrounded();
   }
 
@@ -605,7 +607,7 @@ export class Game {
 
   // "then arrive at Pandora": the same ground you are standing on becomes another world. An ORIGINAL planet:
   // green-blue air, two suns, a ringed giant in the sky and glowing crystal trees.
-  enterPandora(air = '#1f8a7a') {
+  enterPandora(air = '#1f8a7a', quiet = false) {
     let col = '#1f8a7a'; try { col = '#' + new THREE.Color(air).getHexString(); } catch (e) { /* keep teal */ }
     const c = new THREE.Color(col);
     this.scene.fog = new THREE.Fog(col, 380, 3600);
@@ -614,7 +616,7 @@ export class Game {
     if (this.city.sun) this.city.sun.color.set('#fff0c8');
     this.scene.add(new THREE.HemisphereLight('#c8fff0', '#3a2a5a', 0.9));
     this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.planets = null; this.moonBits = null; this.moonEye = null;
-    const sky = this.sky; sky.clear();
+    const sky = this.sky || (this.sky = new THREE.Group()); if (!sky.parent) this.scene.add(sky); sky.clear();
     const noFog = { fog: false, depthWrite: false };
     sky.add(new THREE.Mesh(new THREE.SphereGeometry(8000, 24, 16), new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(0.7), side: THREE.BackSide, ...noFog })));
     const sun1 = new THREE.Mesh(new THREE.SphereGeometry(300, 20, 14), new THREE.MeshBasicMaterial({ color: '#fff2a8', ...noFog })); sun1.position.set(2800, 2600, -3600); sky.add(sun1);
@@ -626,14 +628,92 @@ export class Game {
     this.skyShips = new THREE.Group(); this.skyWreck = new THREE.Group();
     // crystal trees all around you
     const m = this.mech.pos, cols = ['#5affc8', '#8ad8ff', '#ff8ad8', '#fff2a8'];
-    for (let i = 0; i < (this.lowPower ? 24 : 48); i++) {
+    for (let i = 0; i < (this.city.kind === 'pandora' ? 0 : this.lowPower ? 24 : 48); i++) { // the Pandora map grows its own crystal trees
       const a = Math.random() * 6.28, d = 90 + Math.random() * 700, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d, h = 70 + Math.random() * 170;
       const t = new THREE.Mesh(new THREE.ConeGeometry(h * 0.16, h, 5), new THREE.MeshBasicMaterial({ color: cols[i % 4], transparent: true, opacity: 0.85 }));
       t.position.set(x, this.city.groundAt(x, z) + h / 2 - 2, z); t.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * 6, (Math.random() - 0.5) * 0.3);
       this.scene.add(t);
     }
-    this.fx.flash(new THREE.Vector3(m.x, m.y + 60, m.z), '#ffffff', 80000, 1.5);
-    this.hud.alert('WELCOME TO PANDORA', 7, true);
+    if (!quiet) { this.fx.flash(new THREE.Vector3(m.x, m.y + 60, m.z), '#ffffff', 80000, 1.5); this.hud.alert('WELCOME TO PANDORA', 7, true); }
+  }
+
+  // ---- Chapter 5: PANDORA (Patrick, 2026-11-28): "Rest of the campaign is on Pandora. Make space buildings."
+  // kind: 'dome' | 'tower' | 'pad' | 'solar'. They pop up out of the ground. You can walk through them.
+  addSpaceBuilding(kind, x, z) {
+    const col = (v, d) => { try { return new THREE.Color(v); } catch (e) { return new THREE.Color(d); } };
+    const white = new THREE.MeshStandardMaterial({ color: '#e6ecf4', metalness: 0.4, roughness: 0.5 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#39404e', metalness: 0.6, roughness: 0.5 });
+    const glass = new THREE.MeshStandardMaterial({ color: col(SPACE_BASE.domeColor, '#8ad8ff'), transparent: true, opacity: 0.55, metalness: 0.2, roughness: 0.1, emissive: col(SPACE_BASE.domeColor, '#8ad8ff'), emissiveIntensity: 0.35 });
+    const lamp = new THREE.MeshBasicMaterial({ color: col(SPACE_BASE.lightColor, '#ff3a3a') });
+    const g = new THREE.Group(); let light = null;
+    if (kind === 'dome') {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(46, 50, 10, 24), white); base.position.y = 5; g.add(base);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(44, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), glass); dome.position.y = 10; g.add(dome);
+      for (let i = 0; i < 6; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(44, 1.2, 5, 16, Math.PI), white); rib.position.y = 10; rib.rotation.y = i * Math.PI / 6; g.add(rib); }
+      const door = new THREE.Mesh(new THREE.BoxGeometry(14, 16, 12), dark); door.position.set(0, 8, 48); g.add(door);
+      light = new THREE.Mesh(new THREE.SphereGeometry(2.5, 8, 6), lamp); light.position.y = 56; g.add(light);
+    } else if (kind === 'tower') {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(6, 12, 150, 10), white); leg.position.y = 75; g.add(leg);
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(20, 14, 18, 12), dark); pod.position.y = 150; g.add(pod);
+      const win = new THREE.Mesh(new THREE.CylinderGeometry(20.5, 20.5, 6, 12), glass); win.position.y = 152; g.add(win);
+      const dish = new THREE.Mesh(new THREE.SphereGeometry(16, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), white); dish.position.set(0, 168, 0); dish.rotation.x = Math.PI + 0.7; g.add(dish);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 50, 5), dark); mast.position.y = 185; g.add(mast);
+      light = new THREE.Mesh(new THREE.SphereGeometry(3, 8, 6), lamp); light.position.y = 212; g.add(light);
+    } else if (kind === 'pad') {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(70, 74, 6, 28), dark); pad.position.y = 3; g.add(pad);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(52, 58, 32), new THREE.MeshBasicMaterial({ color: '#ffd23a', side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 6.3; g.add(ring);
+      // a small shuttle from the Venture Stars, parked
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(18, 12, 64), white); hull.position.y = 20; g.add(hull);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(10, 22, 4), white); nose.rotation.x = Math.PI / 2; nose.rotation.z = Math.PI / 4; nose.position.set(0, 20, 43); g.add(nose);
+      for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(26, 2, 26), white); w.position.set(sx * 20, 18, -18); g.add(w); const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 14, 5), dark); leg.position.set(sx * 9, 9, 10); g.add(leg); }
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(18.4, 2.4, 44), new THREE.MeshBasicMaterial({ color: '#5ac8ff' })); stripe.position.y = 22; g.add(stripe);
+      light = new THREE.Mesh(new THREE.SphereGeometry(2.5, 8, 6), lamp); light.position.set(0, 9, 66); g.add(light);
+    } else {
+      for (let i = 0; i < 3; i++) { const post = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 22, 6), dark); post.position.set((i - 1) * 40, 11, 0); g.add(post); const panel = new THREE.Mesh(new THREE.BoxGeometry(34, 1.5, 22), new THREE.MeshStandardMaterial({ color: '#1a2a6a', metalness: 0.8, roughness: 0.2, emissive: '#0a1a4a', emissiveIntensity: 0.6 })); panel.position.set((i - 1) * 40, 23, 0); panel.rotation.x = -0.5; g.add(panel); }
+    }
+    if (kind === 'dome' || kind === 'pad') {
+      // the people who live here. Pandora's air is toxic to humans (Patrick), so every one of them wears a space helmet.
+      const suit = new THREE.MeshStandardMaterial({ color: '#f2f2f2', roughness: 0.6 }), bubble = new THREE.MeshStandardMaterial({ color: '#c8f0ff', transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.3 });
+      for (let i = 0; i < 3; i++) {
+        const a = i * 2.1 + 0.6, d = kind === 'dome' ? 62 : 84, person = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 2.2, 4, 8), i === 1 ? new THREE.MeshStandardMaterial({ color: '#ff8a2a', roughness: 0.6 }) : suit); body.position.y = 2.4; person.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), new THREE.MeshStandardMaterial({ color: '#e8b890', roughness: 0.8 })); head.position.y = 4.6; person.add(head);
+        const helmet = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 10), bubble); helmet.position.y = 4.7; person.add(helmet);
+        const tank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 0.7), dark); tank.position.set(0, 2.9, -1.1); person.add(tank);
+        person.position.set(Math.cos(a) * d, 1, Math.sin(a) * d); person.rotation.y = a;
+        g.add(person);
+      }
+    }
+    g.position.set(x, this.city.groundAt(x, z) - 1, z); g.rotation.y = Math.random() * 6.28; g.scale.setScalar(0.01);
+    this.scene.add(g);
+    this.spaceB.push({ g, t: 0, light, kind });
+    this.fx.ring(new THREE.Vector3(x, g.position.y + 3, z), 6, 80, 0.8, '#8ad8ff', 0.8);
+    audio.play('uiBig', g.position, 0.6);
+    return g;
+  }
+
+  // the whole base at once, around a point: as many domes and towers as Patrick's file says, a landing pad, solar panels
+  buildSpaceBase(cx, cz, skip = 0) {
+    const domes = Math.max(1, Math.min(6, Math.round(+SPACE_BASE.domes) || 2)), towers = Math.max(1, Math.min(4, Math.round(+SPACE_BASE.towers) || 1));
+    const list = ['pad', ...Array(domes).fill('dome'), ...Array(towers).fill('tower'), 'solar'];
+    list.forEach((kind, i) => {
+      if (i < skip) return;
+      const a = i * 2.4, d = i === 0 ? 0 : 130 + (i % 3) * 70;
+      this.addSpaceBuilding(kind, cx + Math.cos(a) * d, cz + Math.sin(a) * d);
+    });
+    this.baseAt = { x: cx, z: cz };
+  }
+
+  // a Pandora titan with a Kree-Lin rider on its back
+  spawnTamedTitan(chief = false) {
+    const m = this.mech, v = this.city.places.village, d = 380 + Math.random() * 160, B = this.city.bound - 150;
+    const a = (v ? Math.atan2(v.x - m.pos.x, v.z - m.pos.z) : this.view.yaw) + (Math.random() - 0.5) * 1.2; // they ride in from their village
+    let rc = '#2a7aff'; try { rc = '#' + new THREE.Color(KREE_LIN.color).getHexString(); } catch (e) { /* keep blue */ }
+    const k = new Kaiju(this, { cat: chief ? 5 : 4, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground', titan: { name: 'Pandora', color: '#3ac8b0', rider: rc, chief } });
+    this.kaijus.push(k);
+    this.hud.alert(chief ? 'THE KREE-LIN CHIEF!' : `KREE-LIN RIDER: ${k.name.toUpperCase()}`, 5, true);
+    this.shake(1.6, k.pos);
+    return k;
   }
 
   // Part 6: the Earth has been corrupted. A sick green haze, purple growths all over the land, glowing nests.
@@ -963,6 +1043,7 @@ enterRift(count = 1, unstable = false) {
       this.sky.position.set(this.camera.position.x, 0, this.camera.position.z);
       this.skyShips.rotation.y += rawDt * (this.shieldDome ? 0.004 : 0.012);
       if (!this.moonEye) this.skyWreck.rotation.y += rawDt * (this.shieldDome ? 0.001 : 0.01); // (the Moon stays put)
+      for (const b of this.spaceB) { if (b.t < 1) { b.t = Math.min(1, b.t + rawDt * 1.2); const k = b.t; b.g.scale.setScalar(k * (2 - k)); } if (b.light) b.light.visible = Math.sin(this.time * 4 + b.g.position.x) > 0; }
       if (this.starEyes) for (const e of this.starEyes) { e.t += rawDt; e.g.scale.set(1, THREE.MathUtils.clamp(e.t / 0.8, 0.02, 1), 1); }
       if (this.galaxyDisc) this.galaxyDisc.rotation.z += rawDt * 0.05;
       if (this.blackHole) { const b = this.blackHole; b.g.scale.setScalar(Math.max(0.01, b.k)); b.ring.rotation.z += rawDt * 0.8; }
@@ -1165,6 +1246,7 @@ enterRift(count = 1, unstable = false) {
     if (this.mission && this.mission.corrupt) this.enterCorruption();
     if (this.mission && this.mission.rift) this.enterRift(this.mission.rift === true ? 1 : this.mission.rift, !!this.mission.storm);
     if (this.megaOn && this.scene.fog) { this.scene.fog.near = 1100; this.scene.fog.far = 7000; } // you are 5 times bigger, so you see 5 times farther
+    if (this.mission && this.mission.pandora) this.enterPandora(GALAXY.pandoraColor, true);
     if (this.mission && this.mission.alien) { this.enterAlienPlanet(); this.addArmy(this.mech.pos.x, this.mech.pos.z, this.mech.yaw); }
     if (this.mission) { for (let i = 0; i < (this.mission.friends || 0); i++) this.spawnFriend(); for (let i = 0; i < (this.mission.walkers || 0); i++) this.spawnWalker(); for (const ty of (this.mission.allies || [])) this.spawnAllyPod(ty); }
     if (!['campaign', 'mission'].includes(this.mode)) {

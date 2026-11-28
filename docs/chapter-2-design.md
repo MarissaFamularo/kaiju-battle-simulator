@@ -302,3 +302,14 @@ Patrick's words: "More campaign. This time the galaxy wakes up and everything in
 - His to set in `src/patrick.js` (`GALAXY`): number of stars, star colour, number of Star Kaiju, black hole ring colour, Pandora's air colour.
 - Claude's calls: Star Kaiju, comets, trying lasers then a nuke, what Pandora looks like.
 - Arrival changed same day (Patrick: "Make the arrival ISV Venture Stars used to stop the tripods will get the people to Pandora"): mission 49 now ends with a scene (`VentureScene` mode `pandora`, `ending: 'pandora'`): the three Venture Stars leave, the Earth is pulled into the black hole, they arrive at Pandora. The in-game sky swap is no longer used, which also removes the "Earth buildings on Pandora" gap. He picked yellow for the stars and the black hole's ring.
+
+## Story chapter 5: Pandora (2026-11-28)
+
+Patrick's words: "Rest of the campaign is on Pandora. Make space buildings. Ask questions as needed." "Not too many buildings." "A whole new map and structures." "A blue lake. Make sure humans have space helmets because Pandora has toxic air. Aliens don't need helmets."
+
+- **The Kree-Lin** are Patrick's own invention. He first asked for the Na'vi from the Avatar films; those cannot be copied, so he named his own people (the Kree-Lin) and picked their colour (blue). They "have tamed Pandora's titans". Keep them original: do not make them look like any film's characters.
+- **The map** is `src/world/pandora.js` (class `Pandora`, world kind `pandora`, used by any mission with `pandora: true`): no Earth city at all, the blue lake (his), and Claude's calls: Crystal Mountain, the crystal forest, glow-cap plants, a crystal arch, and the Kree-Lin village (huts, totem, titan pen, banners).
+- **The space base** is small on purpose: a landing pad with a shuttle, 2 glass domes, 1 radio tower, 1 row of solar panels, with little colonists in bubble helmets. Buildings are scenery: you walk through them and nothing damages them.
+- **Helmets**: the pilot on foot gets a glass helmet and air tanks on Pandora missions; Kree-Lin riders have none (two crystal horns).
+- Missions 50 to 52: A New Home (walk to three blue lights to build), The Kree-Lin (defend the base), The Titan Tamers (the Chief).
+- His to set in `src/patrick.js`: `KREE_LIN`, `SPACE_BASE`, `PANDORA_MAP` (lake colour and size, number of huts).

@@ -103,6 +103,22 @@ export class Kaiju {
       mm.skin.color.set(titan.color); mm.skin.emissive.set(titan.color); mm.skin.emissiveIntensity = 0.2; mm.skin.roughness = 1;
       mm.belly.color.set(titan.color).multiplyScalar(0.6);
       mm.spike.color.set('#3a3430');
+      if (titan.rider) {
+        // Chapter 5: a Kree-Lin rides it. (Patrick's own people of Pandora: "have tamed Pandora's titans".)
+        this.tamed = true;
+        const H = this.model.height, rc = new THREE.Color(titan.rider);
+        const skin = new THREE.MeshBasicMaterial({ color: rc }), gem = new THREE.MeshBasicMaterial({ color: '#c8fff0' });
+        const r = new THREE.Group(); r.position.y = H * 1.02;
+        const saddle = new THREE.Mesh(new THREE.BoxGeometry(H * 0.2, H * 0.04, H * 0.16), new THREE.MeshBasicMaterial({ color: '#5a3a1a' })); r.add(saddle);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(H * 0.09, H * 0.13, H * 0.06), skin); body.position.y = H * 0.09; r.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(H * 0.045, 10, 8), skin); head.position.y = H * 0.2; r.add(head);
+        // no helmet: Pandora's air is fine for the Kree-Lin (Patrick). Two little crystal horns instead.
+        for (const sx of [-1, 1]) { const horn = new THREE.Mesh(new THREE.ConeGeometry(H * 0.012, H * 0.06, 4), gem); horn.position.set(sx * H * 0.03, H * 0.255, 0); horn.rotation.z = -sx * 0.4; r.add(horn); }
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.006, H * 0.006, H * 0.5, 5), gem); pole.position.set(H * 0.09, H * 0.25, 0); r.add(pole);
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(H * 0.18, H * 0.11), new THREE.MeshBasicMaterial({ color: rc, side: THREE.DoubleSide })); flag.position.set(H * 0.185, H * 0.44, 0); r.add(flag);
+        this.root.add(r);
+        if (titan.chief) { this.name = 'Chief ' + this.name; this.maxHp = this.hp = Math.round(this.hp * 1.5); this.scale *= 1.25; this.root.scale.setScalar(this.scale); this.radius = this.model.radius * this.scale; this.height = this.model.height * this.scale; }
+      }
     }
     game.scene.add(this.root);
     this.body = game.physics.kinematicBall(x, -50, z, this.radius * 0.9);
