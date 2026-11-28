@@ -28,10 +28,11 @@ export const MOON_SHOT = {
 // PLANET TITANS: the giants that come when a rocky planet gets nuked.
 // 1 means "the same as the biggest normal kaiju". All 1 right now. You decide!
 export const PLANET_TITAN = {
-  health: 10,  // how much damage it can take (Patrick picked 10)
-  damage: 5,   // how hard it hits (Patrick picked 5: "a challenge")
+  health: 3,   // how much damage it can take
+  damage: 1,   // how hard it hits
   speed: 1,    // how fast it walks
-  size: 3,     // how big it is (Patrick picked 3, the biggest allowed)
+  size: 3,     // how big it is
+  // Patrick picked 10, 5, 1, 3 first, played it, said "too strong", and balanced it to 3, 1, 1, 3 (2026-11-28).
 };
 
 // THE HUNGRY PLANETS
