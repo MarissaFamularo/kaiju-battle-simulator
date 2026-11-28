@@ -47,7 +47,7 @@ export const GALAXY = {
   starColor: '#ffe14a',        // the colour of the living stars (Patrick picked yellow)
   starKaiju: 4,                // how many Star Kaiju you have to beat (1 to 8)
   blackHoleColor: '#ffe14a',   // the colour of the glowing ring around the black hole (Patrick picked yellow)
-  pandoraColor: '#1f8a7a',     // the colour of the air on Pandora
+  pandoraColor: '#5ab4ff',     // the colour of the air and sky on Pandora (Patrick picked sky blue)
 };
 
 // THE KREE-LIN: Patrick invented them (2026-11-28). The people of Pandora, who have tamed its titans.
