@@ -1641,7 +1641,7 @@ export const MISSIONS = [
     failed: () => null,
     win: 'Starzilla is down, for now. But the portal is still open, and in Starzilla\'s reality there are MORE of them. Unkhon is still in the sky. END OF PART 1.',
   },
-  // ================================================================== REALITY'S CALLING, PART 2: THE LIGHTNING DRAGON
+  // ================================================================== REALITY'S CALLING, PART 2: KING STORM
   // Patrick, 2026-12-05: "make 10 more missions with the three head dragon." It works for Unkhon. "All lightning."
   // "At mission five Starzilla mixes with the dragon and comes to make God Dragon." "At the start of the chapter we
   // don't even know Starzilla is there, only a destroyed mech with a claw mark." The end: "his head gets ripped off."

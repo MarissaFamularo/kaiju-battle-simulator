@@ -893,7 +893,7 @@ export class Game {
     this.hud.alert(`THE PORTAL PULLED ${k.name} BACK TO HIS REALITY!`, 6, true);
   }
 
-  // ---- Reality's Calling, PART 2: the Lightning Dragon (Patrick, 2026-12-05)
+  // ---- Reality's Calling, PART 2: King Storm, the lightning dragon (Patrick, 2026-12-05)
   // A smashed reality mech lying on the sand, with three giant claw marks across it. (Starzilla did it. Shh.)
   addWreckedMech(x, z) {
     const m = buildMech({ primary: '#7a8796', accent: '#c9d3df', glow: '#222222', frame: 'titan', left: 'cannon', right: 'sword', head: 'dome', chest: 'standard' });

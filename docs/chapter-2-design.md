@@ -349,12 +349,12 @@ Patrick's words: "A desperate call to other realities to help defeat the titan, 
 - Patrick's numbers: `REALITY` and `STARZILLA` in `src/patrick.js`. `spawnUnkhon()` (Unkhon comes down to fight) is ready for part 9 but not used yet.
 - Tested by running every new mission to its win in a desktop browser (time sped up, enemies knocked out by script). Not yet played by hand at full speed or on the iPad.
 
-## Reality's Calling, Part 2: The Lightning Dragon (missions 82 to 91, built 2026-12-05)
+## Reality's Calling, Part 2: King Storm (missions 82 to 91, built 2026-12-05)
 
 Patrick: "make 10 more missions with the three head dragon." It works for Unkhon; "all lightning"; "at mission five Starzilla mixes with the dragon and comes to make God Dragon"; "at the start of the chapter we don't even know Starzilla is there, only a destroyed mech with a claw mark"; the end: "his head gets ripped off" and "Starzilla gets frozen in ice". The dragon is an original three-headed winged kaiju (`buildKaiju(type, { heads: 3 })`), not a copy of any film monster.
 - Missions: The Claw Mark, Storm Clouds, Three Heads, Dragon Weather, The God Dragon, Ships Down, More Realities Answer, Lightning and Fists, Tractor Beams, Rip!. Order and the in-between missions are Claude's call.
 - New: `addWreckedMech()`, `dragonBolt()` (blue rings), `spawnDragon(god)`, `flyAway()`, `ripHead()` (a tractor beam pulls one head up into a capital ship, cartoon style), `freezeStarzilla()` (a frozen statue in an ice block).
-- Patrick's numbers: `DRAGON` in `src/patrick.js` (name is the placeholder "LIGHTNING DRAGON").
+- Patrick's numbers: `DRAGON` in `src/patrick.js` (Patrick named the dragon KING STORM).
 - Tested the same way as part 1 (script, sped up). Not hand-played yet.
 - Trophy (Patrick: "Make the head on every map next to spawn"): winning mission 91 sets `kbs.trophy.dragonHead` in localStorage; after that `placeDragonHead()` puts the ripped-off God Dragon head (open mouth, gold horns) 150 units from where you start, on every map and mode.
 - Before that (Patrick: "mech head on every map before you beat 91, it gets here at 81"): once mission 81 is won (campaign progress 81+), `placeMechHead()` puts the clawed reality mech's smashed head by your spawn on every map; winning 91 swaps it for the dragon head.
