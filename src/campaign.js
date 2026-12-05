@@ -1767,6 +1767,29 @@ export const MISSIONS = [
     failed: () => null,
     win: 'The landing zone is safe. Welcome home! The ice block with Starzilla in it is unloaded into a big lab. What happens next? Patrick decides...',
   },
+  {
+    // Patrick, 2026-12-05: "We piss off Unkhon so he's gone for now."
+    title: 'Make Unkhon Mad', part: 20, unkhon: true, scouts: helpers(), scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'], allies: ['uber', 'tank'],
+    reality: { total: helpers(), small: smalls() },
+    brief: "Unkhon followed us! His giant face is in Earth's sky, and he is spitting Gulpers at us. Beat his Gulpers and make him SO mad that he leaves. Watch out for his fist!",
+    start(g, s) { s.b0 = g.stats.stars || 0; s.w = 6; s.sent = 0; s.rock = 9; s.at = null; s.mad = 0; },
+    tick(g, s, dt) {
+      if (s.gone) return;
+      rWave(g, s, dt, { fist: true, total: 4, alive: 2 });
+      const mad = Math.min(4, killed(g, s));
+      if (mad > s.mad) { s.mad = mad; g.shake(0.8 + mad * 0.3); audio.play('rumble'); g.hud.alert(mad < 4 ? `UNKHON IS GETTING MAD! ${mad * 25}%` : 'UNKHON IS FURIOUS!', 3, true); }
+      if (s.mad >= 4 && !s.gone) {
+        s.gone = true; s.at = null;
+        if (g.giant) g.giant.leave = true; // his head sinks away out of the sky
+        g.shake(3); audio.play('thunder'); audio.play('rumble');
+        g.nav.say('unkhonGone', 'Unkhon is SO mad he is ROARING... and he is leaving! He is gone, for now.', 3, 0);
+      }
+    },
+    goal: (g, s) => (s.gone ? 'Unkhon is gone... for now' : `Make Unkhon mad: beat his Gulpers (${Math.min(4, killed(g, s))}/4)`),
+    done: (g, s) => s.gone && noneComing(g),
+    failed: () => null,
+    win: 'You made Unkhon so mad that he left! He is gone, for now. But he will be back. What happens next? Patrick decides...',
+  },
 ];
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.
