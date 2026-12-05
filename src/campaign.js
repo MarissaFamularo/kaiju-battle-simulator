@@ -17,7 +17,7 @@ import { CoreReactor } from './entities/ship.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -1860,6 +1860,49 @@ export const MISSIONS = [
     done: (g, s) => !!s.gone && noneComing(g),
     failed: () => null,
     win: 'Starzilla broke out of the ice and ran away! He is free now. Where will he go? 19 more missions to find out...',
+  },
+  {
+    // Patrick, 2026-12-05: "The mech gets damaged so you stop the neural link for the first time and explore out of the mech."
+    title: 'Out of the Mech', part: 20, scouts: 0,
+    brief: 'Starzilla hurt your mech badly in the fight. It is too damaged to fight right now. For the first time ever, you stop the NEURAL LINK and climb out. Explore on foot! Walk to each glowing spot, then go back to your mech and press F to climb in.',
+    start(g, s) {
+      s.t = 0; s.found = 0;
+      const m = g.mech; m.hp = Math.max(1, Math.round(m.maxHp * 0.25)); // badly damaged
+      // CUT SCENE (Patrick: "with a cut scene"): the camera looks at the sparking mech, the neural link switches off, and the pilot jumps out
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      if (g.hud.cross) g.hud.cross.style.visibility = 'hidden';
+      m.root.updateMatrixWorld(true);
+      const cp = m.model.j.cockpit.getWorldPosition(new THREE.Vector3()), side = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw)), fwd = new THREE.Vector3(Math.sin(m.yaw), 0, Math.cos(m.yaw));
+      g.debugCam = { pos: cp.clone().addScaledVector(fwd, 45 * m.scale).addScaledVector(side, 30 * m.scale).setY(cp.y + 5 * m.scale), look: cp.clone() };
+      s.cine = true;
+      g.hud.alert('CUT SCENE', 3);
+      g.nav.say('mechHurt', 'Warning! The mech is badly damaged. Systems failing...', 3, 0);
+      s.spots = g.exploreSpots(Math.max(1, Math.min(8, Math.round(+EXPLORE.spots || 3))), EXPLORE.color);
+    },
+    tick(g, s, dt) {
+      s.t += dt;
+      const m = g.mech;
+      if (s.cine) {
+        if (s.t >= 2 && !s.off) { s.off = true; g.hud.alert('NEURAL LINK OFF', 4, true); audio.play('uiBig'); g.shake(0.6); g.nav.say('linkOff', 'Stopping the neural link... for the first time ever! Your mind is back in your own body.', 3, 0); }
+        if (s.t >= 4 && !s.out) { s.out = true; g.toggleEject(); g.nav.say('climbOut', 'The hatch opens and you jump out! Go explore!', 3, 0); }
+        if (s.out && g.pilot) g.debugCam.look.lerp(g.pilot.pos.clone().setY(g.pilot.pos.y + 2), 0.1); // the camera watches you jump
+        if (s.t >= 7) { s.cine = false; g.debugCam = null; g.input.enabled = true; if (g.hud.cross) g.hud.cross.style.visibility = ''; }
+      }
+      if (Math.random() < 0.3) g.fx.sparks(m.pos.clone().setY(m.pos.y + 40 * m.scale), 3); // the damaged mech is sparking
+      const p = g.pilot;
+      for (const sp of s.spots) {
+        sp.ring.rotation.z += dt * 2;
+        if (!sp.found && p && !p.dead && Math.hypot(p.pos.x - sp.x, p.pos.z - sp.z) < 14) {
+          sp.found = true; s.found++; sp.g.visible = false; audio.play('uiBig');
+          g.hud.alert(`EXPLORED ${s.found} OF ${s.spots.length}!`, 3, true);
+          if (s.found === s.spots.length) g.nav.say('explored', 'You explored everything! Now walk back to your mech and press F to climb in.', 3, 0);
+        }
+      }
+    },
+    goal: (g, s) => (s.found < s.spots.length ? `Explore on foot (${s.found}/${s.spots.length})` : 'Go back to your mech and press F'),
+    done: (g, s) => s.found >= s.spots.length && g.mech.piloted,
+    failed: () => null,
+    win: 'You explored outside the mech for the first time! Your mech is still hurt. What happens next? Patrick decides...',
   },
 ];
 

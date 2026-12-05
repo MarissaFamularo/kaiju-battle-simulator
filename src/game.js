@@ -1345,6 +1345,25 @@ export class Game {
     b.out = k;
   }
 
+  // OUT OF THE MECH (Patrick, mission 98: "the mech gets damaged so you stop the neural link for the first time and
+  // explore out of the mech"). Glowing spots on the ground around the mech: walk the pilot to each one to explore it.
+  exploreSpots(n, color) {
+    const m = this.mech, spots = [];
+    let col = '#5affc8'; try { col = '#' + new THREE.Color(color).getHexString(); } catch (e) { /* green */ }
+    for (let i = 0; i < n; i++) {
+      const a = m.yaw + 0.6 + i * (Math.PI * 2 / n), d = 70 + i * 45;
+      const x = m.pos.x + Math.sin(a) * d, z = m.pos.z + Math.cos(a) * d, y = Math.max(this.city.groundAt(x, z), 0);
+      const g = new THREE.Group(); g.position.set(x, y, z);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 160, 12, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      beam.position.y = 80; g.add(beam);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(8, 0.8, 6, 24), new THREE.MeshBasicMaterial({ color: col }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = 1; g.add(ring);
+      this.scene.add(g);
+      spots.push({ g, ring, x, z, found: false });
+    }
+    return spots;
+  }
+
   // the very end of part 2 (Patrick: "his head gets ripped off"): a capital ship's tractor beam grabs one of the God
   // Dragon's heads and yanks it off. It flies up into the ship. Cartoon style: a pop, sparks, and no more head.
   ripHead(k) {

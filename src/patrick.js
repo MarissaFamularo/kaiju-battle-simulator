@@ -192,3 +192,10 @@ export const BREAKOUT = {
   fightSeconds: 60,  // how long you fight Starzilla before he runs away (20 to 180)
   runAt: 50,         // or he runs away when his health gets down to this many percent (10 to 90)
 };
+
+// OUT OF THE MECH (Patrick, 2026-12-05): mission 98. The mech is damaged, so you stop the neural link for the first time
+// and go exploring on foot. Plain starter values. You decide!
+export const EXPLORE = {
+  spots: 3,            // how many places to explore (1 to 8)
+  color: '#5affc8',    // the colour of the glowing spots
+};
