@@ -971,15 +971,34 @@ export class Game {
     let bolt = '#8ad8ff'; try { bolt = '#' + new THREE.Color(DRAGON.lightning).getHexString(); } catch (e) { /* blue */ }
     md.mats.skin.color.set('#b0902a'); md.mats.skin.emissive.set('#3a2a06'); md.mats.skin.emissiveIntensity = 0.3; md.mats.glow.emissiveIntensity = 5;
     md.mats.glow.emissive.set(bolt); md.mats.spike.color.set('#ffe14a');
-    const yaw = this.mech.yaw || 0, x = this.mech.pos.x + Math.cos(yaw) * 150, z = this.mech.pos.z - Math.sin(yaw) * 150;
+    const { x, z } = this.trophySpot();
     const g = new THREE.Group(); g.add(head); head.position.set(0, 0, 0); head.rotation.set(-0.25, 0, 0.35); // tipped over on the sand
     if (md.j.jaw) md.j.jaw.rotation.x = 0.55; // mouth hanging open
     const horn = new THREE.MeshStandardMaterial({ color: '#ffe14a', emissive: '#ffb020', emissiveIntensity: 0.6 });
     for (const sd of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 6), horn); h.position.set(sd * 4, 6, 1); h.rotation.set(-0.6, 0, -sd * 0.4); head.add(h); }
-    g.scale.setScalar(5); g.position.set(x, this.city.groundAt(x, z) + 22, z);
+    g.scale.setScalar(5); g.position.set(x, Math.max(this.city.groundAt(x, z), 2) + 22, z);
     g.rotation.y = Math.atan2(this.mech.pos.x - x, this.mech.pos.z - z); // looking at where you start
     this.scene.add(g);
     this.dragonHeadTrophy = g;
+  }
+
+  // where a trophy goes: straight ahead of where the camera looks when you start, a little to the right, so you see it
+  trophySpot() {
+    const f = new THREE.Vector3(); this.camera.getWorldDirection(f); f.y = 0;
+    if (f.lengthSq() < 1e-6) f.set(Math.sin(this.mech.yaw || 0), 0, Math.cos(this.mech.yaw || 0));
+    const look = Math.atan2(f.x, f.z), B = this.city.bound - 40, c = this.city;
+    // Patrick found this bug (2026-12-05): "it's under the water". So we only put it on DRY land:
+    // the ground there, and all around it, has to be higher than the water.
+    const dry = (x, z) => {
+      if (Math.abs(x) > B || Math.abs(z) > B || z < (c.waterEdge ?? -1e9) + 80) return false;
+      for (const [dx, dz] of [[0, 0], [35, 0], [-35, 0], [0, 35], [0, -35]]) if (c.groundAt(x + dx, z + dz) < -1) return false;
+      return true;
+    };
+    for (const turn of [-0.5, 0.5, -0.25, 0.25, -0.9, 0.9, 1.4, -1.4, 2, -2, 3.1]) for (const d of [190, 150, 250, 120, 340]) {
+      const a = look + turn, x = this.mech.pos.x + Math.sin(a) * d, z = this.mech.pos.z + Math.cos(a) * d;
+      if (dry(x, z)) return { x, z };
+    }
+    return { x: this.mech.pos.x + Math.sin(look) * 130, z: this.mech.pos.z + Math.cos(look) * 130 }; // nowhere dry? right in front of you
   }
 
   placeMechHead() {
@@ -987,9 +1006,9 @@ export class Game {
     const head = m.j.head; head.parent.remove(head);
     const claw = new THREE.MeshBasicMaterial({ color: '#1a0a08' });
     for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.7, 9, 0.7), claw); c.position.set(-1.6 + i * 1.6, 4, 4.4); c.rotation.z = 0.5; head.add(c); } // three claw marks
-    const yaw = this.mech.yaw || 0, x = this.mech.pos.x + Math.cos(yaw) * 150, z = this.mech.pos.z - Math.sin(yaw) * 150;
+    const { x, z } = this.trophySpot();
     const g = new THREE.Group(); g.add(head); head.position.set(0, 0, 0); head.rotation.set(0.3, 0, 0.5); // knocked over on its side
-    g.scale.setScalar(5); g.position.set(x, this.city.groundAt(x, z) + 8, z);
+    g.scale.setScalar(5); g.position.set(x, Math.max(this.city.groundAt(x, z), 2) + 8, z);
     g.rotation.y = Math.atan2(this.mech.pos.x - x, this.mech.pos.z - z);
     this.scene.add(g);
     for (let i = 0; i < 2; i++) this.fx.fire(new THREE.Vector3(x + (Math.random() - 0.5) * 20, this.city.groundAt(x, z) + 6, z + (Math.random() - 0.5) * 20), 0.6);
