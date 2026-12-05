@@ -1740,7 +1740,7 @@ export const MISSIONS = [
       if (s.god && !s.ripped && !s.god.dead && s.god.hp < s.god.maxHp * 0.5) { s.ripped = true; g.ripHead(s.god); g.nav.say('rip', 'NOW! Tractor beams... PULL! It ripped one of its heads right off! It is weak now. Finish it!', 3, 0); }
       // Patrick: "Starzilla gets frozen in ice." When the God Dragon falls, Starzilla drops out of it, and the scientists freeze him.
       if (s.god && s.god.dead && !s.down) { s.down = s.t; s.at = { x: s.god.pos.x, z: s.god.pos.z }; }
-      if (s.down && !s.frozen && s.t - s.down >= 4) { s.frozen = s.t; g.freezeStarzilla(s.at.x + 60, s.at.z + 60); g.nav.say('frozen', 'Starzilla fell out of the God Dragon! The reality scientists hit him with a freeze ray. He is frozen solid in a block of ice!', 3, 0); }
+      if (s.down && !s.frozen && s.t - s.down >= 4) { s.frozen = s.t; try { localStorage.setItem('kbs.trophy.dragonHead', '1'); } catch (e) { /* storage blocked */ } g.hud.alert('TROPHY: THE DRAGON HEAD NOW SITS NEXT TO YOUR SPAWN ON EVERY MAP!', 6); g.freezeStarzilla(s.at.x + 60, s.at.z + 60); g.nav.say('frozen', 'Starzilla fell out of the God Dragon! The reality scientists hit him with a freeze ray. He is frozen solid in a block of ice!', 3, 0); }
     },
     goal: (g, s) => (!s.god ? 'The God Dragon is coming down...' : s.frozen ? 'Starzilla is frozen in ice!' : s.god.dead ? 'You did it! Wait... something is falling out of it!' : s.ripped ? `Finish the ${s.god.name}!` : `Hurt the ${s.god.name} so the tractor beams can grab a head`),
     done: (g, s) => s.frozen && s.t - s.frozen >= 6 && noneComing(g),

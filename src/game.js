@@ -926,6 +926,27 @@ export class Game {
     return md.root;
   }
 
+  // Patrick, 2026-12-05: "Make the head on every map next to spawn." Once you have won mission 91 (Rip!), the God
+  // Dragon's ripped-off head sits on the ground next to where you start, on every map, like a trophy.
+  placeDragonHead() {
+    try { if (!localStorage.getItem('kbs.trophy.dragonHead')) return; } catch (e) { return; }
+    if (!this.mech) return;
+    const md = buildKaiju('brute');
+    const head = md.j.head; head.parent.remove(head);
+    let bolt = '#8ad8ff'; try { bolt = '#' + new THREE.Color(DRAGON.lightning).getHexString(); } catch (e) { /* blue */ }
+    md.mats.skin.color.set('#b0902a'); md.mats.skin.emissive.set('#3a2a06'); md.mats.skin.emissiveIntensity = 0.3; md.mats.glow.emissiveIntensity = 5;
+    md.mats.glow.emissive.set(bolt); md.mats.spike.color.set('#ffe14a');
+    const yaw = this.mech.yaw || 0, x = this.mech.pos.x + Math.cos(yaw) * 150, z = this.mech.pos.z - Math.sin(yaw) * 150;
+    const g = new THREE.Group(); g.add(head); head.position.set(0, 0, 0); head.rotation.set(-0.25, 0, 0.35); // tipped over on the sand
+    if (md.j.jaw) md.j.jaw.rotation.x = 0.55; // mouth hanging open
+    const horn = new THREE.MeshStandardMaterial({ color: '#ffe14a', emissive: '#ffb020', emissiveIntensity: 0.6 });
+    for (const sd of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 6), horn); h.position.set(sd * 4, 6, 1); h.rotation.set(-0.6, 0, -sd * 0.4); head.add(h); }
+    g.scale.setScalar(5); g.position.set(x, this.city.groundAt(x, z) + 22, z);
+    g.rotation.y = Math.atan2(this.mech.pos.x - x, this.mech.pos.z - z); // looking at where you start
+    this.scene.add(g);
+    this.dragonHeadTrophy = g;
+  }
+
   // a big monster leaves the fight: lightning flash and it is gone (not beaten)
   flyAway(k, text) {
     if (!k || k.dead) return;
@@ -1652,6 +1673,7 @@ enterRift(count = 1, unstable = false) {
     this.stats.start = this.time;
     if (this.app.settings.music) audio.startMusic();
     // scout Jaegers help out everywhere except the story modes
+    this.placeDragonHead(); // Patrick's trophy, once mission 91 is won
     if (this.mission && this.mission.scouts) this.scouts.deploy(this.mission.scouts, this.mission.scoutPower || 1, this.mission.allyFrames || ['scout'], this.mission.reality || null); // some missions bring a squadron
     if (this.mission && this.mission.legion) this.enterLegionSky();
     if (this.mission && this.mission.corrupt) this.enterCorruption();

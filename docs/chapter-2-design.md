@@ -356,3 +356,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - New: `addWreckedMech()`, `dragonBolt()` (blue rings), `spawnDragon(god)`, `flyAway()`, `ripHead()` (a tractor beam pulls one head up into a capital ship, cartoon style), `freezeStarzilla()` (a frozen statue in an ice block).
 - Patrick's numbers: `DRAGON` in `src/patrick.js` (name is the placeholder "LIGHTNING DRAGON").
 - Tested the same way as part 1 (script, sped up). Not hand-played yet.
+- Trophy (Patrick: "Make the head on every map next to spawn"): winning mission 91 sets `kbs.trophy.dragonHead` in localStorage; after that `placeDragonHead()` puts the ripped-off God Dragon head (open mouth, gold horns) 150 units from where you start, on every map and mode.
