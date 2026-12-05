@@ -21,7 +21,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -61,7 +61,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.capShips = null; this.portal = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -737,6 +737,118 @@ export class Game {
     return name;
   }
 
+  // ---- Chapter 8: REALITY'S CALLING (Patrick, 2026-12-05). Unkhon is in the sky over Hundun, the new Earth is
+  // up there too, and a desperate call goes out to other realities for help.
+  unkhonSky() {
+    if (!this.sky) return;
+    if (!this.novaAt) this.novaAt = new THREE.Vector3(-700, 3000, 3700);
+    if (!this.newEarthG) { this.newEarth(); if (this.newEarthG) this.newEarthG.t = 99; }
+    if (!this.giant) { this.giantComes(); if (this.giant) this.giant.t = 99; }
+  }
+
+  // Unkhon's monsters: Patrick said "wait and see", so these are a surprise. Unkhon spits them out of his mouth
+  // and they land with a crash: GULPERS, glowing the colour in REALITY.monsterColor.
+  spawnGulper(cat = 3) {
+    const k = this.spawnStarKaiju(cat, REALITY.monsterColor || '#ff3a8a', 'Gulper');
+    if (this.giant && this.giant.g.visible) {
+      const from = this.giant.jaw.getWorldPosition(new THREE.Vector3()), to = k.pos.clone().setY(k.pos.y + 40);
+      let col = new THREE.Color('#ff3a8a'); try { col = new THREE.Color(REALITY.monsterColor); } catch (e) { /* pink */ }
+      for (let i = 0; i <= 24; i++) this.fx.glow(from.clone().lerp(to, i / 24), col, 70 - i * 2, 0.9);
+    }
+    this.nav.say('gulper', `Unkhon spat something out of his mouth! It is a GULPER, one of his monsters. Category ${cat}!`, 3, 25);
+    return k;
+  }
+
+  // a glowing portal in the sky: the doorway between realities
+  openPortal() {
+    if (!this.sky || this.portal) return;
+    let col = '#7dffea'; try { col = '#' + new THREE.Color(REALITY.portalColor).getHexString(); } catch (e) { /* keep */ }
+    const noFog = { fog: false, depthWrite: false };
+    const g = new THREE.Group(); g.position.set(1900, 1500, -2600);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), g.position.clone().negate().normalize());
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(520, 60, 10, 48), new THREE.MeshBasicMaterial({ color: col, ...noFog })); ring.renderOrder = 6; g.add(ring);
+    const inside = new THREE.Mesh(new THREE.CircleGeometry(500, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, ...noFog })); inside.renderOrder = 5; g.add(inside);
+    g.scale.setScalar(0.01);
+    this.sky.add(g);
+    this.portal = { g, ring, t: 0 };
+    this.hud.alert('A PORTAL TO ANOTHER REALITY IS OPENING!', 5, true);
+    audio.play('uiBig');
+  }
+
+  // capital ships from other realities fly out of the portal and hang in Hundun's sky. now = already there.
+  capitalShips(n = 3, now = false) {
+    if (!this.sky) return;
+    this.openPortal(); if (now && this.portal) this.portal.t = 99;
+    if (this.capShips) return;
+    const noFog = { fog: false, depthWrite: false };
+    const list = [];
+    const hulls = ['#8a96aa', '#c9b27a', '#6a8a7a', '#9a7ab8'], lights = ['#38d8ff', '#ffe14a', '#7dff5a', '#ff7df0'];
+    for (let i = 0; i < n; i++) {
+      const sh = new THREE.Group();
+      const hull = new THREE.MeshBasicMaterial({ color: hulls[i % 4], ...noFog }), dark = new THREE.MeshBasicMaterial({ color: '#3a3f4a', ...noFog }), lit = new THREE.MeshBasicMaterial({ color: lights[i % 4], ...noFog });
+      const mk = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.renderOrder = 4; sh.add(m); return m; };
+      mk(new THREE.BoxGeometry(120, 50, 520), hull, 0, 0, 0);                   // the long body
+      mk(new THREE.ConeGeometry(60, 160, 4), hull, 0, 0, 340).rotation.x = Math.PI / 2; // the nose
+      mk(new THREE.BoxGeometry(60, 70, 90), dark, 0, 55, -150);                 // the bridge
+      mk(new THREE.BoxGeometry(300, 14, 120), dark, 0, -10, -120);              // wings
+      for (const sx of [-1, 0, 1]) mk(new THREE.CylinderGeometry(22, 22, 20, 10), lit, sx * 40, 0, -265).rotation.x = Math.PI / 2; // engines
+      for (let w = 0; w < 6; w++) mk(new THREE.BoxGeometry(124, 6, 14), lit, 0, 8, -200 + w * 80); // window stripes
+      const at = new THREE.Vector3(-1400 + i * 1300, 1000 + (i % 2) * 350, -1900 + (i % 2) * 500);
+      sh.position.copy(now ? at : this.portal.g.position);
+      sh.lookAt(at.clone().add(new THREE.Vector3(0, 0, 1)));
+      sh.scale.setScalar(now ? 1 : 0.2);
+      this.sky.add(sh);
+      list.push({ g: sh, from: this.portal.g.position.clone(), at, t: now ? 99 : -i * 2.5 });
+    }
+    this.capShips = list;
+    if (!now) this.nav.say('capShips', 'Look at the portal! CAPITAL SHIPS from other realities are coming through it, full of mechs!', 3, 0);
+  }
+
+  // the capital ships fire their big guns at Unkhon in the sky (call every frame)
+  shipsFire() {
+    if (!this.capShips || !this.giant || !this.giant.g.visible) return;
+    const to = this.giant.g.getWorldPosition(new THREE.Vector3());
+    for (const c of this.capShips) {
+      if (Math.random() > 0.3) continue;
+      const a = c.g.getWorldPosition(new THREE.Vector3());
+      for (let i = 0; i <= 12; i++) this.fx.glow(a.clone().lerp(to, i / 12), new THREE.Color(i % 2 ? '#7dffea' : '#ffffff'), 50, 0.12);
+    }
+    if (Math.random() < 0.08) audio.play('thunder', this.mech.pos, 0.4);
+  }
+
+  // Mission 9: Unkhon comes down out of the sky to fight on the ground. He is a giant kaiju, tougher than anything.
+  spawnUnkhon() {
+    if (this.giant) this.giant.leave = true; // the head in the sky sinks away...
+    let col = '#2f8f5a'; try { col = '#' + new THREE.Color(HUNGRY.handColor).getHexString(); } catch (e) { /* green */ }
+    const k = this.spawnStarKaiju(5, col, 'Giant');
+    const tough = Math.max(1, Math.min(10, +REALITY.unkhonHealth || 3));
+    k.name = String(GIANT.name || 'UNKHON').slice(0, 30).toUpperCase();
+    k.maxHp = k.hp = Math.round(k.hp * 2.2 * tough); k.dmg *= 1.4;
+    k.scale *= 2; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
+    k.unkhon = true;
+    this.hud.alert(`${k.name} IS COMING DOWN TO FIGHT!`, 7, true);
+    audio.play('rumble'); audio.play('alarm'); this.shake(2.4, this.mech.pos);
+    return k;
+  }
+
+  // STARZILLA (Patrick): a giant star lizard from his own reality. He sneaks in through the portal.
+  // friendly: true means he fights on your side.
+  spawnStarzilla(friendly = false) {
+    const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 1.2, d = 420, B = this.city.bound - 150;
+    let col = '#ffe14a'; try { col = '#' + new THREE.Color(STARZILLA.color).getHexString(); } catch (e) { /* yellow */ }
+    const k = new Kaiju(this, { cat: 5, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), type: 'brute', from: 'ground', friendly, star: { color: col, label: 'Star' } });
+    const size = Math.max(1, Math.min(3, +STARZILLA.size || 2)), tough = Math.max(1, Math.min(10, +STARZILLA.health || 3));
+    k.name = String(STARZILLA.name || 'STARZILLA').slice(0, 30).toUpperCase();
+    k.maxHp = k.hp = Math.round(k.hp * tough);
+    k.scale *= size; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
+    k.starzilla = true; k.breath = col; k.breathName = String(STARZILLA.breath || 'COSMIC BREATH').slice(0, 30).toUpperCase();
+    this.kaijus.push(k);
+    this.fx.flash(k.pos.clone().setY(k.pos.y + 60), col, 30000, 1); this.fx.ring(k.pos.clone().setY(k.pos.y + 2), 10, 260, 1.2, col, 0.9);
+    audio.play('rumble'); this.shake(2, k.pos);
+    this.hud.alert(`${k.name} HAS SNUCK IN!`, 6, true);
+    return k;
+  }
+
   // a Kree-Lin rider and titan on OUR side (blue halo). They fight the Void Kaiju with you.
   spawnKreeFriend() {
     const m = this.mech, a = Math.random() * 6.28, d = 150 + Math.random() * 90, B = this.city.bound - 150;
@@ -1232,6 +1344,13 @@ enterRift(count = 1, unstable = false) {
         gi.jaw.scale.y = 0.15 + 0.85 * Math.min(1, Math.max(0, (gi.t - 5) / 3));   // and its mouth opens
         gi.hand.position.y = gi.handY - 2600 * (1 - Math.min(1, Math.max(0, (gi.t - 2) / 6)));
         if (gi.t < 10) this.shake(0.6, this.mech.pos);
+        if (gi.leave) { gi.down = (gi.down || 0) + rawDt; gi.g.position.y -= gi.down * 500; if (gi.down > 8) gi.g.visible = false; }
+      }
+      if (this.portal) { const p = this.portal; p.t += rawDt; p.g.scale.setScalar(Math.min(1, p.t / 3)); p.ring.rotation.z += rawDt * 0.6; }
+      if (this.capShips) for (const c of this.capShips) {
+        c.t += rawDt; const k = Math.min(1, Math.max(0, c.t / 7)), e = k * k * (3 - 2 * k);
+        if (c.t >= 0) { c.g.position.lerpVectors(c.from, c.at, e); c.g.scale.setScalar(0.2 + 0.8 * e); c.g.visible = true; } else c.g.visible = false;
+        if (k >= 1) c.g.position.y = c.at.y + Math.sin(this.time * 0.6 + c.at.x) * 20; // floating
       }
       if (this.nova) { const n = this.nova; n.t += rawDt; n.g.scale.setScalar(n.k0 * (0.3 + n.t * 1.5)); n.g.rotation.z += rawDt * 0.2; for (const p of n.parts) p.material.opacity = Math.max(0, 0.9 * (1 - n.t / 9)); if (n.t > 9) { this.sky.remove(n.g); this.nova = null; } else if (n.t < 5) this.shake(0.5, this.mech.pos); }
       if (this.galaxyDisc) this.galaxyDisc.rotation.z += rawDt * 0.05;
@@ -1430,13 +1549,15 @@ enterRift(count = 1, unstable = false) {
     this.stats.start = this.time;
     if (this.app.settings.music) audio.startMusic();
     // scout Jaegers help out everywhere except the story modes
-    if (this.mission && this.mission.scouts) this.scouts.deploy(this.mission.scouts, this.mission.scoutPower || 1, this.mission.allyFrames || ['scout']); // some missions bring a squadron
+    if (this.mission && this.mission.scouts) this.scouts.deploy(this.mission.scouts, this.mission.scoutPower || 1, this.mission.allyFrames || ['scout'], this.mission.reality || null); // some missions bring a squadron
     if (this.mission && this.mission.legion) this.enterLegionSky();
     if (this.mission && this.mission.corrupt) this.enterCorruption();
     if (this.mission && this.mission.rift) this.enterRift(this.mission.rift === true ? 1 : this.mission.rift, !!this.mission.storm);
     if (this.megaOn && this.scene.fog) { this.scene.fog.near = 1100; this.scene.fog.far = 7000; } // you are 5 times bigger, so you see 5 times farther
     if (this.mission && this.mission.pandora) this.enterPandora(this.mission.hundun ? HUNDUN_MAP.skyColor : GALAXY.pandoraColor, true);
-    if (this.mission && this.mission.hole) this.showBlackHole(this.mission.hole); // chapter 6: it is in Pandora's sky, bigger every mission
+    if (this.mission && this.mission.hole) this.showBlackHole(this.mission.hole);
+    if (this.mission && this.mission.unkhon) this.unkhonSky(); // chapter 8: Unkhon and the new Earth are in the sky
+    if (this.mission && this.mission.ships) this.capitalShips(this.mission.ships, true); // chapter 6: it is in Pandora's sky, bigger every mission
     if (this.mission && this.mission.alien) { this.enterAlienPlanet(); this.addArmy(this.mech.pos.x, this.mech.pos.z, this.mech.yaw); }
     if (this.mission) { for (let i = 0; i < (this.mission.friends || 0); i++) this.spawnFriend(); for (let i = 0; i < (this.mission.walkers || 0); i++) this.spawnWalker(); for (const ty of (this.mission.allies || [])) this.spawnAllyPod(ty); }
     if (!['campaign', 'mission'].includes(this.mode)) {

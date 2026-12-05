@@ -121,3 +121,23 @@ export const GIANT = {
   eyeColor: '#ffffff',    // the colour of its eyes
   teeth: 8,               // how many teeth it has (2 to 16)
 };
+
+// REALITY'S CALLING (chapter 8). Patrick, 2026-12-05: "A desperate call to other realities to help defeat the
+// titan, so titanfall and capital ships with other ships will transport the other realities." "Custom mechs and
+// smaller mechs." Plain starter values. You decide!
+export const REALITY = {
+  helpers: 4,               // how many reality mechs fight with you (1 to 8)
+  smallMechs: 2,            // how many of them are SMALL fast mechs (0 to 8)
+  unkhonHealth: 3,          // how tough Unkhon is. 1 = a normal giant kaiju, 3 = three times as tough (1 to 10)
+  monsterColor: '#ff3a8a',  // the colour of Unkhon's surprise monsters
+  portalColor: '#7dffea',   // the colour of the portal the capital ships fly through
+};
+
+// STARZILLA: Patrick's own giant lizard (2026-12-05). He sneaks in from his own reality at the end of part 1.
+export const STARZILLA = {
+  name: 'STARZILLA',        // his name (Patrick named him)
+  color: '#ffe14a',         // the colour of the starlight in his spikes and mouth
+  size: 2,                  // how big he is. 1 = a normal giant kaiju, 2 = twice as big (1 to 3)
+  health: 3,                // how tough he is (1 to 10)
+  breath: 'COSMIC BREATH',  // the name of his breath attack (Patrick: "catonic breath")
+};

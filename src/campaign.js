@@ -165,6 +165,71 @@ function hPercent(o) {
     failed: () => null };
 }
 
+// ---- Chapter 8's mission kinds: REALITY'S CALLING, Part 1 (Patrick, 2026-12-05). Hundun is still the map. Unkhon is
+// in the sky, and so is the new Earth. Patrick's numbers for this chapter are REALITY in src/patrick.js.
+import { REALITY } from './patrick.js';
+const helpers = () => Math.max(1, Math.min(8, Math.round(+REALITY.helpers) || 4));
+const smalls = () => Math.max(0, Math.min(8, Math.round(+REALITY.smallMechs) || 0));
+// what every Part 1 mission sets up. called: how many reality mechs come along (0 before the call is answered).
+function RC(o = {}) {
+  const base = HUN(o.allies || ['uber', 'tank']);
+  const n = o.called === false ? 0 : helpers();
+  return { ...base, part: 18, unkhon: true, ships: o.ships || 0, scouts: n, scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'],
+    reality: n ? { total: n, small: o.allSmall ? 99 : smalls() } : null };
+}
+function rCommon(g, s) { hCommon(g, s, { friends: true }); s.rock = 7; }
+// Unkhon's monsters come one after another. fist: Unkhon's fist punches down where you are standing.
+function rWave(g, s, dt, o = {}) {
+  if (o.fist) {
+    if (s.at) { s.at.t -= dt; if (Math.random() < 0.6) g.fx.ring({ x: s.at.x, y: g.city.groundAt(s.at.x, s.at.z) + 1.5, z: s.at.z }, 38, 42, 0.25, '#ff3a3a', 0.85); if (s.at.t <= 0) { g.moonStrike(s.at.x, s.at.z); s.at = null; } }
+    else { s.rock -= dt; if (s.rock <= 0) { s.rock = 8; s.at = { x: g.mech.pos.x, z: g.mech.pos.z, t: 2.2 }; g.hud.alert("UNKHON'S FIST IS COMING DOWN! MOVE!", 2.5, true); } }
+  }
+  if (o.fire) g.shipsFire();
+  s.w -= dt;
+  if (s.w > 0 || living(g).length >= (o.alive || 1) || (o.total && s.sent >= o.total)) return;
+  s.w = o.every || 9; s.sent++;
+  g.spawnGulper(o.cat ? o.cat(s.sent) : 3);
+}
+function rHunt(o) {
+  return { title: o.title, ...RC(o), brief: o.brief, win: o.win,
+    start(g, s) { rCommon(g, s); },
+    tick(g, s, dt) { rWave(g, s, dt, { total: o.n, alive: o.alive, cat: o.cat, fist: o.fist }); },
+    goal: (g, s) => `${o.goalText} (${Math.min(o.n, killed(g, s))}/${o.n})`,
+    done: (g, s) => s.sent >= o.n && killed(g, s) >= o.n && noneComing(g),
+    failed: () => null };
+}
+// protect something while a number climbs to 100%. at(g): where the thing is. every frame: o.each(g, s, p)
+function rPercent(o) {
+  return { title: o.title, ...RC(o), brief: o.brief, win: o.win,
+    start(g, s) { rCommon(g, s); s.p = 0; s.fin = false; const c = g.city.places.base; s.beacon = g.addBeacon(c.x + 120, c.z - 60, o.color || '#c07dff'); if (o.begin) o.begin(g, s); },
+    tick(g, s, dt) {
+      if (s.fin) return;
+      rWave(g, s, dt, { alive: o.alive, fire: o.fire, fist: o.fist });
+      s.p = Math.min(1, s.p + dt / o.secs);
+      if (o.each) o.each(g, s, s.p);
+      if (s.p >= 1) { s.fin = true; g.scene.remove(s.beacon); audio.play('uiBig'); g.hud.alert(o.doneText, 5, true); if (o.end) o.end(g, s); }
+    },
+    goal: (g, s) => (s.fin ? 'Beat what is left' : `${o.goalText} (${Math.floor((s.p || 0) * 100)}%)`),
+    done: (g, s) => s.fin && noneComing(g),
+    failed: () => null };
+}
+// walk to the lights. at each one: o.arrive(g, s), and a Gulper lands
+function rWalk(o) {
+  return { title: o.title, ...RC(o), brief: o.brief, win: o.win,
+    start(g, s) { rCommon(g, s); const c = g.city.places.base; s.sites = o.sites.map(([dx, dz]) => ({ x: c.x + dx, z: c.z + dz, beacon: g.addBeacon(c.x + dx, c.z + dz, o.color), done: false })); s.found = 0; },
+    tick(g, s, dt) {
+      const who = g.pilot && !g.pilot.dead ? g.pilot.pos : g.mech.pos;
+      for (const st of s.sites) if (!st.done && Math.hypot(who.x - st.x, who.z - st.z) < 70) {
+        st.done = true; s.found++; g.scene.remove(st.beacon); audio.play('uiBig');
+        g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 6, 110, 1, '#fff2a8', 0.9);
+        o.arrive(g, s); s.sent++; g.spawnGulper(3);
+      }
+    },
+    goal: (g, s) => (s.found < s.sites.length ? `${o.goalText} (${s.found}/${s.sites.length})` : 'Beat what is left'),
+    done: (g, s) => s.found >= s.sites.length && noneComing(g),
+    failed: () => null };
+}
+
 export const MISSIONS = [
   {
     title: 'First Contact',
@@ -1490,6 +1555,82 @@ export const MISSIONS = [
     done: (g, s) => s.phase === 'gone' && s.step === 2 && s.t >= 30,
     failed: () => null,
     win: 'The black hole went supernova, and its core made a NEW EARTH. But Unkhon, the giant with the hand, is here now, and it is hungry. It has come to eat Hundun...',
+  },
+  // ================================================================== CHAPTER 8: REALITY'S CALLING, PART 1 (10 missions)
+  // Patrick, 2026-12-05: "A desperate call to other realities to help defeat the titan, so titanfall and capital ships
+  // with other ships will transport the other realities." Who comes: "custom mechs and smaller mechs." Unkhon's
+  // monsters: "wait and see" (so they are a surprise: Gulpers). The chapter is 9 parts of 10 missions, and Unkhon
+  // is beaten at the end of part 9. This is part 1. The order of these missions is Claude's call.
+  rPercent({ title: 'The Desperate Call', called: false, secs: 60, color: '#c07dff', allies: ['uber', 'tank'],
+    brief: "CHAPTER 8: REALITY'S CALLING. Unkhon fills the sky, and he is hungry. Nobody in this reality is big enough to stop him. The scientists have one idea: a desperate call, sent out to OTHER realities. Protect the Call Tower (purple light) while it sends the message!",
+    goalText: 'Protect the Call Tower while it sends the call', doneText: 'THE CALL HAS BEEN SENT!',
+    win: 'The call went out into every reality there is. Now we wait, and hope somebody answers.' }),
+  rWalk({ title: 'Is Anyone Out There?', called: false, color: '#38a8ff', sites: [[420, -330], [-560, -300], [-150, 520]], allies: ['uber', 'tank'],
+    brief: 'No answer yet. The call needs to be louder. Walk to the three blue lights and switch on the big antennas. Unkhon will spit Gulpers at you!',
+    arrive(g, s) { g.hud.alert(`ANTENNA ON (${s.found}/3)`, 3); },
+    goalText: 'Walk to the blue lights to switch on the antennas', win: 'All three antennas are on. And listen... something is answering!' }),
+  {
+    title: 'Titanfall', ...RC({ called: false, allies: ['uber', 'tank', 'gatling'] }),
+    brief: 'SOMEBODY ANSWERED! Look up: mechs from other realities are falling out of the sky. TITANFALL! Keep the Gulpers busy while they land.',
+    start(g, s) { rCommon(g, s); g.scouts.deploy(0, 1, ['scout'], { total: helpers(), small: smalls() }); s.drop = 4; s.dropped = 0; },
+    tick(g, s, dt) {
+      rWave(g, s, dt, { total: 4, alive: 1 });
+      s.drop -= dt;
+      if (s.drop <= 0 && s.dropped < helpers()) {
+        s.drop = 7; s.dropped++; g.scouts.want++;
+        const m = g.scouts.add(200);
+        g.hud.alert(`TITANFALL: ${m.name.toUpperCase()}`, 3, true); audio.play('uiBig');
+        if (s.dropped === 1) g.nav.say('titanfall', `TITANFALL! That is ${m.name}. A mech from a whole other reality. Every one of them is built differently!`, 3, 0);
+      }
+    },
+    goal: (g, s) => `Beat the Gulpers while the reality mechs land (${Math.min(4, killed(g, s))}/4) · mechs landed: ${s.dropped || 0}/${helpers()}`,
+    done: (g, s) => s.sent >= 4 && killed(g, s) >= 4 && s.dropped >= helpers() && noneComing(g),
+    failed: () => null,
+    win: 'The reality mechs are here! Big ones, strange ones, and little ones. They came because we called.',
+  },
+  rHunt({ title: 'Small But Mighty', allSmall: true, n: 4, allies: ['tank', 'gatling'],
+    brief: 'Some realities build their mechs SMALL. Little, fast and brave. Today the small mechs are with you. Beat four Gulpers together!',
+    goalText: 'Beat the Gulpers with the small mechs', win: 'Small but mighty! The Gulpers never saw them coming.' }),
+  rPercent({ title: 'The Portal Opens', secs: 50, color: '#7dffea', allies: ['uber', 'tank'],
+    brief: 'The scientists of another reality are opening a PORTAL in the sky. Something big is coming through it. Protect the Portal Machine (light blue light) while it opens!',
+    begin(g) { g.openPortal(); }, goalText: 'Protect the Portal Machine', doneText: 'THE CAPITAL SHIPS ARE COMING THROUGH!',
+    end(g) { g.capitalShips(3); },
+    win: 'Three CAPITAL SHIPS from three other realities, hanging in the sky over Hundun. And they are full of mechs.' }),
+  rPercent({ title: 'Unload the Ships', ships: 3, secs: 55, color: '#ffe14a', allies: ['uber', 'tank', 'gatling'],
+    brief: 'The capital ships are dropping their mechs at the landing pad (yellow light). Protect the pad while they unload. Unkhon is NOT happy about this.',
+    each(g, s, p) { if (p > (s.nd || 0) + 0.25 && (s.nd = (s.nd || 0) + 0.25)) { g.scouts.want++; const m = g.scouts.add(160); g.hud.alert(`TITANFALL: ${m.name.toUpperCase()}`, 3); } },
+    goalText: 'Protect the landing pad while the ships unload', doneText: 'EVERY MECH IS UNLOADED!',
+    win: 'The army of realities is getting bigger. Unkhon is watching us.' }),
+  rHunt({ title: "Unkhon's Fist", ships: 3, n: 4, fist: true, allies: ['uber', 'tank'],
+    brief: "Unkhon is angry. He is punching down at Hundun with his giant fist! Watch for the RED rings on the ground and MOVE. Beat four Gulpers too.",
+    goalText: "Dodge Unkhon's fist and beat the Gulpers", win: "Unkhon's fist missed every time. He is starting to look worried." }),
+  rHunt({ title: 'Gulper Storm', ships: 3, n: 6, alive: 2, cat: (i) => (i % 2 ? 3 : 4), allies: ['uber', 'titan', 'tank', 'gatling'],
+    brief: 'Unkhon opens his mouth WIDE, and Gulpers pour out. Six of them! Every reality fights together. Go!',
+    goalText: 'Beat the Gulper storm', win: 'Six Gulpers down. Mechs from five realities cheering on the sand.' }),
+  rPercent({ title: 'Ships Open Fire', ships: 3, secs: 45, fire: true, color: '#7dffea', allies: ['uber', 'titan', 'tank'],
+    brief: 'The capital ships are turning their giant guns toward Unkhon! Keep the Gulpers off the Ship Control Station (light blue light) while they FIRE.',
+    goalText: 'Protect the Ship Control Station while the ships fire at Unkhon', doneText: 'DIRECT HITS ON UNKHON!',
+    win: 'Unkhon roared so loud the sand jumped. He is hurt. But he is not beaten. Not even close.' }),
+  // Patrick: "The Godzilla realities sneak in." "Starzilla has a catonic breath ... to cause trouble." Starzilla is
+  // Patrick's own giant star lizard. His numbers are STARZILLA in src/patrick.js.
+  {
+    title: 'Starzilla Sneaks In', ...RC({ ships: 3, allies: ['uber', 'titan', 'tank'] }),
+    brief: 'The capital ships keep firing at Unkhon. Keep the Gulpers away... and keep an eye on the portal. Something is flickering in there that nobody invited.',
+    start(g, s) { rCommon(g, s); s.phase = 'gulp'; s.t = 0; s.boss = null; },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (s.phase === 'gulp') {
+        rWave(g, s, dt, { total: 3, fire: true });
+        if (s.sent >= 3 && killed(g, s) >= 3 && noneComing(g)) { s.phase = 'flicker'; s.t = 0; g.hud.alert('THE PORTAL IS FLICKERING...', 5, true); g.nav.say('flicker', 'Wait. The portal is flickering. Something just snuck through behind the capital ships. Something BIG.', 3, 0); }
+      } else if (s.phase === 'flicker') {
+        if (g.portal) g.portal.ring.rotation.z += dt * 6;
+        if (s.t >= 6) { s.phase = 'zilla'; s.boss = g.spawnStarzilla(false); g.nav.say('starzilla', `It is ${s.boss.name}! A giant star lizard from his own reality, and he is here to cause TROUBLE. Watch out for his ${s.boss.breathName}!`, 3, 0); }
+      } else g.shipsFire();
+    },
+    goal: (g, s) => (s.phase === 'gulp' ? `Beat the Gulpers (${Math.min(3, killed(g, s))}/3)` : s.phase === 'flicker' ? 'LOOK AT THE PORTAL!' : `Stop ${s.boss.name}!`),
+    done: (g, s) => s.phase === 'zilla' && s.boss && s.boss.dead && noneComing(g),
+    failed: () => null,
+    win: 'Starzilla is knocked out cold. But the portal is still open, and in Starzilla\'s reality there are MORE of them. Unkhon is still in the sky. END OF PART 1.',
   },
 ];
 

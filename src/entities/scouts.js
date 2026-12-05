@@ -3,7 +3,7 @@
 // Jaeger, carry a light Laser Blaster, and can be knocked out. A new one drops in later.
 import * as THREE from 'three';
 import { buildMech } from './mechModel.js';
-import { FRAMES } from '../config.js';
+import { FRAMES, WEAPONS, HEADS, CHESTS, PALETTE, GLOWS } from '../config.js';
 import { segPointDist } from './projectiles.js';
 import { audio } from '../audio.js';
 
@@ -32,12 +32,15 @@ export class Scouts {
   // start a game with n scouts near the player
   // power > 1 is a veteran squadron (campaign): they hit harder and take half damage
   // frames: which kinds join (part 5 brings Titans and Rangers as well as Scouts)
-  deploy(n, power = 1, frames = ['scout']) {
-    this.want = n; this.power = power; this.frames = frames;
+  // reality: chapter 8 (Patrick: "custom mechs and smaller mechs"). Each one comes from another reality, so each
+  // is built differently, and `small` of them are little fast mechs. They fall out of the sky (titanfall!).
+  deploy(n, power = 1, frames = ['scout'], reality = null) {
+    this.want = n; this.power = power; this.frames = frames; this.reality = reality; this.realityN = 0;
     for (let i = 0; i < n; i++) this.add(140 + i * 60);
   }
 
   add(dist) {
+    if (this.reality) return this.addReality(dist);
     const g = this.game, look = LOOKS[this.nextLook++ % LOOKS.length];
     const ref = g.mech ? g.mech.pos : new THREE.Vector3();
     let x = ref.x, z = ref.z;
@@ -56,6 +59,36 @@ export class Scouts {
       ...look, name: look.name.replace('Scout', kind), sc, model, root: model.root, pos: new THREE.Vector3(x, g.city.groundAt(x, z), z), vel: new THREE.Vector3(),
       yaw: Math.random() * 6.28, hp: HP * (frame === 'titan' ? 1.8 : frame === 'ranger' ? 1.3 : 1), maxHp: HP * (frame === 'titan' ? 1.8 : frame === 'ranger' ? 1.3 : 1), dead: false, deadT: 0, radius: 8 * sc, height: 56 * sc,
       walkPhase: 0, moveAmt: 0, fireCd: 1 + Math.random(), burst: 0, burstT: 0, aim: 0, waypoint: null, wpT: 0, avoid: 0, avoidT: 0, target: null, thinkT: 0,
+    };
+    this.list.push(s);
+    return s;
+  }
+
+  // a mech from another reality: random frame, arms, head, chest and colours. Small ones are half size and quick.
+  addReality(dist) {
+    const g = this.game, R = this.reality, n = this.realityN++;
+    const pick = (o) => { const k = Object.keys(o); return k[Math.floor(Math.random() * k.length)]; };
+    const small = n < (R.small || 0) || (n >= (R.total || 0) && Math.random() < 0.4);
+    const ref = g.mech ? g.mech.pos : new THREE.Vector3();
+    let x = ref.x, z = ref.z;
+    for (let t = 0; t < 12; t++) {
+      const a = Math.random() * Math.PI * 2;
+      x = ref.x + Math.cos(a) * dist; z = ref.z + Math.sin(a) * dist;
+      if (this.dry(x, z)) break;
+    }
+    const frame = small ? 'scout' : pick(FRAMES);
+    const look = { primary: PALETTE[Math.floor(Math.random() * PALETTE.length)], accent: PALETTE[Math.floor(Math.random() * PALETTE.length)], glow: GLOWS[Math.floor(Math.random() * GLOWS.length)] };
+    const sc = (small ? 0.42 : SCALE) * FRAMES[frame].scale / FRAMES.scout.scale;
+    const model = buildMech({ ...look, frame, left: pick(WEAPONS), right: pick(WEAPONS), head: pick(HEADS), chest: pick(CHESTS) });
+    model.root.scale.setScalar(sc);
+    g.scene.add(model.root);
+    const NAMES = ['Zephyr', 'Ironclad', 'Quasar', 'Mirage', 'Talon', 'Vortex', 'Echo', 'Paladin', 'Rogue', 'Comet', 'Atlas', 'Spark'];
+    const hp = HP * (small ? 0.7 : frame === 'titan' ? 1.8 : frame === 'ranger' ? 1.3 : 1);
+    const s = {
+      ...look, name: `${NAMES[Math.floor(Math.random() * NAMES.length)]} of Reality ${2 + Math.floor(Math.random() * 98)}`, small, sc, model, root: model.root, pos: new THREE.Vector3(x, g.city.groundAt(x, z), z), vel: new THREE.Vector3(),
+      yaw: Math.random() * 6.28, hp, maxHp: hp, dead: false, deadT: 0, radius: 8 * sc, height: 56 * sc,
+      walkPhase: 0, moveAmt: 0, fireCd: 1 + Math.random(), burst: 0, burstT: 0, aim: 0, waypoint: null, wpT: 0, avoid: 0, avoidT: 0, target: null, thinkT: 0,
+      fall: 900, // titanfall: it starts high in the sky and drops
     };
     this.list.push(s);
     return s;
@@ -86,7 +119,8 @@ export class Scouts {
         this.respawnT = 50;
         const s = this.add(260);
         g.fx.ring(_a.copy(s.pos).setY(s.pos.y + 2), 4, 50, 0.6, s.glow, 0.6);
-        g.nav.say('scoutNew', `${s.name} just dropped in to help!`, 1, 20);
+        if (this.reality) g.nav.say('realityNew', `TITANFALL! ${s.name} just answered the call!`, 1, 20);
+        else g.nav.say('scoutNew', `${s.name} just dropped in to help!`, 1, 20);
       }
     }
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -102,7 +136,7 @@ export class Scouts {
     s.thinkT -= dt; s.fireCd -= dt; s.aim = Math.max(0, s.aim - dt);
     if (s.thinkT <= 0) { s.thinkT = 0.5; s.target = this.nearestEnemy(s); }
     const T = s.target && !s.target.dead ? s.target : null;
-    let goal = null, stop = 30, speed = SPEED;
+    let goal = null, stop = 30, speed = SPEED * (s.small ? 1.6 : 1);
     if (T) {
       goal = T.pos; stop = SHOOT * 0.8 + (T.radius || 10);
       const d = Math.hypot(T.pos.x - s.pos.x, T.pos.z - s.pos.z);
@@ -145,6 +179,11 @@ export class Scouts {
     s.vel.lerp(_a, Math.min(1, dt * 4));
     s.pos.addScaledVector(s.vel, dt);
     s.pos.y = c.groundAt(s.pos.x, s.pos.z);
+    if (s.fall > 0) { // titanfall: drop out of the sky, then BOOM on the ground
+      s.fall = Math.max(0, s.fall - dt * 700); s.pos.y += s.fall; s.vel.set(0, 0, 0);
+      if (Math.random() < 0.5) g.fx.glow(this.chest(s, _b), new THREE.Color(s.glow), 26, 0.4);
+      if (s.fall <= 0) { g.fx.ring(_a.copy(s.pos).setY(s.pos.y + 2), 4, 90 * s.sc, 0.7, s.glow, 0.8); g.fx.dust(s.pos, 2, 3); g.shake(0.8, s.pos); audio.play('thunder', s.pos, 0.6); }
+    }
     // enemy shots that pass through a scout hit it
     for (const p of g.projectiles.list) {
       if (p.owner !== 'kaiju' || p.life <= 0) continue;

@@ -350,9 +350,9 @@ export class Kaiju {
       }
       if (dist > reach * 0.85 || this.charging > 0) moving = true;
       // ranged spit
-      if (this.cd.spit <= 0 && dist > 140 && dist < 450 && facing && (T.kind === 'mech' || T.kind === 'air' || T.kind === 'pilot')) {
+      if (this.cd.spit <= 0 && dist > 140 && dist < (this.breath ? 650 : 450) && facing && (T.kind === 'mech' || T.kind === 'air' || T.kind === 'pilot')) {
         this.startAttack('spit');
-        this.cd.spit = 8 + Math.random() * 6;
+        this.cd.spit = this.breath ? 5 + Math.random() * 2 : 8 + Math.random() * 6;
         return;
       }
       if (T.kind !== 'follow' && dist < reach && this.cd.attack <= 0 && this.charging <= 0) {
@@ -427,7 +427,13 @@ export class Kaiju {
         const dist = tp.distanceTo(from);
         const lead = T.ent.vel ? T.ent.vel.clone().multiplyScalar(dist / 240) : new THREE.Vector3();
         const dir = tp.add(lead).sub(from).normalize();
-        g.projectiles.fire({ pos: from, dir, speed: 240, damage: this.dmg * 0.6, owner: 'kaiju', color: '#5dff8a', size: 22, radius: 9, gravity: -20, acid: true, smash: 1 });
+        if (this.breath) { // STARZILLA's Cosmic Breath (Patrick): a stream of starlight, not one blob
+          for (let i = 0; i < 6; i++) {
+            const d2 = dir.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.08)).normalize();
+            g.projectiles.fire({ pos: from.clone().addScaledVector(d2, -i * 14), dir: d2, speed: 330, damage: this.dmg * 0.25, owner: 'kaiju', color: this.breath, size: 30, radius: 11, gravity: 0, smash: 1 });
+          }
+          g.hud.alert(`${this.breathName || 'COSMIC BREATH'}! DODGE IT!`, 2, true);
+        } else g.projectiles.fire({ pos: from, dir, speed: 240, damage: this.dmg * 0.6, owner: 'kaiju', color: '#5dff8a', size: 22, radius: 9, gravity: -20, acid: true, smash: 1 });
       }
       audio.play('plasma', this.pos, 0.6);
       return;
