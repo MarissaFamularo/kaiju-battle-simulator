@@ -364,3 +364,6 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Patrick: "King Storm starts with one head, then it grows three" and "it grows the head when we strike it with lightning". In mission 84 (Three Heads) King Storm lands with one head. When the player's LIGHTNING hits it, two more heads grow out over 2.5 seconds, and only then do they shoot lightning. Later missions spawn it already grown.
 - The player's LIGHTNING power (Patrick picked "a button"): key 5, or tap the Lightning tile (iPad). A bolt falls on the aim point and hurts every enemy kaiju within `LIGHTNING.size`. Numbers in `LIGHTNING` in `src/patrick.js` (cooldown 12, damage 300, size 70). Works in every mode.
 - Pictures: `docs/pictures/king-storm-one-head.jpg`, `docs/pictures/king-storm-three-heads.jpg`.
+
+### Starzilla and King Storm pick their targets (2026-12-05)
+- Patrick: "They should fire at each other. Fire at the closest mech." Starzilla and King Storm (and the God Dragon) are `picky`: every second they pick the closest of the player's Jaeger, any reality mech, or each other (`isRival` in `src/entities/kaiju.js`). Their breath and claws hurt reality mechs and each other. In mission 86 they fight each other until they mix.

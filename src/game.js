@@ -844,7 +844,7 @@ export class Game {
     k.name = String(STARZILLA.name || 'STARZILLA').slice(0, 30).toUpperCase();
     k.maxHp = k.hp = Math.round(k.hp * tough);
     k.scale *= size; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
-    k.starzilla = true; k.breath = col; k.breathName = String(STARZILLA.breath || 'COSMIC BREATH').slice(0, 30).toUpperCase();
+    k.starzilla = true; k.picky = true; k.breath = col; k.breathName = String(STARZILLA.breath || 'COSMIC BREATH').slice(0, 30).toUpperCase();
     this.starzillaLook(k);
     this.kaijus.push(k);
     this.fx.flash(k.pos.clone().setY(k.pos.y + 60), col, 30000, 1); this.fx.ring(k.pos.clone().setY(k.pos.y + 2), 10, 260, 1.2, col, 0.9);
@@ -929,7 +929,7 @@ export class Game {
     k.name = String((god ? DRAGON.godName : DRAGON.name) || 'DRAGON').slice(0, 30).toUpperCase();
     k.maxHp = k.hp = Math.round(k.hp * tough * (god ? 1.5 : 1));
     k.scale *= size; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
-    k.breath = bolt; k.breathName = 'LIGHTNING BREATH'; k.dragon = true; k.god = god;
+    k.breath = bolt; k.breathName = 'LIGHTNING BREATH'; k.dragon = true; k.picky = true; k.god = god;
     if (god) { const mm = k.model.mats; mm.spike.emissive.set(bolt); mm.glow.emissive.set(bolt); mm.mouth.emissive.set(bolt); }
     // Patrick: "King Storm starts with one head, then it grows three". The two side necks start tiny and hidden.
     if (oneHead) { k.growAt = true; k.headGrow = 0; for (const xh of k.model.j.extraHeads) { xh.neck.scale.setScalar(0.01); xh.neck.visible = false; xh.small = true; } }

@@ -89,6 +89,18 @@ export class Projectiles {
             hit = { point: p.pos.clone() };
           }
         }
+        // Starzilla's and King Storm's breath also hits reality mechs, and each other (Patrick)
+        if (!hit && p.src && p.src.picky) {
+          for (const s of g.scouts.list) {
+            if (s.dead || segPointDist(_a, _b, g.scouts.chest(s, new THREE.Vector3())).d > 24 * (s.sc || 1) + p.radius) continue;
+            g.scouts.hurt(s, p.damage, p.pos); hit = { point: p.pos.clone() }; break;
+          }
+          if (!hit) for (const k of g.kaijus) {
+            if (!p.src.isRival(k)) continue;
+            const h = k.hitCache.find((hh) => segPointDist(_a, _b, hh.p).d < hh.r + p.radius);
+            if (h) { k.takeDamage(p.damage, p.pos.clone(), p.vel.clone().normalize(), { source: 'kaiju' }); hit = { point: p.pos.clone() }; break; }
+          }
+        }
         if (!hit && g.pilot && !g.pilot.dead && segPointDist(_a, _b, g.pilot.pos).d < 4 + p.radius) {
           g.pilot.takeDamage(p.damage * 0.5, p.pos);
           hit = { point: p.pos.clone() };

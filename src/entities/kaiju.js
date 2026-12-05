@@ -275,6 +275,18 @@ export class Kaiju {
       this.target = best ? { kind: best.isTripod ? 'tripod' : 'kaiju', ent: best, pos: best.pos, radius: best.radius } : (jm && !jm.dead ? { kind: 'follow', ent: jm, pos: jm.pos, radius: 130 } : null);
       return;
     }
+    // Patrick, 2026-12-05: Starzilla and King Storm "should fire at each other. Fire at the closest mech."
+    // So they go for whatever is closest: you, a reality mech, or each other.
+    if (this.picky) {
+      let best = null, bd = Infinity;
+      const try1 = (t) => { const d = t.pos.distanceTo(this.pos); if (d < bd) { bd = d; best = t; } };
+      const m0 = g.mech;
+      if (m0 && !m0.dead) try1({ kind: 'mech', ent: m0, pos: m0.pos, radius: m0.radius });
+      for (const s of g.scouts.list) if (!s.dead && !s.fall) try1({ kind: 'scout', ent: s, pos: s.pos, radius: 22 * (s.sc || 1) });
+      for (const t of g.kaijus) if (this.isRival(t)) try1({ kind: 'rival', ent: t, pos: t.pos, radius: t.radius });
+      this.target = best;
+      return;
+    }
     const cands = [];
     const m = g.mech;
     if (m && !m.dead) {
@@ -309,6 +321,11 @@ export class Kaiju {
     }
     cands.sort((a, b) => a.score - b.score);
     this.target = cands[0] || null;
+  }
+
+  // Starzilla and King Storm are enemies of each other (unless one of them is on your side)
+  isRival(t) {
+    return t !== this && t.picky && !t.dead && !t.emerging && !t.friendly && !this.friendly && !!t.starzilla !== !!this.starzilla;
   }
 
   updateHunt(dt) {
@@ -351,7 +368,7 @@ export class Kaiju {
       }
       if (dist > reach * 0.85 || this.charging > 0) moving = true;
       // ranged spit
-      if (this.cd.spit <= 0 && dist > 140 && dist < (this.breath ? 650 : 450) && facing && (T.kind === 'mech' || T.kind === 'air' || T.kind === 'pilot')) {
+      if (this.cd.spit <= 0 && dist > 140 && dist < (this.breath ? 650 : 450) && facing && (T.kind === 'mech' || T.kind === 'air' || T.kind === 'pilot' || T.kind === 'scout' || T.kind === 'rival')) {
         this.startAttack('spit');
         this.cd.spit = this.breath ? 5 + Math.random() * 2 : 8 + Math.random() * 6;
         return;
@@ -424,20 +441,20 @@ export class Kaiju {
       const head = this.model.j.head;
       const from = head.localToWorld(new THREE.Vector3(0, 0, 14));
       if (T) {
-        const tp = T.pos.clone().setY(T.pos.y + (T.kind === 'mech' ? 35 : 2));
+        const tp = T.pos.clone().setY(T.pos.y + (T.kind === 'mech' ? 35 : T.kind === 'scout' ? 40 * (T.ent.sc || 1) : T.kind === 'rival' ? T.ent.height * 0.6 : 2));
         const dist = tp.distanceTo(from);
         const lead = T.ent.vel ? T.ent.vel.clone().multiplyScalar(dist / 240) : new THREE.Vector3();
         const dir = tp.add(lead).sub(from).normalize();
         if (this.breath) { // STARZILLA's Cosmic Breath (Patrick): a stream of starlight, not one blob
           for (let i = 0; i < 6; i++) {
             const d2 = dir.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.08)).normalize();
-            g.projectiles.fire({ pos: from.clone().addScaledVector(d2, -i * 14), dir: d2, speed: 330, damage: this.dmg * 0.25, owner: 'kaiju', color: this.breath, size: 30, radius: 11, gravity: 0, smash: 1 });
+            g.projectiles.fire({ src: this, pos: from.clone().addScaledVector(d2, -i * 14), dir: d2, speed: 330, damage: this.dmg * 0.25, owner: 'kaiju', color: this.breath, size: 30, radius: 11, gravity: 0, smash: 1 });
           }
           // the three-headed dragon: the other two heads shoot too (Patrick: "all lightning")
           for (const xh of (this.model.j.extraHeads || [])) {
             if (xh.small) continue; // King Storm's extra heads have not grown yet
             const f2 = xh.head.localToWorld(new THREE.Vector3(0, 0, 14)), d3 = T.pos.clone().setY(T.pos.y + 35).sub(f2).normalize();
-            for (let i = 0; i < 3; i++) g.projectiles.fire({ pos: f2.clone().addScaledVector(d3, -i * 14), dir: d3, speed: 330, damage: this.dmg * 0.2, owner: 'kaiju', color: this.breath, size: 26, radius: 10, gravity: 0, smash: 1 });
+            for (let i = 0; i < 3; i++) g.projectiles.fire({ src: this, pos: f2.clone().addScaledVector(d3, -i * 14), dir: d3, speed: 330, damage: this.dmg * 0.2, owner: 'kaiju', color: this.breath, size: 26, radius: 10, gravity: 0, smash: 1 });
           }
           g.hud.alert(`${this.breathName || 'COSMIC BREATH'}! DODGE IT!`, 2, true);
         } else g.projectiles.fire({ pos: from, dir, speed: 240, damage: this.dmg * 0.6, owner: 'kaiju', color: '#5dff8a', size: 22, radius: 9, gravity: -20, acid: true, smash: 1 });
@@ -480,6 +497,10 @@ export class Kaiju {
     }
     if (!this.friendly) for (const u of g.military.targets()) {
       if (u.pos.distanceTo(center) < radius + 25) u.destroy(true);
+    }
+    if (this.picky) {
+      for (const s of g.scouts.list) if (!s.dead && Math.hypot(s.pos.x - center.x, s.pos.z - center.z) < radius + 22 * (s.sc || 1)) g.scouts.hurt(s, dmg * 1.5, this.pos);
+      for (const t of g.kaijus) if (this.isRival(t) && Math.hypot(t.pos.x - center.x, t.pos.z - center.z) < radius + t.radius + 14) t.takeDamage(dmg * 1.2, t.hitCache[0].p.clone(), f, { source: 'kaiju' });
     }
     for (const t of g.kaijus) {
       if (t === this || t.isShip || t.dead || t.emerging || (this.friendly && t.friendly)) continue; // kaiju cannot reach a ship; friends do not hit friends

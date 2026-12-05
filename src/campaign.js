@@ -1684,9 +1684,9 @@ export const MISSIONS = [
       if (s.phase === 'two') {
         if (!s.d && s.t >= 4) {
           s.d = g.spawnDragon(false); s.z = g.spawnStarzilla(false);
-          g.nav.say('reveal', 'It is STARZILLA! He never went home. He made the claw marks, and now he is with the dragon. What are they doing?', 3, 0);
+          g.nav.say('reveal', 'It is STARZILLA! He never went home. He made the claw marks! Look, he and the dragon are fighting each other, and they shoot at whatever mech is closest!', 3, 0);
         }
-        if (s.d && s.t >= 22) { s.phase = 'mix'; s.t = 0; g.hud.alert('THEY ARE MIXING TOGETHER!', 5, true); g.nav.say('mixing', 'Starzilla and the dragon are glowing... they are MIXING TOGETHER! Get back!', 3, 0); }
+        if (s.d && s.t >= 22) { s.phase = 'mix'; s.t = 0; g.hud.alert('THEY ARE MIXING TOGETHER!', 5, true); g.nav.say('mixing', 'Starzilla and the dragon stopped fighting. They are glowing... they are MIXING TOGETHER! Get back!', 3, 0); }
       } else if (s.phase === 'mix') {
         if (s.t < 4) for (const k of [s.d, s.z]) if (k && !k.dead) { g.fx.glow(k.pos.clone().setY(k.pos.y + k.height * 0.6), new THREE.Color(Math.random() < 0.5 ? '#ffe14a' : '#8ad8ff'), 120, 0.3); g.shake(0.6, k.pos); }
         if (s.t >= 4) {
