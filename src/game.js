@@ -63,7 +63,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.capShips = null; this.portal = null; this.flyingHead = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -929,8 +929,12 @@ export class Game {
   // Patrick, 2026-12-05: "Make the head on every map next to spawn." Once you have won mission 91 (Rip!), the God
   // Dragon's ripped-off head sits on the ground next to where you start, on every map, like a trophy.
   placeDragonHead() {
-    try { if (!localStorage.getItem('kbs.trophy.dragonHead')) return; } catch (e) { return; }
     if (!this.mech) return;
+    let won91 = false, progress = 0;
+    try { won91 = !!localStorage.getItem('kbs.trophy.dragonHead'); progress = parseInt(localStorage.getItem('kbs.campaign.v1') || '0', 10) || 0; } catch (e) { return; }
+    // Patrick: "mech head on every map before you beat 91, it gets here at 81": after you win mission 81, the smashed
+    // head of the clawed reality mech sits by your spawn. Beat mission 91 and the dragon head takes its place.
+    if (!won91) { if (progress >= 81) this.placeMechHead(); return; }
     const md = buildKaiju('brute');
     const head = md.j.head; head.parent.remove(head);
     let bolt = '#8ad8ff'; try { bolt = '#' + new THREE.Color(DRAGON.lightning).getHexString(); } catch (e) { /* blue */ }
@@ -945,6 +949,20 @@ export class Game {
     g.rotation.y = Math.atan2(this.mech.pos.x - x, this.mech.pos.z - z); // looking at where you start
     this.scene.add(g);
     this.dragonHeadTrophy = g;
+  }
+
+  placeMechHead() {
+    const m = buildMech({ primary: '#7a8796', accent: '#c9d3df', glow: '#222222', frame: 'titan', left: 'cannon', right: 'sword', head: 'dome', chest: 'standard' });
+    const head = m.j.head; head.parent.remove(head);
+    const claw = new THREE.MeshBasicMaterial({ color: '#1a0a08' });
+    for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.7, 9, 0.7), claw); c.position.set(-1.6 + i * 1.6, 4, 4.4); c.rotation.z = 0.5; head.add(c); } // three claw marks
+    const yaw = this.mech.yaw || 0, x = this.mech.pos.x + Math.cos(yaw) * 150, z = this.mech.pos.z - Math.sin(yaw) * 150;
+    const g = new THREE.Group(); g.add(head); head.position.set(0, 0, 0); head.rotation.set(0.3, 0, 0.5); // knocked over on its side
+    g.scale.setScalar(5); g.position.set(x, this.city.groundAt(x, z) + 8, z);
+    g.rotation.y = Math.atan2(this.mech.pos.x - x, this.mech.pos.z - z);
+    this.scene.add(g);
+    for (let i = 0; i < 2; i++) this.fx.fire(new THREE.Vector3(x + (Math.random() - 0.5) * 20, this.city.groundAt(x, z) + 6, z + (Math.random() - 0.5) * 20), 0.6);
+    this.mechHeadTrophy = g;
   }
 
   // a big monster leaves the fight: lightning flash and it is gone (not beaten)
