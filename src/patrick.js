@@ -166,7 +166,7 @@ export const LIGHTNING = {
 // THE GIANT ALIEN SPIDER (Patrick, 2026-12-05): "A giant alien spider comes to attack." Mission 94.
 export const SPIDER = {
   name: 'ALIEN SPIDER',  // its name
-  legs: 8,               // how many legs it has (2 to 16). Real spiders have 8. Aliens can have more!
+  legs: 6,               // how many legs it has (2 to 16). Real spiders have 8. Patrick picked 6 for his alien spider
   color: '#3a1a4a',      // the colour of its body
   eyeColor: '#ff2a2a',   // the colour of its glowing eyes
   eyes: 6,               // how many eyes (1 to 12)
