@@ -899,7 +899,7 @@ export class Game {
     const m = buildMech({ primary: '#7a8796', accent: '#c9d3df', glow: '#222222', frame: 'titan', left: 'cannon', right: 'sword', head: 'dome', chest: 'standard' });
     const y = this.city.groundAt(x, z);
     m.root.scale.setScalar(0.9); m.root.position.set(x, y + 4, z); m.root.rotation.set(0, 0.7, Math.PI / 2 - 0.15); // lying on its side
-    const claw = new THREE.MeshBasicMaterial({ color: '#1a0a08' });
+    const claw = new THREE.MeshBasicMaterial({ color: '#ff5a1a' }); // glowing hot scratches, so you can see them
     for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(3, 60, 3), claw); c.position.set(-8 + i * 8, 40, 14); c.rotation.z = 0.5; m.root.add(c); }
     this.scene.add(m.root);
     for (let i = 0; i < 4; i++) this.fx.fire(new THREE.Vector3(x + (Math.random() - 0.5) * 40, y + 6, z + (Math.random() - 0.5) * 40), 0.8);
@@ -1024,8 +1024,17 @@ export class Game {
   placeMechHead() {
     const m = buildMech({ primary: '#7a8796', accent: '#c9d3df', glow: '#222222', frame: 'titan', left: 'cannon', right: 'sword', head: 'dome', chest: 'standard' });
     const head = m.j.head; head.parent.remove(head);
-    const claw = new THREE.MeshBasicMaterial({ color: '#1a0a08' });
-    for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.7, 9, 0.7), claw); c.position.set(-1.6 + i * 1.6, 4, 4.4); c.rotation.z = 0.5; head.add(c); } // three claw marks
+    const claw = new THREE.MeshBasicMaterial({ color: '#ff5a1a' }); // glowing hot scratches, so you can see them
+    // three claw marks, sized to fit ON the head (Patrick, 2026-12-05: "the claw is bigger than the head")
+    head.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(head), hs = hb.getSize(new THREE.Vector3()), hc = hb.getCenter(new THREE.Vector3());
+    head.worldToLocal(hc); const len = hs.y * 0.4, gap = hs.x * 0.16, thick = Math.max(0.15, hs.x * 0.05);
+    const ray = new THREE.Raycaster();
+    for (let i = 0; i < 3; i++) {
+      const cx = hc.x + (i - 1) * gap, cy = hc.y + hs.y * 0.15;
+      ray.set(new THREE.Vector3(cx, cy, hc.z + hs.z * 2), new THREE.Vector3(0, 0, -1)); // find the front of the dome there
+      const hit = ray.intersectObject(head, true)[0], cz = hit ? hit.point.z : hc.z + hs.z / 2;
+      const c = new THREE.Mesh(new THREE.BoxGeometry(thick, len, thick), claw); c.position.set(cx, cy, cz + thick * 0.2); c.rotation.z = 0.5; head.add(c);
+    }
     const { x, z } = this.trophySpot();
     const g = new THREE.Group(); g.add(head); head.position.set(0, 0, 0); head.rotation.set(0.3, 0, 0.5); // knocked over on its side
     g.scale.setScalar(5); g.position.set(x, Math.max(this.city.groundAt(x, z), 2) + 8, z);
