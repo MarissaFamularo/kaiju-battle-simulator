@@ -1624,13 +1624,17 @@ export const MISSIONS = [
         if (s.sent >= 3 && killed(g, s) >= 3 && noneComing(g)) { s.phase = 'flicker'; s.t = 0; g.hud.alert('THE PORTAL IS FLICKERING...', 5, true); g.nav.say('flicker', 'Wait. The portal is flickering. Something just snuck through behind the capital ships. Something BIG.', 3, 0); }
       } else if (s.phase === 'flicker') {
         if (g.portal) g.portal.ring.rotation.z += dt * 6;
-        if (s.t >= 6) { s.phase = 'zilla'; s.boss = g.spawnStarzilla(false); g.nav.say('starzilla', `It is ${s.boss.name}! A giant star lizard from his own reality, and he is here to cause TROUBLE. Watch out for his ${s.boss.breathName}!`, 3, 0); }
-      } else g.shipsFire();
+        if (s.t >= 6) { s.phase = 'zilla'; s.t = 0; s.boss = g.spawnStarzilla(false); g.nav.say('starzilla', `It is ${s.boss.name}! A giant star lizard from his own reality, and he is here to cause TROUBLE. Watch out for his ${s.boss.breathName}!`, 3, 0); }
+      } else {
+        g.shipsFire();
+        if (s.boss.unstoppable && s.t >= 8 && !s.said) { s.said = true; g.nav.say('unstoppable', `${s.boss.name} is UNSTOPPABLE! Nothing can beat him. Just stay alive until the scientists turn the portal around and pull him back. Keep moving!`, 3, 0); }
+        if (s.boss.unstoppable && !s.boss.dead && s.t >= 60) g.starzillaGone(s.boss);
+      }
     },
-    goal: (g, s) => (s.phase === 'gulp' ? `Beat the Gulpers (${Math.min(3, killed(g, s))}/3)` : s.phase === 'flicker' ? 'LOOK AT THE PORTAL!' : `Stop ${s.boss.name}!`),
+    goal: (g, s) => (s.phase === 'gulp' ? `Beat the Gulpers (${Math.min(3, killed(g, s))}/3)` : s.phase === 'flicker' ? 'LOOK AT THE PORTAL!' : s.boss.unstoppable && !s.boss.dead ? `${s.boss.name} IS UNSTOPPABLE! Stay alive until the portal pulls him back (${Math.max(0, Math.ceil(60 - s.t))})` : s.boss.unstoppable ? 'The portal pulled him back!' : `Stop ${s.boss.name}!`),
     done: (g, s) => s.phase === 'zilla' && s.boss && s.boss.dead && noneComing(g),
     failed: () => null,
-    win: 'Starzilla is knocked out cold. But the portal is still open, and in Starzilla\'s reality there are MORE of them. Unkhon is still in the sky. END OF PART 1.',
+    win: 'Starzilla is gone, for now. But the portal is still open, and in Starzilla\'s reality there are MORE of them. Unkhon is still in the sky. END OF PART 1.',
   },
 ];
 

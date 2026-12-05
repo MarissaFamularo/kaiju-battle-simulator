@@ -345,5 +345,6 @@ Patrick's words: "A desperate call to other realities to help defeat the titan, 
 - Reality mechs: `Scouts.deploy(..., reality)` builds each one from random parts and colours; `smallMechs` of them are small and fast; they drop out of the sky (titanfall).
 - Capital ships come through a portal (`openPortal()`, `capitalShips()`), and later fire at Unkhon (`shipsFire()`).
 - Missions: The Desperate Call, Is Anyone Out There?, Titanfall, Small But Mighty, The Portal Opens, Unload the Ships, Unkhon's Fist, Gulper Storm, Ships Open Fire, Starzilla Sneaks In. Their order is Claude's call.
+- Starzilla health 9999 (Patrick: "most of the time he is unstoppable"): over 10 means unstoppable, so mission 81 is won by surviving 60 seconds until the portal pulls him back.
 - Patrick's numbers: `REALITY` and `STARZILLA` in `src/patrick.js`. `spawnUnkhon()` (Unkhon comes down to fight) is ready for part 9 but not used yet.
 - Tested by running every new mission to its win in a desktop browser (time sped up, enemies knocked out by script). Not yet played by hand at full speed or on the iPad.

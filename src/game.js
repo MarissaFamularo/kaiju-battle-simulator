@@ -837,7 +837,8 @@ export class Game {
     const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 1.2, d = 420, B = this.city.bound - 150;
     let col = '#ffe14a'; try { col = '#' + new THREE.Color(STARZILLA.color).getHexString(); } catch (e) { /* yellow */ }
     const k = new Kaiju(this, { cat: 5, x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), type: 'brute', from: 'ground', friendly, star: { color: col, label: 'Star' } });
-    const size = Math.max(1, Math.min(3, +STARZILLA.size || 2)), tough = Math.max(1, Math.min(10, +STARZILLA.health || 3));
+    const size = Math.max(1, Math.min(3, +STARZILLA.size || 2)), tough = Math.max(1, Math.min(9999, +STARZILLA.health || 3));
+    k.unstoppable = tough > 10; // Patrick: "most of the time he is unstoppable"
     k.name = String(STARZILLA.name || 'STARZILLA').slice(0, 30).toUpperCase();
     k.maxHp = k.hp = Math.round(k.hp * tough);
     k.scale *= size; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
@@ -847,6 +848,16 @@ export class Game {
     audio.play('rumble'); this.shake(2, k.pos);
     this.hud.alert(`${k.name} HAS SNUCK IN!`, 6, true);
     return k;
+  }
+
+  // the portal sucks Starzilla back into his own reality (the way to win when he is unstoppable)
+  starzillaGone(k) {
+    if (!k || k.dead) return;
+    const at = k.pos.clone().setY(k.pos.y + k.height * 0.5);
+    for (let i = 0; i < 4; i++) this.fx.ring(at, 10, 200 + i * 80, 1 + i * 0.3, '#7dffea', 0.9);
+    this.fx.flash(at, '#ffffff', 40000, 1.2); audio.play('uiBig'); this.shake(1.5, at);
+    k.dead = true; k.removeMe = true;
+    this.hud.alert(`THE PORTAL PULLED ${k.name} BACK TO HIS REALITY!`, 6, true);
   }
 
   // a Kree-Lin rider and titan on OUR side (blue halo). They fight the Void Kaiju with you.
