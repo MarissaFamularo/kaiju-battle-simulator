@@ -63,7 +63,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1315,6 +1315,36 @@ export class Game {
     if (s.t >= 13) { s.done = true; this.debugCam = null; this.input.enabled = true; for (const r of s.hidden) r.visible = true; if (this.hud.cross) this.hud.cross.style.visibility = ''; }
   }
 
+  // STARZILLA BREAKS OUT (Patrick, mission 97: "97 Starzilla breaks out"). The frozen statue shakes, the ice cracks
+  // and glows, and then the whole block SMASHES. Starzilla is free, and he is mad.
+  // t = seconds since it started. Returns the real Starzilla once he is out.
+  startBreakout() {
+    const { x, z } = this.trophySpot();
+    const statue = this.freezeStarzilla(x, z, true);
+    for (const t of [this.mechHeadTrophy, this.dragonHeadTrophy]) if (t && t.visible) t.visible = false; // out of the way
+    this.breakout = { t: 0, statue, x, z, out: null };
+  }
+
+  updateBreakout(dt) {
+    const b = this.breakout; if (!b || b.out) return;
+    b.t += dt;
+    const at = b.statue.position.clone().setY(b.statue.position.y + 80);
+    if (b.t < 5) { // shaking and cracking
+      b.statue.position.x = b.x + Math.sin(b.t * 40) * b.t * 0.8;
+      if (Math.random() < b.t * 0.15) { this.fx.sparks(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 120, Math.random() * 120 - 40, (Math.random() - 0.5) * 120)), 6); audio.play('punch', at, 0.4); }
+      if (b.t > 2 && !b.warn) { b.warn = true; this.shake(0.6, at); this.nav.say('crack', 'The ice is CRACKING! Get ready!', 3, 0); }
+      return;
+    }
+    // SMASH! the ice breaks into a thousand pieces
+    this.scene.remove(b.statue);
+    for (let i = 0; i < 4; i++) this.fx.ring(at.clone().setY(at.y - 70 + i * 40), 10, 260 + i * 80, 1 + i * 0.2, '#c8f0ff', 0.9);
+    this.fx.flash(at, '#c8f0ff', 40000, 1.2); this.fx.sparks(at, 80); this.fx.explosion(at, 2); audio.play('explosion', at, 1.5); this.shake(2.5, at);
+    const k = this.spawnStarzilla(false);
+    k.emerging = false; k.pos.set(b.x, this.city.groundAt(b.x, b.z), b.z); k.root.position.copy(k.pos);
+    this.hud.alert(`${k.name} BROKE OUT OF THE ICE!`, 6, true);
+    b.out = k;
+  }
+
   // the very end of part 2 (Patrick: "his head gets ripped off"): a capital ship's tractor beam grabs one of the God
   // Dragon's heads and yanks it off. It flies up into the ship. Cartoon style: a pop, sparks, and no more head.
   ripHead(k) {
@@ -1831,6 +1861,7 @@ enterRift(count = 1, unstable = false) {
       for (const k of this.kaijus) if (k.growAt !== undefined && !k.dead) this.growHeads(k, rawDt); // King Storm grows its heads
       if (this.iceScene) this.updateIceScene(rawDt);
       if (this.eyeScene) this.updateEyeScene(rawDt); // mission 96: Starzilla opens an eye
+      if (this.breakout) this.updateBreakout(rawDt); // mission 97: Starzilla breaks out of the ice
       for (const k of this.kaijus) if (k.spider && !k.dead) this.walkSpider(k, rawDt); // the alien spider's legs // the ice mech movie at the end of mission 91
       if (this.flyingHead) { const h = this.flyingHead; h.t += rawDt; const k = Math.min(1, h.t / 4); h.g.position.lerpVectors(h.from, h.to, k * k); h.g.rotation.x += rawDt * 6; for (let i = 0; i <= 10; i++) this.fx.glow(h.g.position.clone().lerp(h.to, i / 10), new THREE.Color('#7dffea'), 40, 0.08); if (k >= 1) { this.scene.remove(h.g); this.flyingHead = null; } }
       if (this.capShips) for (const c of this.capShips) {

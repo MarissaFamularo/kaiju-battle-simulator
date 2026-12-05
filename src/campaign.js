@@ -17,7 +17,7 @@ import { CoreReactor } from './entities/ship.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -1838,6 +1838,28 @@ export const MISSIONS = [
     done: (g, s) => !!(g.eyeScene && g.eyeScene.done),
     failed: () => null,
     win: 'Starzilla opened an eye. He is STILL ALIVE inside the ice! What will he do when he breaks out? Patrick decides...',
+  },
+  {
+    // Patrick, 2026-12-05: "97 Starzilla breaks out." (then 19 more missions after this one)
+    title: 'Breakout', part: 20, scouts: helpers(), scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'], allies: ['uber', 'tank'],
+    reality: { total: helpers(), small: smalls() },
+    brief: 'Starzilla opened his eye. Now the ice is shaking... He is going to BREAK OUT! Get ready to fight him. Hurt him enough and he will run away.',
+    start(g, s) { s.t = 0; s.f = 0; },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (!s.on && s.t > 1.5) { s.on = true; g.startBreakout(); }
+      const z = g.breakout && g.breakout.out; if (!z || s.gone) return;
+      s.f += dt;
+      const secs = Math.max(20, Math.min(180, +BREAKOUT.fightSeconds || 60));
+      const runAt = Math.max(10, Math.min(90, +BREAKOUT.runAt || 50)) / 100;
+      // he runs away when the time is up OR when his health is low enough
+      if (!z.dead && (s.f >= secs || z.hp <= z.maxHp * runAt)) { g.flyAway(z, `${z.name} RAN AWAY! HE IS FREE...`); s.gone = true; g.nav.say('zillaGone', 'He got away. Starzilla is loose somewhere out there now.', 3, 0); }
+      if (z.dead && !s.gone) s.gone = true;
+    },
+    goal: (g, s) => { const z = g.breakout && g.breakout.out; if (!z) return 'Watch the ice...'; if (s.gone) return 'He got away!'; return `Fight ${z.name} (${Math.max(0, Math.ceil(Math.max(20, Math.min(180, +BREAKOUT.fightSeconds || 60)) - s.f))}s)`; },
+    done: (g, s) => !!s.gone && noneComing(g),
+    failed: () => null,
+    win: 'Starzilla broke out of the ice and ran away! He is free now. Where will he go? 19 more missions to find out...',
   },
 ];
 

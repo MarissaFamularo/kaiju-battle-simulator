@@ -186,3 +186,9 @@ export const NEW_PLANET = {
   size: 1,                 // how big it is in the sky (0.5 to 3)
   seconds: 20,             // how many seconds it takes to form (20 to 180). Patrick picked 20, the fastest!
 };
+
+// STARZILLA BREAKS OUT (Patrick, 2026-12-05): "97 Starzilla breaks out." Mission 97. Plain starter values. You decide!
+export const BREAKOUT = {
+  fightSeconds: 60,  // how long you fight Starzilla before he runs away (20 to 180)
+  runAt: 50,         // or he runs away when his health gets down to this many percent (10 to 90)
+};
