@@ -1794,16 +1794,16 @@ export const MISSIONS = [
     // Patrick, 2026-12-05: "A giant alien spider comes to attack."
     title: 'Alien Spider', part: 20, scouts: helpers(), scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'], allies: ['uber', 'tank'],
     reality: { total: helpers(), small: smalls() },
-    brief: 'Unkhon is gone. Earth is quiet... too quiet. Then the sand starts to shake. Something with a LOT of legs is rising up out of the desert. A giant ALIEN SPIDER! Beat it!',
+    brief: 'Unkhon is gone. Earth is quiet... too quiet. Then the sand starts to shake. Something with a LOT of legs is rising up out of the desert. A giant ALIEN SPIDER! It is looking for STARZILLA. Do not let it find him!',
     start(g, s) { s.t = 0; s.boss = null; },
     tick(g, s, dt) {
       s.t += dt;
-      if (!s.boss && s.t >= 5) { s.boss = g.spawnSpider(); g.nav.say('spider', `A giant alien spider just rose up out of the desert sand! It has ${s.boss.spider.legs.length} legs and it is FAST. Zap it with lightning, press 5!`, 3, 0); }
+      if (!s.boss && s.t >= 5) { s.boss = g.spawnSpider(); g.nav.say('spider', `A giant alien spider just rose up out of the desert sand! It has ${s.boss.spider.legs.length} legs, and it is hunting for Starzilla! Zap it with lightning, press 5!`, 3, 0); }
     },
     goal: (g, s) => (!s.boss ? 'The sand is shaking...' : s.boss.dead ? 'You beat it!' : `Beat the ${s.boss.name}`),
     done: (g, s) => s.boss && s.boss.dead && noneComing(g),
     failed: () => null,
-    win: 'The giant alien spider is down! But where did it come from? What happens next? Patrick decides...',
+    win: 'The giant alien spider is down! It never found Starzilla. But why was it looking for him? What happens next? Patrick decides...',
   },
 ];
 

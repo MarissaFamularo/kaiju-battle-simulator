@@ -381,3 +381,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Mission 93 "Make Unkhon Mad" (Patrick: "We piss off Unkhon so he's gone for now"): Unkhon's head appears in Earth's sky; beat 4 Gulpers, each one makes him madder (25% steps), then he sinks away. Gone, for now.
 - Patrick: Unkhon "hid in a different galaxy" (mission 93 text says so).
 - Mission 94 "Alien Spider" (Patrick: "a giant alien spider attacks when it rises from the desert"): spawnSpider in game.js, a fast stalker kaiju with its body hidden and a spider built on top; sand pours off it as it rises. Numbers in SPIDER in src/patrick.js (legs, eyes, colours, size, health).
+- Patrick: the spider rose from the desert "to find Starzilla".
