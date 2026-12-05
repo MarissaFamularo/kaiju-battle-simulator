@@ -174,7 +174,7 @@ const smalls = () => Math.max(0, Math.min(8, Math.round(+REALITY.smallMechs) || 
 function RC(o = {}) {
   const base = HUN(o.allies || ['uber', 'tank']);
   const n = o.called === false ? 0 : helpers();
-  return { ...base, part: 18, unkhon: true, ships: o.ships || 0, scouts: n, scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'],
+  return { ...base, part: o.part || 18, unkhon: true, ships: o.ships || 0, scouts: n, scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'],
     reality: n ? { total: n, small: o.allSmall ? 99 : smalls() } : null };
 }
 function rCommon(g, s) { hCommon(g, s, { friends: true }); s.rock = 7; }
@@ -183,6 +183,10 @@ function rWave(g, s, dt, o = {}) {
   if (o.fist) {
     if (s.at) { s.at.t -= dt; if (Math.random() < 0.6) g.fx.ring({ x: s.at.x, y: g.city.groundAt(s.at.x, s.at.z) + 1.5, z: s.at.z }, 38, 42, 0.25, '#ff3a3a', 0.85); if (s.at.t <= 0) { g.moonStrike(s.at.x, s.at.z); s.at = null; } }
     else { s.rock -= dt; if (s.rock <= 0) { s.rock = 8; s.at = { x: g.mech.pos.x, z: g.mech.pos.z, t: 2.2 }; g.hud.alert("UNKHON'S FIST IS COMING DOWN! MOVE!", 2.5, true); } }
+  }
+  if (o.bolt) { // part 2: the dragon's lightning storm strikes where you stand (blue rings)
+    if (s.bt) { s.bt.t -= dt; if (Math.random() < 0.6) g.fx.ring({ x: s.bt.x, y: g.city.groundAt(s.bt.x, s.bt.z) + 1.5, z: s.bt.z }, 36, 40, 0.25, '#8ad8ff', 0.85); if (s.bt.t <= 0) { g.dragonBolt(s.bt.x, s.bt.z); s.bt = null; } }
+    else { s.bolt = (s.bolt == null ? 6 : s.bolt) - dt; if (s.bolt <= 0) { s.bolt = 7; s.bt = { x: g.mech.pos.x, z: g.mech.pos.z, t: 2 }; g.hud.alert('LIGHTNING! MOVE!', 2, true); } }
   }
   if (o.fire) g.shipsFire();
   s.w -= dt;
@@ -193,7 +197,7 @@ function rWave(g, s, dt, o = {}) {
 function rHunt(o) {
   return { title: o.title, ...RC(o), brief: o.brief, win: o.win,
     start(g, s) { rCommon(g, s); },
-    tick(g, s, dt) { rWave(g, s, dt, { total: o.n, alive: o.alive, cat: o.cat, fist: o.fist }); },
+    tick(g, s, dt) { rWave(g, s, dt, { total: o.n, alive: o.alive, cat: o.cat, fist: o.fist, bolt: o.bolt }); },
     goal: (g, s) => `${o.goalText} (${Math.min(o.n, killed(g, s))}/${o.n})`,
     done: (g, s) => s.sent >= o.n && killed(g, s) >= o.n && noneComing(g),
     failed: () => null };
@@ -204,7 +208,7 @@ function rPercent(o) {
     start(g, s) { rCommon(g, s); s.p = 0; s.fin = false; const c = g.city.places.base; s.beacon = g.addBeacon(c.x + 120, c.z - 60, o.color || '#c07dff'); if (o.begin) o.begin(g, s); },
     tick(g, s, dt) {
       if (s.fin) return;
-      rWave(g, s, dt, { alive: o.alive, fire: o.fire, fist: o.fist });
+      rWave(g, s, dt, { alive: o.alive, fire: o.fire, fist: o.fist, bolt: o.bolt });
       s.p = Math.min(1, s.p + dt / o.secs);
       if (o.each) o.each(g, s, s.p);
       if (s.p >= 1) { s.fin = true; g.scene.remove(s.beacon); audio.play('uiBig'); g.hud.alert(o.doneText, 5, true); if (o.end) o.end(g, s); }
@@ -216,7 +220,7 @@ function rPercent(o) {
 // walk to the lights. at each one: o.arrive(g, s), and a Gulper lands
 function rWalk(o) {
   return { title: o.title, ...RC(o), brief: o.brief, win: o.win,
-    start(g, s) { rCommon(g, s); const c = g.city.places.base; s.sites = o.sites.map(([dx, dz]) => ({ x: c.x + dx, z: c.z + dz, beacon: g.addBeacon(c.x + dx, c.z + dz, o.color), done: false })); s.found = 0; },
+    start(g, s) { rCommon(g, s); const c = g.city.places.base; if (o.begin) o.begin(g, s); s.sites = o.sites.map(([dx, dz]) => ({ x: c.x + dx, z: c.z + dz, beacon: g.addBeacon(c.x + dx, c.z + dz, o.color), done: false })); s.found = 0; },
     tick(g, s, dt) {
       const who = g.pilot && !g.pilot.dead ? g.pilot.pos : g.mech.pos;
       for (const st of s.sites) if (!st.done && Math.hypot(who.x - st.x, who.z - st.z) < 70) {
@@ -224,6 +228,7 @@ function rWalk(o) {
         g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 6, 110, 1, '#fff2a8', 0.9);
         o.arrive(g, s); s.sent++; g.spawnGulper(3);
       }
+      if (o.bolt) rWave(g, s, dt, { bolt: true, total: 0.5 });
     },
     goal: (g, s) => (s.found < s.sites.length ? `${o.goalText} (${s.found}/${s.sites.length})` : 'Beat what is left'),
     done: (g, s) => s.found >= s.sites.length && noneComing(g),
@@ -1635,6 +1640,112 @@ export const MISSIONS = [
     done: (g, s) => s.phase === 'zilla' && s.boss && s.boss.dead && noneComing(g),
     failed: () => null,
     win: 'Starzilla is gone, for now. But the portal is still open, and in Starzilla\'s reality there are MORE of them. Unkhon is still in the sky. END OF PART 1.',
+  },
+  // ================================================================== REALITY'S CALLING, PART 2: THE LIGHTNING DRAGON
+  // Patrick, 2026-12-05: "make 10 more missions with the three head dragon." It works for Unkhon. "All lightning."
+  // "At mission five Starzilla mixes with the dragon and comes to make God Dragon." "At the start of the chapter we
+  // don't even know Starzilla is there, only a destroyed mech with a claw mark." The end: "his head gets ripped off."
+  // His numbers are DRAGON in src/patrick.js. The other missions and their order are Claude's call.
+  rWalk({ title: 'The Claw Mark', part: 19, ships: 3, color: '#ff8a3a', sites: [[300, -250], [520, -60], [640, 220]], allies: ['uber', 'tank'],
+    brief: "REALITY'S CALLING, PART 2. A reality mech did not come back from patrol last night. Walk to the orange light and find out what happened to it.",
+    begin(g) { const c = g.city.places.base; g.addWreckedMech(c.x + 300, c.z - 250); },
+    arrive(g, s) {
+      if (s.found === 1) { g.hud.alert('IT IS SMASHED... WITH GIANT CLAW MARKS', 5, true); g.nav.say('clawMark', 'Look at it. Three giant claw marks, right through the armor. Nothing on Hundun has claws that big. Follow the footprints!', 3, 0); }
+      else g.hud.alert(`GIANT FOOTPRINT (${s.found - 1}/2)`, 3);
+    },
+    goalText: 'Follow the orange lights', win: 'The footprints just... stop. Whatever made them is hiding. The scientists say: keep your eyes open.' }),
+  rHunt({ title: 'Storm Clouds', part: 19, ships: 3, n: 4, bolt: true, allies: ['uber', 'tank'],
+    brief: 'Dark clouds are rolling in over Hundun, and the lightning is hitting in the SAME place over and over. That is not a normal storm. Watch for the blue rings and move!',
+    goalText: 'Dodge the lightning and beat the Gulpers', win: 'Did anyone else hear that? Thunder... with THREE roars in it.' }),
+  {
+    title: 'Three Heads', ...RC({ part: 19, ships: 3, allies: ['uber', 'titan', 'tank'] }),
+    brief: 'Something is coming down out of the storm. It has wings, and it has three heads, and all of them shoot lightning. Unkhon has sent his dragon. Hurt it enough and it will fly away!',
+    start(g, s) { rCommon(g, s); s.t = 0; s.boss = null; },
+    tick(g, s, dt) {
+      s.t += dt; rWave(g, s, dt, { bolt: true, total: 0.5 });
+      if (!s.boss && s.t >= 5) { s.boss = g.spawnDragon(false); g.nav.say('dragon', `It is the ${s.boss.name}! Three heads, and every one of them shoots lightning. It works for Unkhon!`, 3, 0); }
+      if (s.boss && !s.boss.dead && s.boss.hp < s.boss.maxHp * 0.5) { g.flyAway(s.boss, `THE ${s.boss.name} FLEW BACK UP TO UNKHON!`); s.gone = true; }
+      if (s.boss && s.boss.dead) s.gone = true; // (one giant hit can skip past half)
+    },
+    goal: (g, s) => (!s.boss ? 'Something is coming out of the storm...' : s.gone ? 'It flew away!' : `Hurt the ${s.boss.name} until it flies away (${Math.max(0, Math.round((1 - (s.boss.hp / s.boss.maxHp)) * 200))}%)`),
+    done: (g, s) => s.gone && noneComing(g),
+    failed: () => null,
+    win: 'The dragon flew back up to Unkhon. It will be back. Dragons always come back.',
+  },
+  rHunt({ title: 'Dragon Weather', part: 19, ships: 3, n: 5, alive: 2, bolt: true, allies: ['uber', 'tank', 'gatling'],
+    brief: 'The dragon is hiding in the clouds, throwing lightning down while Unkhon spits Gulpers. Five Gulpers. Keep moving!',
+    goalText: 'Beat the Gulpers in the lightning storm', win: 'The storm stopped. Too quiet. Way too quiet.' }),
+  {
+    title: 'The God Dragon', ...RC({ part: 19, ships: 3, allies: ['uber', 'titan', 'tank', 'gatling'] }),
+    brief: 'The dragon is back. But wait. Who is that walking next to it? Golden spikes. Starlight breath. It is STARZILLA! He was here all along. HE made the claw marks!',
+    start(g, s) { rCommon(g, s); s.t = 0; s.phase = 'two'; },
+    tick(g, s, dt) {
+      s.t += dt; g.shipsFire();
+      if (s.phase === 'two') {
+        if (!s.d && s.t >= 4) {
+          s.d = g.spawnDragon(false); s.z = g.spawnStarzilla(false);
+          g.nav.say('reveal', 'It is STARZILLA! He never went home. He made the claw marks, and now he is with the dragon. What are they doing?', 3, 0);
+        }
+        if (s.d && s.t >= 22) { s.phase = 'mix'; s.t = 0; g.hud.alert('THEY ARE MIXING TOGETHER!', 5, true); g.nav.say('mixing', 'Starzilla and the dragon are glowing... they are MIXING TOGETHER! Get back!', 3, 0); }
+      } else if (s.phase === 'mix') {
+        if (s.t < 4) for (const k of [s.d, s.z]) if (k && !k.dead) { g.fx.glow(k.pos.clone().setY(k.pos.y + k.height * 0.6), new THREE.Color(Math.random() < 0.5 ? '#ffe14a' : '#8ad8ff'), 120, 0.3); g.shake(0.6, k.pos); }
+        if (s.t >= 4) {
+          const at = { x: (s.d.pos.x + s.z.pos.x) / 2, z: (s.d.pos.z + s.z.pos.z) / 2 };
+          g.flyAway(s.d); g.flyAway(s.z);
+          s.god = g.spawnDragon(true, at); s.phase = 'god'; s.t = 0;
+          g.nav.say('godDragon', `The ${s.god.name}! Starzilla and the dragon are ONE monster now. It is too strong. Just survive until it flies back to Unkhon!`, 3, 0);
+        }
+      } else if (s.phase === 'god') {
+        if (!s.god.dead && s.t >= 45) { g.flyAway(s.god, `THE ${s.god.name} FLEW UP TO UNKHON!`); s.gone = true; }
+        if (s.god.dead) s.gone = true; // a super player beat it early: that counts too
+      }
+    },
+    goal: (g, s) => (s.phase === 'two' ? (s.d ? 'Fight Starzilla and the dragon!' : 'Something is coming...') : s.phase === 'mix' ? 'THEY ARE MIXING TOGETHER!' : s.gone ? 'It flew away!' : `SURVIVE the ${s.god.name} (${Math.max(0, Math.ceil(45 - s.t))})`),
+    done: (g, s) => s.gone && noneComing(g),
+    failed: () => null,
+    win: 'The God Dragon is sitting on Unkhon\'s shoulder now, glowing gold and blue. Nothing in any reality has ever been this strong. We need a plan.',
+  },
+  rPercent({ title: 'Ships Down', part: 19, ships: 3, secs: 55, bolt: true, color: '#ffe14a', allies: ['uber', 'tank'],
+    brief: 'The God Dragon blasted the capital ships with lightning on its way up. Their engineers are fixing them at the landing pad (yellow light). Protect them!',
+    goalText: 'Protect the engineers fixing the ships', doneText: 'THE CAPITAL SHIPS ARE FIXED!',
+    win: 'The ships are flying again. And the engineers have an idea: TRACTOR BEAMS.' }),
+  {
+    title: 'More Realities Answer', ...RC({ part: 19, ships: 3, allies: ['uber', 'titan', 'tank'] }),
+    brief: 'The call is still going out, and MORE realities are answering. Titanfall! Beat the Gulpers while the new mechs land.',
+    start(g, s) { rCommon(g, s); s.drop = 3; s.dropped = 0; },
+    tick(g, s, dt) {
+      rWave(g, s, dt, { total: 5, alive: 2 });
+      s.drop -= dt;
+      if (s.drop <= 0 && s.dropped < 3) { s.drop = 8; s.dropped++; g.scouts.want++; const m = g.scouts.add(200); g.hud.alert(`TITANFALL: ${m.name.toUpperCase()}`, 3, true); audio.play('uiBig'); }
+    },
+    goal: (g, s) => `Beat the Gulpers (${Math.min(5, killed(g, s))}/5) · new mechs: ${s.dropped || 0}/3`,
+    done: (g, s) => s.sent >= 5 && killed(g, s) >= 5 && s.dropped >= 3 && noneComing(g),
+    failed: () => null,
+    win: 'The army of realities is the biggest it has ever been.',
+  },
+  rHunt({ title: 'Lightning and Fists', part: 19, ships: 3, n: 6, alive: 2, bolt: true, fist: true, cat: (i) => (i % 2 ? 3 : 4), allies: ['uber', 'titan', 'tank', 'gatling'],
+    brief: "Unkhon is punching AND the God Dragon is throwing lightning from up on his shoulder. Red rings are fists, blue rings are lightning. Move, move, MOVE!",
+    goalText: 'Dodge everything and beat the Gulpers', win: 'You dodged every single fist and every single bolt. The realities are cheering for you.' }),
+  rPercent({ title: 'Tractor Beams', part: 19, ships: 3, secs: 50, fire: true, color: '#7dffea', allies: ['uber', 'titan', 'tank'],
+    brief: 'The capital ships are charging their TRACTOR BEAMS. They can grab anything, even a dragon head. Protect the Ship Control Station (light blue light) while they charge!',
+    goalText: 'Protect the station while the tractor beams charge', doneText: 'TRACTOR BEAMS READY!',
+    win: 'The tractor beams are ready. Now the God Dragon has to come down here.' }),
+  {
+    title: 'Rip!', ...RC({ part: 19, ships: 3, allies: ['uber', 'titan', 'tank', 'gatling'] }),
+    brief: 'Here it comes: the GOD DRAGON, down to the sand to finish us off. Hurt it, and when it is weak the capital ships will grab one of its heads with the tractor beams. Then finish it!',
+    start(g, s) { rCommon(g, s); s.t = 0; s.god = null; s.ripped = false; },
+    tick(g, s, dt) {
+      s.t += dt; rWave(g, s, dt, { bolt: true, total: 0.5 });
+      if (!s.god && s.t >= 5) s.god = g.spawnDragon(true);
+      if (s.god && !s.ripped && !s.god.dead && s.god.hp < s.god.maxHp * 0.5) { s.ripped = true; g.ripHead(s.god); g.nav.say('rip', 'NOW! Tractor beams... PULL! It ripped one of its heads right off! It is weak now. Finish it!', 3, 0); }
+      // Patrick: "Starzilla gets frozen in ice." When the God Dragon falls, Starzilla drops out of it, and the scientists freeze him.
+      if (s.god && s.god.dead && !s.down) { s.down = s.t; s.at = { x: s.god.pos.x, z: s.god.pos.z }; }
+      if (s.down && !s.frozen && s.t - s.down >= 4) { s.frozen = s.t; g.freezeStarzilla(s.at.x + 60, s.at.z + 60); g.nav.say('frozen', 'Starzilla fell out of the God Dragon! The reality scientists hit him with a freeze ray. He is frozen solid in a block of ice!', 3, 0); }
+    },
+    goal: (g, s) => (!s.god ? 'The God Dragon is coming down...' : s.frozen ? 'Starzilla is frozen in ice!' : s.god.dead ? 'You did it! Wait... something is falling out of it!' : s.ripped ? `Finish the ${s.god.name}!` : `Hurt the ${s.god.name} so the tractor beams can grab a head`),
+    done: (g, s) => s.frozen && s.t - s.frozen >= 6 && noneComing(g),
+    failed: () => null,
+    win: 'The God Dragon is down! One head is in a capital ship, and Starzilla is frozen in a block of ice. Unkhon is ROARING. END OF PART 2.',
   },
 ];
 

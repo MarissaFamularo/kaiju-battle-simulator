@@ -17,7 +17,8 @@ const sphereGeo = new THREE.SphereGeometry(1, 20, 14);
 const lowSphere = new THREE.SphereGeometry(1, 12, 8);
 const coneGeo = new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0);
 
-export function buildKaiju(type) {
+// heads: 3 makes the three-headed dragon (Patrick, Reality's Calling part 2): three necks and big wings
+export function buildKaiju(type, opts = {}) {
   if (!bump) bump = makeScaleBump(5);
   const [skinCol, bellyCol] = pick(SKINS);
   const glowCol = pick(GLOWS);
@@ -126,6 +127,25 @@ export function buildKaiju(type) {
     addSpikes(j.torso, 7, new THREE.Vector3(0, 28, -6), new THREE.Vector3(0, 2, -11), 9);
     // glowing stripes
     for (const sd of [-1, 1]) j.torso.add(E(mats.glow, 0.7, 9, 0.7, sd * 6, 14, -9.3, true));
+    if (opts.heads === 3) {
+      // two more long necks out to the sides, each with its own head; the middle one is made last so it is j.head
+      j.extraHeads = [];
+      for (const side of [-1, 1]) {
+        const n2 = new THREE.Group(); n2.position.set(side * 9, 25, 4); n2.rotation.z = -side * 0.5; n2.rotation.x = -0.2; j.torso.add(n2);
+        n2.add(E(mats.skin, 4.5, 11, 5, 0, 7, 0));
+        const h2 = makeHead(n2, 0.9); h2.position.set(0, 16, 3); h2.rotation.z = side * 0.5; h2.rotation.x = -0.2;
+        j.extraHeads.push({ neck: n2, head: h2, jaw: j.jaw, side });
+        hit.push({ obj: h2, r: 7, off: new THREE.Vector3(0, 0, 5), weak: false, name: 'head' });
+      }
+      // dragon wings
+      j.wings = [];
+      for (const side of [-1, 1]) {
+        const w = new THREE.Group(); w.position.set(side * 8, 24, -8); j.torso.add(w);
+        const bone = new THREE.Mesh(new THREE.BoxGeometry(34, 2, 2), mats.spike); bone.position.set(side * 17, 6, 0); bone.rotation.z = side * 0.35; w.add(bone);
+        const skinW = new THREE.Mesh(new THREE.ConeGeometry(16, 34, 3), mats.belly); skinW.scale.z = 0.08; skinW.rotation.z = side * (Math.PI / 2 + 0.35); skinW.position.set(side * 17, 0, 0); w.add(skinW);
+        j.wings.push({ g: w, side });
+      }
+    }
     const neck = new THREE.Group(); neck.position.set(0, 26, 6); j.torso.add(neck);
     neck.add(E(mats.skin, 6, 6, 7, 0, 0, 1));
     j.neck.push(neck);

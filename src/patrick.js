@@ -141,3 +141,15 @@ export const STARZILLA = {
   health: 9999,             // how tough he is. Patrick picked 9999: "most of the time he is unstoppable". Over 10 = unstoppable, so you survive until the portal pulls him back
   breath: 'COSMIC BREATH',  // the name of his breath attack (Patrick: "catonic breath")
 };
+
+// THE LIGHTNING DRAGON: Unkhon's three-headed dragon (Reality's Calling part 2). Patrick, 2026-12-05: it works for
+// Unkhon, all three heads shoot lightning, and in mission 5 "Starzilla mixes with the dragon" to make the GOD DRAGON.
+// In the last mission "his head gets ripped off". Plain starter values. You decide!
+export const DRAGON = {
+  name: 'LIGHTNING DRAGON',   // the three-headed dragon's name
+  godName: 'GOD DRAGON',      // the name of Starzilla + the dragon mixed together
+  lightning: '#8ad8ff',       // the colour of the lightning they shoot
+  health: 3,                  // how tough the Lightning Dragon is (1 to 10)
+  godHealth: 5,               // how tough the God Dragon is in the last mission (1 to 10)
+  size: 2,                    // how big the Lightning Dragon is (1 to 3). The God Dragon is always 1.5 times bigger
+};

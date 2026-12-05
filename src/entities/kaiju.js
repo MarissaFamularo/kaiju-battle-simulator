@@ -12,7 +12,7 @@ const pnum = (v, max = 10) => (Number.isFinite(+v) && +v > 0 ? Math.min(max, +v)
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), SAND_PUFF = new THREE.Color('#e2c890');
 
 export class Kaiju {
-  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false, titan = null, star = null, worm = false }) {
+  constructor(game, { cat = 1, type = null, x = 0, z = 0, from = 'ground', friendly = false, corrupt = false, titan = null, star = null, worm = false, heads = 1 }) {
     this.game = game;
     this.friendly = friendly;   // part 4: a kaiju a human has linked with. It only fights the aliens.
     const c = KAIJU_CATS[cat];
@@ -23,7 +23,7 @@ export class Kaiju {
     this.maxHp = this.hp = c.hp;
     this.dmg = c.dmg;
     this.speed = c.speed * (this.type === 'stalker' ? 1.25 : this.type === 'hammer' ? 1.05 : 1);
-    this.model = buildKaiju(this.type);
+    this.model = buildKaiju(this.type, { heads });
     this.root = this.model.root;
     this.root.scale.setScalar(this.scale);
     this.radius = this.model.radius * this.scale;
@@ -431,6 +431,11 @@ export class Kaiju {
           for (let i = 0; i < 6; i++) {
             const d2 = dir.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.08)).normalize();
             g.projectiles.fire({ pos: from.clone().addScaledVector(d2, -i * 14), dir: d2, speed: 330, damage: this.dmg * 0.25, owner: 'kaiju', color: this.breath, size: 30, radius: 11, gravity: 0, smash: 1 });
+          }
+          // the three-headed dragon: the other two heads shoot too (Patrick: "all lightning")
+          for (const xh of (this.model.j.extraHeads || [])) {
+            const f2 = xh.head.localToWorld(new THREE.Vector3(0, 0, 14)), d3 = T.pos.clone().setY(T.pos.y + 35).sub(f2).normalize();
+            for (let i = 0; i < 3; i++) g.projectiles.fire({ pos: f2.clone().addScaledVector(d3, -i * 14), dir: d3, speed: 330, damage: this.dmg * 0.2, owner: 'kaiju', color: this.breath, size: 26, radius: 10, gravity: 0, smash: 1 });
           }
           g.hud.alert(`${this.breathName || 'COSMIC BREATH'}! DODGE IT!`, 2, true);
         } else g.projectiles.fire({ pos: from, dir, speed: 240, damage: this.dmg * 0.6, owner: 'kaiju', color: '#5dff8a', size: 22, radius: 9, gravity: -20, acid: true, smash: 1 });

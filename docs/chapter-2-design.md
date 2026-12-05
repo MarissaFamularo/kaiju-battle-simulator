@@ -348,3 +348,11 @@ Patrick's words: "A desperate call to other realities to help defeat the titan, 
 - Starzilla health 9999 (Patrick: "most of the time he is unstoppable"): over 10 means unstoppable, so mission 81 is won by surviving 60 seconds until the portal pulls him back.
 - Patrick's numbers: `REALITY` and `STARZILLA` in `src/patrick.js`. `spawnUnkhon()` (Unkhon comes down to fight) is ready for part 9 but not used yet.
 - Tested by running every new mission to its win in a desktop browser (time sped up, enemies knocked out by script). Not yet played by hand at full speed or on the iPad.
+
+## Reality's Calling, Part 2: The Lightning Dragon (missions 82 to 91, built 2026-12-05)
+
+Patrick: "make 10 more missions with the three head dragon." It works for Unkhon; "all lightning"; "at mission five Starzilla mixes with the dragon and comes to make God Dragon"; "at the start of the chapter we don't even know Starzilla is there, only a destroyed mech with a claw mark"; the end: "his head gets ripped off" and "Starzilla gets frozen in ice". The dragon is an original three-headed winged kaiju (`buildKaiju(type, { heads: 3 })`), not a copy of any film monster.
+- Missions: The Claw Mark, Storm Clouds, Three Heads, Dragon Weather, The God Dragon, Ships Down, More Realities Answer, Lightning and Fists, Tractor Beams, Rip!. Order and the in-between missions are Claude's call.
+- New: `addWreckedMech()`, `dragonBolt()` (blue rings), `spawnDragon(god)`, `flyAway()`, `ripHead()` (a tractor beam pulls one head up into a capital ship, cartoon style), `freezeStarzilla()` (a frozen statue in an ice block).
+- Patrick's numbers: `DRAGON` in `src/patrick.js` (name is the placeholder "LIGHTNING DRAGON").
+- Tested the same way as part 1 (script, sped up). Not hand-played yet.

@@ -6,7 +6,9 @@ import { City } from './world/city.js';
 import { Wasteland } from './world/wasteland.js';
 import { Pandora, setPandoraTheme } from './world/pandora.js';
 import { Mech } from './entities/mech.js';
+import { buildMech } from './entities/mechModel.js';
 import { Kaiju } from './entities/kaiju.js';
+import { buildKaiju } from './entities/kaijuModel.js';
 import { Projectiles } from './entities/projectiles.js';
 import { Military } from './entities/military.js';
 import { Drones } from './entities/drones.js';
@@ -21,7 +23,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -61,7 +63,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.capShips = null; this.portal = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.capShips = null; this.portal = null; this.flyingHead = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -860,6 +862,95 @@ export class Game {
     this.hud.alert(`THE PORTAL PULLED ${k.name} BACK TO HIS REALITY!`, 6, true);
   }
 
+  // ---- Reality's Calling, PART 2: the Lightning Dragon (Patrick, 2026-12-05)
+  // A smashed reality mech lying on the sand, with three giant claw marks across it. (Starzilla did it. Shh.)
+  addWreckedMech(x, z) {
+    const m = buildMech({ primary: '#7a8796', accent: '#c9d3df', glow: '#222222', frame: 'titan', left: 'cannon', right: 'sword', head: 'dome', chest: 'standard' });
+    const y = this.city.groundAt(x, z);
+    m.root.scale.setScalar(0.9); m.root.position.set(x, y + 4, z); m.root.rotation.set(0, 0.7, Math.PI / 2 - 0.15); // lying on its side
+    const claw = new THREE.MeshBasicMaterial({ color: '#1a0a08' });
+    for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(3, 60, 3), claw); c.position.set(-8 + i * 8, 40, 14); c.rotation.z = 0.5; m.root.add(c); }
+    this.scene.add(m.root);
+    for (let i = 0; i < 4; i++) this.fx.fire(new THREE.Vector3(x + (Math.random() - 0.5) * 40, y + 6, z + (Math.random() - 0.5) * 40), 0.8);
+    return m.root;
+  }
+
+  // a lightning bolt from the dragon's storm: it hurts what it hits
+  dragonBolt(x, z) {
+    lightningStrike(this, x, z, true);
+    const to = new THREE.Vector3(x, this.city.groundAt(x, z) + 4, z);
+    this.fx.flash(to, DRAGON.lightning || '#8ad8ff', 16000, 0.4); audio.play('thunder', to, 1.2); this.shake(1.2, to);
+    const m = this.mech;
+    if (m && !m.dead && Math.hypot(m.pos.x - x, m.pos.z - z) < 40 + m.radius) m.takeDamage(35 * (m.mega > 1 ? 4 : 1), to);
+    if (this.pilot && !this.pilot.dead && Math.hypot(this.pilot.pos.x - x, this.pilot.pos.z - z) < 30) this.pilot.takeDamage(20, to);
+    for (const sc of this.scouts.list) if (!sc.dead && Math.hypot(sc.pos.x - x, sc.pos.z - z) < 44) this.scouts.hurt(sc, 160, to);
+  }
+
+  // the three-headed dragon. god: the GOD DRAGON (Starzilla and the dragon mixed together)
+  spawnDragon(god = false, near = null) {
+    const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 1.2, d = 460, B = this.city.bound - 150;
+    let bolt = '#8ad8ff'; try { bolt = '#' + new THREE.Color(DRAGON.lightning).getHexString(); } catch (e) { /* blue */ }
+    let gold = '#ffe14a'; try { gold = '#' + new THREE.Color(STARZILLA.color).getHexString(); } catch (e) { /* yellow */ }
+    const x = near ? near.x : THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z = near ? near.z : THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B);
+    const k = new Kaiju(this, { cat: 5, type: 'brute', heads: 3, x, z, from: 'ground', star: { color: god ? gold : bolt, label: 'Dragon' } });
+    const size = Math.max(1, Math.min(3, +DRAGON.size || 2)) * (god ? 1.5 : 1);
+    const tough = Math.max(1, Math.min(10, +(god ? DRAGON.godHealth : DRAGON.health) || 3));
+    k.name = String((god ? DRAGON.godName : DRAGON.name) || 'DRAGON').slice(0, 30).toUpperCase();
+    k.maxHp = k.hp = Math.round(k.hp * tough * (god ? 1.5 : 1));
+    k.scale *= size; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
+    k.breath = bolt; k.breathName = 'LIGHTNING BREATH'; k.dragon = true; k.god = god;
+    if (god) { const mm = k.model.mats; mm.spike.emissive.set(bolt); mm.glow.emissive.set(bolt); mm.mouth.emissive.set(bolt); }
+    this.kaijus.push(k);
+    this.fx.flash(k.pos.clone().setY(k.pos.y + 80), god ? gold : bolt, 40000, 1.2);
+    for (let i = 0; i < 3; i++) lightningStrike(this, k.pos.x + (Math.random() - 0.5) * 80, k.pos.z + (Math.random() - 0.5) * 80, true);
+    audio.play('rumble'); audio.play('thunder', k.pos, 1.5); this.shake(2.2, k.pos);
+    this.hud.alert(god ? `THE ${k.name} IS BORN!` : `${k.name}: UNKHON'S THREE-HEADED DRAGON!`, 6, true);
+    return k;
+  }
+
+  // Patrick: "Starzilla gets frozen in ice." When the God Dragon falls apart, Starzilla drops out and is frozen solid:
+  // a Starzilla statue inside a big block of ice. It is not a fighter any more, just a frozen lizard on the sand.
+  freezeStarzilla(x, z) {
+    const md = buildKaiju('brute');
+    const size = Math.max(1, Math.min(3, +STARZILLA.size || 2)) * 2.6;
+    for (const m of Object.values(md.mats)) { if (m.color) m.color.set('#9ad8ff'); if (m.emissive) { m.emissive.set('#3a7aaa'); m.emissiveIntensity = 0.4; } }
+    const y = this.city.groundAt(x, z);
+    md.root.scale.setScalar(size); md.root.position.set(x, y, z); md.root.rotation.y = this.view.yaw + Math.PI;
+    const ice = new THREE.Mesh(new THREE.BoxGeometry(md.radius * 3.2, md.height * 1.15, md.radius * 3.2), new THREE.MeshStandardMaterial({ color: '#c8f0ff', transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.1, emissive: '#5ab8ff', emissiveIntensity: 0.25, depthWrite: false }));
+    ice.position.y = md.height * 0.55; md.root.add(ice);
+    this.scene.add(md.root);
+    const at = new THREE.Vector3(x, y + md.height * size * 0.5, z);
+    this.fx.flash(at, '#c8f0ff', 30000, 1); for (let i = 0; i < 3; i++) this.fx.ring(at, 10, 200 + i * 90, 1 + i * 0.3, '#c8f0ff', 0.9);
+    audio.play('uiBig'); this.shake(1.2, at);
+    this.hud.alert(`${String(STARZILLA.name || 'STARZILLA').toUpperCase()} IS FROZEN IN ICE!`, 6, true);
+    return md.root;
+  }
+
+  // a big monster leaves the fight: lightning flash and it is gone (not beaten)
+  flyAway(k, text) {
+    if (!k || k.dead) return;
+    const at = k.pos.clone().setY(k.pos.y + k.height * 0.5);
+    for (let i = 0; i < 3; i++) lightningStrike(this, k.pos.x + (Math.random() - 0.5) * 60, k.pos.z + (Math.random() - 0.5) * 60, true);
+    this.fx.flash(at, '#ffffff', 40000, 1.2); this.fx.ring(at, 10, 300, 1.2, '#8ad8ff', 0.9); audio.play('thunder', at, 1.5); this.shake(1.5, at);
+    k.dead = true; k.removeMe = true;
+    if (text) this.hud.alert(text, 6, true);
+  }
+
+  // the very end of part 2 (Patrick: "his head gets ripped off"): a capital ship's tractor beam grabs one of the God
+  // Dragon's heads and yanks it off. It flies up into the ship. Cartoon style: a pop, sparks, and no more head.
+  ripHead(k) {
+    const xh = k && k.model.j.extraHeads && k.model.j.extraHeads[0];
+    if (!xh) return;
+    const head = xh.head, wp = head.getWorldPosition(new THREE.Vector3()), ws = head.getWorldScale(new THREE.Vector3()), wq = head.getWorldQuaternion(new THREE.Quaternion());
+    head.parent.remove(head); head.position.copy(wp); head.scale.copy(ws); head.quaternion.copy(wq); this.scene.add(head);
+    xh.neck.scale.y = 0.5;
+    this.fx.explosion(wp, 2.5); this.fx.sparks(wp, 40); audio.play('explosion', wp, 1.5); this.shake(2, wp);
+    let to = wp.clone().add(new THREE.Vector3(0, 1400, 0));
+    if (this.capShips && this.capShips[0]) to = this.capShips[0].g.getWorldPosition(new THREE.Vector3());
+    this.flyingHead = { g: head, from: wp, to, t: 0 };
+    this.hud.alert('THE TRACTOR BEAM RIPPED OFF ONE OF ITS HEADS!', 6, true);
+  }
+
   // a Kree-Lin rider and titan on OUR side (blue halo). They fight the Void Kaiju with you.
   spawnKreeFriend() {
     const m = this.mech, a = Math.random() * 6.28, d = 150 + Math.random() * 90, B = this.city.bound - 150;
@@ -1358,6 +1449,7 @@ enterRift(count = 1, unstable = false) {
         if (gi.leave) { gi.down = (gi.down || 0) + rawDt; gi.g.position.y -= gi.down * 500; if (gi.down > 8) gi.g.visible = false; }
       }
       if (this.portal) { const p = this.portal; p.t += rawDt; p.g.scale.setScalar(Math.min(1, p.t / 3)); p.ring.rotation.z += rawDt * 0.6; }
+      if (this.flyingHead) { const h = this.flyingHead; h.t += rawDt; const k = Math.min(1, h.t / 4); h.g.position.lerpVectors(h.from, h.to, k * k); h.g.rotation.x += rawDt * 6; for (let i = 0; i <= 10; i++) this.fx.glow(h.g.position.clone().lerp(h.to, i / 10), new THREE.Color('#7dffea'), 40, 0.08); if (k >= 1) { this.scene.remove(h.g); this.flyingHead = null; } }
       if (this.capShips) for (const c of this.capShips) {
         c.t += rawDt; const k = Math.min(1, Math.max(0, c.t / 7)), e = k * k * (3 - 2 * k);
         if (c.t >= 0) { c.g.position.lerpVectors(c.from, c.at, e); c.g.scale.setScalar(0.2 + 0.8 * e); c.g.visible = true; } else c.g.visible = false;
