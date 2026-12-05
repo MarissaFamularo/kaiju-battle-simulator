@@ -1659,11 +1659,11 @@ export const MISSIONS = [
     goalText: 'Dodge the lightning and beat the Gulpers', win: 'Did anyone else hear that? Thunder... with THREE roars in it.' }),
   {
     title: 'Three Heads', ...RC({ part: 19, ships: 3, allies: ['uber', 'titan', 'tank'] }),
-    brief: 'Something is coming down out of the storm. It has wings, and it has three heads, and all of them shoot lightning. Unkhon has sent his dragon. Hurt it enough and it will fly away!',
+    brief: 'Something is coming down out of the storm. It has wings, one head, and it shoots lightning. Unkhon has sent his dragon. But watch out: hurt it, and it grows MORE heads! Hurt it enough and it will fly away!',
     start(g, s) { rCommon(g, s); s.t = 0; s.boss = null; },
     tick(g, s, dt) {
       s.t += dt; rWave(g, s, dt, { bolt: true, total: 0.5 });
-      if (!s.boss && s.t >= 5) { s.boss = g.spawnDragon(false); g.nav.say('dragon', `It is the ${s.boss.name}! Three heads, and every one of them shoots lightning. It works for Unkhon!`, 3, 0); }
+      if (!s.boss && s.t >= 5) { s.boss = g.spawnDragon(false, null, true); g.nav.say('dragon', `It is ${s.boss.name}! It only has one head... for now. It shoots lightning, and it works for Unkhon!`, 3, 0); }
       if (s.boss && !s.boss.dead && s.boss.hp < s.boss.maxHp * 0.5) { g.flyAway(s.boss, `THE ${s.boss.name} FLEW BACK UP TO UNKHON!`); s.gone = true; }
       if (s.boss && s.boss.dead) s.gone = true; // (one giant hit can skip past half)
     },

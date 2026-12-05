@@ -435,6 +435,7 @@ export class Kaiju {
           }
           // the three-headed dragon: the other two heads shoot too (Patrick: "all lightning")
           for (const xh of (this.model.j.extraHeads || [])) {
+            if (xh.small) continue; // King Storm's extra heads have not grown yet
             const f2 = xh.head.localToWorld(new THREE.Vector3(0, 0, 14)), d3 = T.pos.clone().setY(T.pos.y + 35).sub(f2).normalize();
             for (let i = 0; i < 3; i++) g.projectiles.fire({ pos: f2.clone().addScaledVector(d3, -i * 14), dir: d3, speed: 330, damage: this.dmg * 0.2, owner: 'kaiju', color: this.breath, size: 26, radius: 10, gravity: 0, smash: 1 });
           }

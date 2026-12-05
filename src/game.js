@@ -918,7 +918,7 @@ export class Game {
   }
 
   // the three-headed dragon. god: the GOD DRAGON (Starzilla and the dragon mixed together)
-  spawnDragon(god = false, near = null) {
+  spawnDragon(god = false, near = null, oneHead = false) {
     const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 1.2, d = 460, B = this.city.bound - 150;
     let bolt = '#8ad8ff'; try { bolt = '#' + new THREE.Color(DRAGON.lightning).getHexString(); } catch (e) { /* blue */ }
     let gold = '#ffe14a'; try { gold = '#' + new THREE.Color(STARZILLA.color).getHexString(); } catch (e) { /* yellow */ }
@@ -931,12 +931,32 @@ export class Game {
     k.scale *= size; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
     k.breath = bolt; k.breathName = 'LIGHTNING BREATH'; k.dragon = true; k.god = god;
     if (god) { const mm = k.model.mats; mm.spike.emissive.set(bolt); mm.glow.emissive.set(bolt); mm.mouth.emissive.set(bolt); }
+    // Patrick: "King Storm starts with one head, then it grows three". The two side necks start tiny and hidden.
+    if (oneHead) { k.growAt = Math.max(0, Math.min(100, +DRAGON.growHeads || 75)) / 100; k.headGrow = 0; for (const xh of k.model.j.extraHeads) { xh.neck.scale.setScalar(0.01); xh.neck.visible = false; xh.small = true; } }
     this.kaijus.push(k);
     this.fx.flash(k.pos.clone().setY(k.pos.y + 80), god ? gold : bolt, 40000, 1.2);
     for (let i = 0; i < 3; i++) lightningStrike(this, k.pos.x + (Math.random() - 0.5) * 80, k.pos.z + (Math.random() - 0.5) * 80, true);
     audio.play('rumble'); audio.play('thunder', k.pos, 1.5); this.shake(2.2, k.pos);
-    this.hud.alert(god ? `THE ${k.name} IS BORN!` : `${k.name}: UNKHON'S THREE-HEADED DRAGON!`, 6, true);
+    this.hud.alert(god ? `THE ${k.name} IS BORN!` : oneHead ? `${k.name}: UNKHON'S DRAGON!` : `${k.name}: UNKHON'S THREE-HEADED DRAGON!`, 6, true);
     return k;
+  }
+
+  // King Storm grows two more heads once it is hurt enough. headGrow goes from 0 (no heads) to 1 (all grown).
+  growHeads(k, dt) {
+    if (k.headGrow === 0 && k.hp > k.maxHp * k.growAt) return; // not hurt enough yet
+    if (k.headGrow === 0) {
+      this.hud.alert(`${k.name} IS GROWING MORE HEADS!`, 4, true);
+      this.nav.say('heads', `Uh oh. ${k.name} is growing two more heads! Now it has three!`, 3, 0);
+      audio.play('rumble'); audio.play('thunder', k.pos, 1.5); this.shake(1.5, k.pos);
+      for (const xh of k.model.j.extraHeads) xh.neck.visible = true;
+    }
+    k.headGrow = Math.min(1, k.headGrow + dt / 2.5); // takes 2.5 seconds to grow
+    const e = k.headGrow * (2 - k.headGrow);
+    for (const xh of k.model.j.extraHeads) {
+      xh.neck.scale.setScalar(Math.max(0.01, e));
+      if (Math.random() < 0.3) this.fx.glow(xh.head.getWorldPosition(new THREE.Vector3()), new THREE.Color(k.breath || '#8ad8ff'), 20, 0.3);
+    }
+    if (k.headGrow >= 1) { for (const xh of k.model.j.extraHeads) xh.small = false; delete k.growAt; }
   }
 
   // Patrick: "Starzilla gets frozen in ice." When the God Dragon falls apart, Starzilla drops out and is frozen solid:
@@ -1538,6 +1558,7 @@ enterRift(count = 1, unstable = false) {
         if (gi.leave) { gi.down = (gi.down || 0) + rawDt; gi.g.position.y -= gi.down * 500; if (gi.down > 8) gi.g.visible = false; }
       }
       if (this.portal) { const p = this.portal; p.t += rawDt; p.g.scale.setScalar(Math.min(1, p.t / 3)); p.ring.rotation.z += rawDt * 0.6; }
+      for (const k of this.kaijus) if (k.growAt !== undefined && !k.dead) this.growHeads(k, rawDt); // King Storm grows its heads
       if (this.flyingHead) { const h = this.flyingHead; h.t += rawDt; const k = Math.min(1, h.t / 4); h.g.position.lerpVectors(h.from, h.to, k * k); h.g.rotation.x += rawDt * 6; for (let i = 0; i <= 10; i++) this.fx.glow(h.g.position.clone().lerp(h.to, i / 10), new THREE.Color('#7dffea'), 40, 0.08); if (k >= 1) { this.scene.remove(h.g); this.flyingHead = null; } }
       if (this.capShips) for (const c of this.capShips) {
         c.t += rawDt; const k = Math.min(1, Math.max(0, c.t / 7)), e = k * k * (3 - 2 * k);

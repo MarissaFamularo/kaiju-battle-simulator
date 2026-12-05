@@ -153,4 +153,6 @@ export const DRAGON = {
   health: 3,                  // how tough King Storm is (1 to 10)
   godHealth: 5,               // how tough the God Dragon is in the last mission (1 to 10)
   size: 2,                    // how big King Storm is (1 to 3). The God Dragon is always 1.5 times bigger
+  growHeads: 75,              // Patrick: "King Storm starts with one head, then it grows three". When its health drops to
+                              // this percent, two more heads grow out. 100 = right away, 75 = after a few hits, 55 = just before it flies away
 };

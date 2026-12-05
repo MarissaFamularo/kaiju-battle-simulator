@@ -359,3 +359,7 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Trophy (Patrick: "Make the head on every map next to spawn"): winning mission 91 sets `kbs.trophy.dragonHead` in localStorage; after that `placeDragonHead()` puts the ripped-off God Dragon head (open mouth, gold horns) 150 units from where you start, on every map and mode.
 - Before that (Patrick: "mech head on every map before you beat 91, it gets here at 81"): once mission 81 is won (campaign progress 81+), `placeMechHead()` puts the clawed reality mech's smashed head by your spawn on every map; winning 91 swaps it for the dragon head.
 - Starzilla's own look (Patrick: "custom, not normal", health 3): `starzillaLook()` makes him dark cosmic blue with little white stars, and jagged crystal plates (`STARZILLA.plateColor`) on his back and tail that glow brighter just before his breath. Health back to 3, so mission 81 is a normal boss fight again.
+
+### King Storm grows heads (2026-12-05)
+- Patrick: "King Storm starts with one head, then it grows three." In mission 84 (Three Heads) King Storm lands with one head. When its health drops to `DRAGON.growHeads` percent (starter 75), two more heads grow out over 2.5 seconds, and only then do they shoot lightning. It flies away at 50%, so keep growHeads above 50. Later missions spawn it already grown.
+- Pictures: `docs/pictures/king-storm-one-head.jpg`, `docs/pictures/king-storm-three-heads.jpg`.
