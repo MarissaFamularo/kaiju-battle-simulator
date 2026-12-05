@@ -199,3 +199,11 @@ export const EXPLORE = {
   spots: 3,            // how many places to explore (1 to 8)
   color: '#5affc8',    // the colour of the glowing spots
 };
+
+// THE STAR MAP (Patrick, 2026-12-05): "at the end of the campaign it shows a lot of dots connecting stars that have been colonized".
+// Plain starter values. You decide!
+export const STAR_MAP = {
+  stars: 40,             // how many colonized stars (5 to 150)
+  dotColor: '#ffe14a',   // the colour of the colonized stars
+  lineColor: '#5ac8ff',  // the colour of the lines that connect them
+};

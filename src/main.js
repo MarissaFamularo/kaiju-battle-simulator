@@ -1,3 +1,4 @@
+import { STAR_MAP } from './patrick.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -291,6 +292,8 @@ class App {
     ].map(([a, b]) => `<div>${a} <b>${b}</b></div>`).join('');
     $('btn-endless').style.display = win && !(camp && camp.last) ? '' : 'none';
     $('btn-endless').textContent = camp ? 'NEXT MISSION' : 'KEEP FIGHTING';
+    const map = $('star-map');
+    if (map) { map.style.display = win && camp && camp.last ? 'block' : 'none'; if (win && camp && camp.last) drawStarMap(map); }
     show('end', true);
   }
 
@@ -345,3 +348,35 @@ new App().boot().catch((e) => {
   console.error(e);
   $('load-text').textContent = 'Something went wrong starting the game: ' + e.message;
 });
+
+// THE STAR MAP at the end of the campaign (Patrick: "a lot of dots connecting stars that have been colonized").
+// It starts at Earth. One by one, new stars light up, and a line joins each one to the closest star we already have.
+function drawStarMap(cv) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const n = Math.max(5, Math.min(150, Math.round(+STAR_MAP.stars) || 40));
+  const dot = STAR_MAP.dotColor || '#ffe14a', line = STAR_MAP.lineColor || '#5ac8ff';
+  const far = [...Array(220)].map(() => [Math.random() * W, Math.random() * H, Math.random()]); // background stars
+  const stars = [{ x: W / 2, y: H / 2, from: null }];
+  for (let i = 1; i < n; i++) {
+    const p = { x: 20 + Math.random() * (W - 40), y: 20 + Math.random() * (H - 40), from: null };
+    let best = null, bd = 1e9;
+    for (const q of stars) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = q; } }
+    p.from = best; stars.push(p);
+  }
+  stars.sort((a, b) => Math.hypot(a.x - W / 2, a.y - H / 2) - Math.hypot(b.x - W / 2, b.y - H / 2)); // closest to Earth first
+  const t0 = performance.now(), each = 120; // a new star every 0.12 seconds
+  const draw = (now) => {
+    if (cv.style.display === 'none') return;
+    const shown = Math.min(n, 1 + Math.floor((now - t0) / each));
+    ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, H);
+    for (const [x, y, b] of far) { ctx.fillStyle = `rgba(255,255,255,${0.15 + b * 0.35})`; ctx.fillRect(x, y, 1.2, 1.2); }
+    ctx.strokeStyle = line; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8;
+    for (let i = 1; i < shown; i++) { const s = stars[i]; if (s.from && stars.indexOf(s.from) < shown) { ctx.beginPath(); ctx.moveTo(s.from.x, s.from.y); ctx.lineTo(s.x, s.y); ctx.stroke(); } }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < shown; i++) { const s = stars[i], e = s.x === W / 2 && s.y === H / 2; ctx.fillStyle = e ? '#4aa8ff' : dot; ctx.beginPath(); ctx.arc(s.x, s.y, e ? 6 : 3.2, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('EARTH', W / 2 + 9, H / 2 + 4);
+    ctx.fillText(`COLONIZED STARS: ${shown}`, 10, 18);
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
