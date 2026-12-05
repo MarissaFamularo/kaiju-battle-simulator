@@ -1782,13 +1782,13 @@ export const MISSIONS = [
         s.gone = true; s.at = null;
         if (g.giant) g.giant.leave = true; // his head sinks away out of the sky
         g.shake(3); audio.play('thunder'); audio.play('rumble');
-        g.nav.say('unkhonGone', 'Unkhon is SO mad he is ROARING... and he is leaving! He is gone, for now.', 3, 0);
+        g.nav.say('unkhonGone', 'Unkhon is SO mad he is ROARING... and he is leaving! He is going to hide in a DIFFERENT GALAXY!', 3, 0);
       }
     },
-    goal: (g, s) => (s.gone ? 'Unkhon is gone... for now' : `Make Unkhon mad: beat his Gulpers (${Math.min(4, killed(g, s))}/4)`),
+    goal: (g, s) => (s.gone ? 'Unkhon fled to another galaxy!' : `Make Unkhon mad: beat his Gulpers (${Math.min(4, killed(g, s))}/4)`),
     done: (g, s) => s.gone && noneComing(g),
     failed: () => null,
-    win: 'You made Unkhon so mad that he left! He is gone, for now. But he will be back. What happens next? Patrick decides...',
+    win: 'You made Unkhon so mad that he left! He is hiding in a different galaxy now. But he will be back. What happens next? Patrick decides...',
   },
 ];
 

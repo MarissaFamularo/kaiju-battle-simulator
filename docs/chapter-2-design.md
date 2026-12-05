@@ -379,3 +379,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 ## Reality's Calling, Part 3: Back to Earth (started 2026-12-05)
 - Patrick: "They return to Earth." Mission 92 "Back to Earth" is built: Earth map (wasteland), reality mechs come along, 5 kaiju at the landing zone; the frozen Starzilla is in the cargo hold. Missions 94-101 are not built. Patrick's idea for mission 96: they find out Starzilla is still alive in the ice.
 - Mission 93 "Make Unkhon Mad" (Patrick: "We piss off Unkhon so he's gone for now"): Unkhon's head appears in Earth's sky; beat 4 Gulpers, each one makes him madder (25% steps), then he sinks away. Gone, for now.
+- Patrick: Unkhon "hid in a different galaxy" (mission 93 text says so).
