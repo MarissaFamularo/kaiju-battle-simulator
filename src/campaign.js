@@ -1790,6 +1790,21 @@ export const MISSIONS = [
     failed: () => null,
     win: 'You made Unkhon so mad that he left! He is hiding in a different galaxy now. But he will be back. What happens next? Patrick decides...',
   },
+  {
+    // Patrick, 2026-12-05: "A giant alien spider comes to attack."
+    title: 'Alien Spider', part: 20, scouts: helpers(), scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'], allies: ['uber', 'tank'],
+    reality: { total: helpers(), small: smalls() },
+    brief: 'Unkhon is gone. Earth is quiet... too quiet. Then the sand starts to shake. Something with a LOT of legs is rising up out of the desert. A giant ALIEN SPIDER! Beat it!',
+    start(g, s) { s.t = 0; s.boss = null; },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (!s.boss && s.t >= 5) { s.boss = g.spawnSpider(); g.nav.say('spider', `A giant alien spider just rose up out of the desert sand! It has ${s.boss.spider.legs.length} legs and it is FAST. Zap it with lightning, press 5!`, 3, 0); }
+    },
+    goal: (g, s) => (!s.boss ? 'The sand is shaking...' : s.boss.dead ? 'You beat it!' : `Beat the ${s.boss.name}`),
+    done: (g, s) => s.boss && s.boss.dead && noneComing(g),
+    failed: () => null,
+    win: 'The giant alien spider is down! But where did it come from? What happens next? Patrick decides...',
+  },
 ];
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.

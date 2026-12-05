@@ -162,3 +162,14 @@ export const LIGHTNING = {
   damage: 300,    // how much it hurts a kaiju (50 to 2000). Your cannon does about 120 a shot
   size: 70,       // how wide the zap is around the bolt (30 to 200)
 };
+
+// THE GIANT ALIEN SPIDER (Patrick, 2026-12-05): "A giant alien spider comes to attack." Mission 94.
+export const SPIDER = {
+  name: 'ALIEN SPIDER',  // its name
+  legs: 8,               // how many legs it has (2 to 16). Real spiders have 8. Aliens can have more!
+  color: '#3a1a4a',      // the colour of its body
+  eyeColor: '#ff2a2a',   // the colour of its glowing eyes
+  eyes: 6,               // how many eyes (1 to 12)
+  size: 2,               // how big it is (1 to 3)
+  health: 3,             // how tough it is (1 to 10)
+};

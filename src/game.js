@@ -23,7 +23,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -941,6 +941,71 @@ export class Game {
     return k;
   }
 
+  // THE GIANT ALIEN SPIDER (Patrick: "a giant alien spider comes to attack"). A fast kaiju dressed up as a spider:
+  // the kaiju's own body is hidden, and a spider body with SPIDER.legs legs and SPIDER.eyes eyes is built on top.
+  spawnSpider() {
+    const m = this.mech, a = this.view.yaw + (Math.random() - 0.5) * 1.2, d = 420, B = this.city.bound - 150;
+    const num = (v, lo, hi, def) => Math.max(lo, Math.min(hi, Math.round(+v) || def));
+    const k = new Kaiju(this, { cat: 5, type: 'stalker', x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground' });
+    k.name = String(SPIDER.name || 'ALIEN SPIDER').slice(0, 30).toUpperCase();
+    k.maxHp = k.hp = Math.round(k.hp * num(SPIDER.health, 1, 10, 3));
+    k.scale *= num(SPIDER.size, 1, 3, 2); k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale * 1.4; k.height = k.model.height * k.scale;
+    k.root.traverse((o) => { if (o.isMesh) o.visible = false; }); // hide the normal kaiju
+    let col = '#3a1a4a', eyeCol = '#ff2a2a'; try { col = '#' + new THREE.Color(SPIDER.color).getHexString(); } catch (e) { /* purple */ } try { eyeCol = '#' + new THREE.Color(SPIDER.eyeColor).getHexString(); } catch (e) { /* red */ }
+    const H = k.model.height, R = k.model.radius;
+    const skin = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6, flatShading: true });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: '#000000', emissive: eyeCol, emissiveIntensity: 3 });
+    const sp = new THREE.Group(); sp.position.y = H * 0.42;
+    const body = new THREE.Mesh(new THREE.SphereGeometry(R * 0.7, 12, 10), skin); body.scale.set(1, 0.7, 1.1); body.position.z = R * 0.5; sp.add(body);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(R * 1.1, 12, 10), skin); belly.scale.set(1, 0.85, 1.25); belly.position.set(0, R * 0.25, -R * 1.2); sp.add(belly);
+    const stripe = new THREE.Mesh(new THREE.SphereGeometry(R * 0.4, 8, 6), eyeMat); stripe.scale.set(1, 0.3, 1.6); stripe.position.set(0, R * 1.15, -R * 1.2); sp.add(stripe); // a glowing mark on its back
+    const nEyes = num(SPIDER.eyes, 1, 12, 6);
+    for (let i = 0; i < nEyes; i++) { // eyes in a row across its face
+      const e = new THREE.Mesh(new THREE.SphereGeometry(R * 0.11, 8, 6), eyeMat);
+      const t = nEyes === 1 ? 0 : i / (nEyes - 1) - 0.5;
+      e.position.set(t * R * 0.9, R * 0.3 + Math.cos(t * 3) * R * 0.08, R * 1.15); sp.add(e);
+    }
+    for (const sd of [-1, 1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(R * 0.1, R * 0.6, 5), skin); f.position.set(sd * R * 0.25, -R * 0.15, R * 1.2); f.rotation.x = 2.4; sp.add(f); } // fangs
+    const legs = [], nLegs = num(SPIDER.legs, 2, 16, 8);
+    for (let i = 0; i < nLegs; i++) { // half the legs on each side
+      const side = i % 2 ? 1 : -1, row = Math.floor(i / 2), rows = Math.ceil(nLegs / 2);
+      const hip = new THREE.Group(); hip.position.set(side * R * 0.55, 0, R * 0.9 - (row / Math.max(1, rows - 1)) * R * 1.4);
+      hip.rotation.y = side * (Math.PI / 2) + (row / Math.max(1, rows - 1) - 0.5) * -side * 1.2;
+      // a spider leg: up and out to a high knee, then a long thin leg down to the ground, far out to the side
+      const KY = H * 0.32, KZ = H * 0.75; // where the knee is
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.08, R * 0.13, Math.hypot(KY, KZ), 6), skin);
+      upper.position.set(0, KY / 2, KZ / 2); upper.rotation.x = Math.atan2(KZ, KY); hip.add(upper);
+      const knee = new THREE.Group(); knee.position.set(0, KY, KZ); hip.add(knee);
+      knee.add(new THREE.Mesh(new THREE.SphereGeometry(R * 0.12, 6, 5), skin));
+      const FY = -(H * 0.42 + KY), FZ = H * 0.35; // from the knee down to the foot on the ground
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.1, R * 0.03, Math.hypot(FY, FZ), 6), skin);
+      lower.position.set(0, FY / 2, FZ / 2); lower.rotation.x = -Math.atan2(FZ, -FY); knee.add(lower);
+      sp.add(hip); legs.push({ hip, phase: (i % 2) * Math.PI + row * 0.9, base: hip.rotation.y });
+    }
+    k.root.add(sp);
+    k.spider = { legs, sp }; k.picky = false;
+    this.kaijus.push(k);
+    // Patrick: "it rises from the desert": a fountain of sand bursts up as it climbs out
+    k.sandT = 4;
+    this.fx.dust(k.pos, 3, 30); this.shake(2.2, k.pos); audio.play('roar', k.pos, 1); audio.play('rumble');
+    for (let i = 0; i < 3; i++) this.fx.ring(k.pos.clone().setY(k.pos.y + 3), 10, 220 + i * 120, 1 + i * 0.4, '#e2c890', 0.9);
+    this.hud.alert(`A GIANT ${k.name} IS ATTACKING!`, 5, true);
+    return k;
+  }
+
+  // the spider's legs walk: every leg swings back and forth, out of step with its neighbours
+  walkSpider(k, dt) {
+    if (k.sandT > 0) { // sand pours off it while it climbs out of the ground
+      k.sandT -= dt;
+      for (let i = 0; i < 4; i++) this.fx.glow(k.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * k.radius * 2, Math.random() * k.height * 0.8, (Math.random() - 0.5) * k.radius * 2)), new THREE.Color(Math.random() < 0.5 ? '#e2c890' : '#c8a060'), 40, 0.8, new THREE.Vector3(0, -60, 0));
+      if (Math.random() < dt * 4) this.fx.dust(k.pos, 1.5, 12);
+    }
+    const sp = k.vel ? Math.min(1, k.vel.length() / 30) : 0;
+    k.spider.t = (k.spider.t || 0) + dt * (2 + sp * 8);
+    for (const L of k.spider.legs) L.hip.rotation.y = L.base + Math.sin(k.spider.t + L.phase) * (0.12 + sp * 0.3);
+    k.spider.sp.position.y = k.model.height * 0.42 + Math.abs(Math.sin(k.spider.t * 2)) * 1.5;
+  }
+
   // Patrick's numbers, kept in a safe range so a typo can't break the game
   lightningCooldown() { return Math.max(3, Math.min(60, +LIGHTNING.cooldown || 12)); }
 
@@ -1663,7 +1728,8 @@ enterRift(count = 1, unstable = false) {
       }
       if (this.portal) { const p = this.portal; p.t += rawDt; p.g.scale.setScalar(Math.min(1, p.t / 3)); p.ring.rotation.z += rawDt * 0.6; }
       for (const k of this.kaijus) if (k.growAt !== undefined && !k.dead) this.growHeads(k, rawDt); // King Storm grows its heads
-      if (this.iceScene) this.updateIceScene(rawDt); // the ice mech movie at the end of mission 91
+      if (this.iceScene) this.updateIceScene(rawDt);
+      for (const k of this.kaijus) if (k.spider && !k.dead) this.walkSpider(k, rawDt); // the alien spider's legs // the ice mech movie at the end of mission 91
       if (this.flyingHead) { const h = this.flyingHead; h.t += rawDt; const k = Math.min(1, h.t / 4); h.g.position.lerpVectors(h.from, h.to, k * k); h.g.rotation.x += rawDt * 6; for (let i = 0; i <= 10; i++) this.fx.glow(h.g.position.clone().lerp(h.to, i / 10), new THREE.Color('#7dffea'), 40, 0.08); if (k >= 1) { this.scene.remove(h.g); this.flyingHead = null; } }
       if (this.capShips) for (const c of this.capShips) {
         c.t += rawDt; const k = Math.min(1, Math.max(0, c.t / 7)), e = k * k * (3 - 2 * k);
