@@ -985,7 +985,8 @@ export class Game {
   freezeStarzilla(x, z) {
     const md = buildKaiju('brute');
     const size = Math.max(1, Math.min(3, +STARZILLA.size || 2)) * 2.6;
-    for (const m of Object.values(md.mats)) { if (m.color) m.color.set('#9ad8ff'); if (m.emissive) { m.emissive.set('#3a7aaa'); m.emissiveIntensity = 0.4; } }
+    const iceMats = new Set(); md.root.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) iceMats.add(m); });
+    for (const m of iceMats) { if (m.color) m.color.set('#9ad8ff'); if (m.emissive) { m.emissive.set('#3a7aaa'); m.emissiveIntensity = 0.4; } } // all ice, every last bit
     const y = this.city.groundAt(x, z);
     md.root.scale.setScalar(size); md.root.position.set(x, y, z); md.root.rotation.y = this.view.yaw + Math.PI;
     const ice = new THREE.Mesh(new THREE.BoxGeometry(md.radius * 3.2, md.height * 1.15, md.radius * 3.2), new THREE.MeshStandardMaterial({ color: '#c8f0ff', transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.1, emissive: '#5ab8ff', emissiveIntensity: 0.25, depthWrite: false }));
@@ -1099,7 +1100,9 @@ export class Game {
     const land = new THREE.Vector3(x + side.x * (zl.radius + 120), 0, z + side.z * (zl.radius + 120)); land.y = this.city.groundAt(land.x, land.z);
     ice.root.scale.setScalar(sc); ice.root.position.set(land.x, land.y + 900, land.z); ice.root.rotation.y = Math.atan2(x - land.x, z - land.z);
     this.scene.add(ice.root);
-    const mats = Object.values(zl.model.mats).filter((m) => m && m.color).map((m) => ({ m, c: m.color.clone(), e: m.emissive ? m.emissive.clone() : null }));
+    // every material on him, plates and star specks too, so ALL of him turns to ice (Patrick: "all ice, no other colours")
+    const all = new Set(); zl.root.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (m.color) all.add(m); });
+    const mats = [...all].map((m) => ({ m, c: m.color.clone(), e: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity }));
     const look = zl.pos.clone().setY(zl.pos.y + zl.height * 0.45);
     const camAt = look.clone().add(new THREE.Vector3(-side.z, 0, side.x).multiplyScalar(zl.height * 1.7)).add(side.clone().multiplyScalar(90)).setY(look.y + zl.height * 0.3);
     this.debugCam = { pos: camAt, look };
@@ -1133,7 +1136,8 @@ export class Game {
     if (s.t >= 4.8 && !s.grabbed) { s.grabbed = true; ice.j.torso.rotation.x = 0.35; this.hud.alert('THE ICE MECH GRABBED STARZILLA!', 4, true); audio.play('punch', zl.pos, 1.2); this.shake(1.2, zl.pos); }
     if (s.t >= 5.2 && s.t < 8) { // the ice spreads over him
       const k = Math.min(1, (s.t - 5.2) / 2.5), ice1 = new THREE.Color('#9ad8ff'), ice2 = new THREE.Color('#3a7aaa');
-      for (const o of s.mats) { o.m.color.copy(o.c).lerp(ice1, k); if (o.e) o.m.emissive.copy(o.e).lerp(ice2, k); }
+      for (const o of s.mats) { o.m.color.copy(o.c).lerp(ice1, k); if (o.e) { o.m.emissive.copy(o.e).lerp(ice2, k); o.m.emissiveIntensity = o.ei + (0.4 - o.ei) * k; } }
+      if (zl.plates) zl.plates.emissiveIntensity = 0.4;
       for (let i = 0; i < 3; i++) this.fx.glow(zl.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * zl.radius * 2, Math.random() * zl.height, (Math.random() - 0.5) * zl.radius * 2)), new THREE.Color('#c8f0ff'), 30, 0.5);
     }
     if (s.t >= 8 && !s.frozen) {
