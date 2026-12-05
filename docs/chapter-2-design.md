@@ -377,10 +377,11 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - "In mission 96 they find that Starzilla is still alive" (inside the ice).
 
 ## Reality's Calling, Part 3: Back to Earth (started 2026-12-05)
-- Patrick: "They return to Earth." Mission 92 "Back to Earth" is built: Earth map (wasteland), reality mechs come along, 5 kaiju at the landing zone; the frozen Starzilla is in the cargo hold. Missions 96-101 are not built. Patrick's idea for mission 96: they find out Starzilla is still alive in the ice.
+- Patrick: "They return to Earth." Mission 92 "Back to Earth" is built: Earth map (wasteland), reality mechs come along, 5 kaiju at the landing zone; the frozen Starzilla is in the cargo hold. Missions 97-101 are not built. Patrick's idea for mission 96: they find out Starzilla is still alive in the ice.
 - Mission 93 "Make Unkhon Mad" (Patrick: "We piss off Unkhon so he's gone for now"): Unkhon's head appears in Earth's sky; beat 4 Gulpers, each one makes him madder (25% steps), then he sinks away. Gone, for now.
 - Patrick: Unkhon "hid in a different galaxy" (mission 93 text says so).
 - Mission 94 "Alien Spider" (Patrick: "a giant alien spider attacks when it rises from the desert"): spawnSpider in game.js, a fast stalker kaiju with its body hidden and a spider built on top; sand pours off it as it rises. Numbers in SPIDER in src/patrick.js (legs, eyes, colours, size, health).
 - Patrick: the spider rose from the desert "to find Starzilla".
 - Patrick set the spider's stats to 2225 ("for all the stats"). Game clamps: size max 3, speed max 3, damage max 5; health over 10 = UNSTOPPABLE (takes no damage), so mission 94 becomes "survive 65 s until it digs back into the sand".
 - Patrick (2026-12-05): "A new planet forms in the sky." Mission 95 "A New Planet": a cloud of rocks in the sky spins and falls inward while a ball grows into a whole planet (0% to 100%). Kaiju keep coming; protect Earth until it is finished. Patrick's numbers: NEW_PLANET in src/patrick.js (name, color, rockColor, size 0.5-3, seconds 20-180). Picture: docs/pictures/new-planet-forming.jpg.
+- Patrick (2026-12-05): "At 96 it's a cut scene, it shows Starzilla opens an eye." Mission 96 "Still Alive?" is one cut scene: the frozen Starzilla in his ice block, the camera creeps up to his face, a crack, then one gold eye with a lizard pupil opens and glows through the ice. Eye colour = STARZILLA.color. Picture: docs/pictures/starzilla-opens-an-eye.jpg.

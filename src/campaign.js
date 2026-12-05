@@ -1828,6 +1828,17 @@ export const MISSIONS = [
     failed: () => null,
     win: 'A brand new planet is in the sky! Where did it come from? Is anybody living on it? What happens next? Patrick decides...',
   },
+  {
+    // Patrick, 2026-12-05: "At 96 it's a cut scene, it shows Starzilla opens an eye."
+    title: 'Still Alive?', part: 20, scouts: helpers(), scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'],
+    brief: 'Starzilla is still frozen in his block of ice. Everybody thinks he is finished. But go and take a close look at him...',
+    start(g, s) { s.t = 0; },
+    tick(g, s, dt) { s.t += dt; if (!s.on && s.t > 1.5) { s.on = true; g.startEyeScene(); } },
+    goal: (g, s) => (g.eyeScene && g.eyeScene.open ? 'He is still alive!' : 'Watch Starzilla...'),
+    done: (g, s) => !!(g.eyeScene && g.eyeScene.done),
+    failed: () => null,
+    win: 'Starzilla opened an eye. He is STILL ALIVE inside the ice! What will he do when he breaks out? Patrick decides...',
+  },
 ];
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.

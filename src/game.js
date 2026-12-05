@@ -63,7 +63,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1095,7 +1095,7 @@ export class Game {
 
   // Patrick: "Starzilla gets frozen in ice." When the God Dragon falls apart, Starzilla drops out and is frozen solid:
   // a Starzilla statue inside a big block of ice. It is not a fighter any more, just a frozen lizard on the sand.
-  freezeStarzilla(x, z) {
+  freezeStarzilla(x, z, quiet = false) {
     const md = buildKaiju('brute');
     const size = Math.max(1, Math.min(3, +STARZILLA.size || 2)) * 2.6;
     const iceMats = new Set(); md.root.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) iceMats.add(m); });
@@ -1105,6 +1105,8 @@ export class Game {
     const ice = new THREE.Mesh(new THREE.BoxGeometry(md.radius * 3.2, md.height * 1.15, md.radius * 3.2), new THREE.MeshStandardMaterial({ color: '#c8f0ff', transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.1, emissive: '#5ab8ff', emissiveIntensity: 0.25, depthWrite: false }));
     ice.position.y = md.height * 0.55; md.root.add(ice);
     this.scene.add(md.root);
+    md.root.userData.md = md;
+    if (quiet) return md.root;
     const at = new THREE.Vector3(x, y + md.height * size * 0.5, z);
     this.fx.flash(at, '#c8f0ff', 30000, 1); for (let i = 0; i < 3; i++) this.fx.ring(at, 10, 200 + i * 90, 1 + i * 0.3, '#c8f0ff', 0.9);
     audio.play('uiBig'); this.shake(1.2, at);
@@ -1260,6 +1262,57 @@ export class Game {
       this.nav.say('frozen', 'He is frozen solid! The ice mech turned Starzilla into a block of ice!', 3, 0);
     }
     if (s.t >= 12) { s.done = true; this.debugCam = null; this.input.enabled = true; for (const r of s.hidden) r.visible = true; }
+  }
+
+  // STARZILLA OPENS AN EYE (Patrick, mission 96: "it's a cut scene, it shows Starzilla opens an eye").
+  // The frozen Starzilla stands in his block of ice. The camera creeps closer and closer to his face... then ONE eye opens.
+  startEyeScene() {
+    const { x, z } = this.trophySpot();
+    const statue = this.freezeStarzilla(x, z, true); // quiet: no "frozen!" message, he is already frozen
+    const md = statue.userData.md;
+    let col = '#ffe14a'; try { col = '#' + new THREE.Color(STARZILLA.color).getHexString(); } catch (e) { /* gold */ }
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 12), new THREE.MeshBasicMaterial({ color: col, fog: false }));
+    eye.position.set(4.2, 2.8, 9.8); eye.scale.set(1, 0.04, 1); eye.visible = false; md.j.head.add(eye); // eyelid shut
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshBasicMaterial({ color: '#111111', fog: false }));
+    pupil.scale.set(0.7, 2.6, 1); pupil.position.set(0.9, 0, 1.6); eye.add(pupil); // a thin lizard pupil
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(4.5, 16, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    eye.add(halo); // the eye glows through the ice
+    statue.updateMatrixWorld(true);
+    const eyeAt = eye.getWorldPosition(new THREE.Vector3());
+    const fwd = new THREE.Vector3(Math.sin(statue.rotation.y), 0, Math.cos(statue.rotation.y));
+    const hidden = [];
+    for (const k of this.kaijus) if (k.root.visible) { k.root.visible = false; hidden.push(k.root); }
+    for (const sc of this.scouts.list) if (sc.root.visible) { sc.root.visible = false; hidden.push(sc.root); }
+    for (const t of [this.mechHeadTrophy, this.dragonHeadTrophy]) if (t && t.visible !== undefined && t.visible) { t.visible = false; hidden.push(t); }
+    this.input.enabled = false; this.input.keys.clear(); if (this.input.buttons) this.input.buttons.clear();
+    this.hud.alert('CUT SCENE', 3);
+    this.nav.say('eyeScene1', 'Here he is. Starzilla, frozen in his block of ice. He has not moved at all...', 3, 0);
+    this.eyeScene = { t: 0, statue, eye, eyeAt, fwd, far: md.height * statue.scale.x * 1.3, near: 26 * statue.scale.x, hidden, done: false, col };
+    this.debugCam = { pos: eyeAt.clone(), look: eyeAt.clone() };
+    if (this.hud.cross) this.hud.cross.style.visibility = 'hidden';
+    this.updateEyeScene(0);
+  }
+
+  updateEyeScene(dt) {
+    const s = this.eyeScene; if (!s || s.done) return;
+    s.t += dt;
+    const k = Math.min(1, s.t / 6), ease = k * k * (3 - 2 * k); // the camera creeps in for 6 seconds
+    const d = s.far + (s.near - s.far) * ease;
+    this.debugCam.pos.copy(s.eyeAt).addScaledVector(s.fwd, d).add(new THREE.Vector3(-s.fwd.z, 0, s.fwd.x).multiplyScalar(d * 0.35));
+    this.debugCam.pos.y = s.eyeAt.y + d * 0.15;
+    this.debugCam.look.copy(s.eyeAt);
+    if (s.t >= 6.5 && !s.crack) { s.crack = true; audio.play('punch', s.eyeAt, 0.6); this.shake(0.4, s.eyeAt); this.nav.say('eyeScene2', 'Wait... did you hear that? A crack in the ice...', 3, 0); }
+    if (s.t >= 8) { // ONE EYE OPENS
+      s.eye.visible = true;
+      const o = Math.min(1, (s.t - 8) / 0.8); s.eye.scale.y = 0.04 + 0.96 * o * o;
+      if (!s.open) {
+        s.open = true; audio.play('uiBig'); this.shake(1, s.eyeAt);
+        this.hud.alert(`${String(STARZILLA.name || 'STARZILLA').toUpperCase()} OPENED AN EYE!`, 6, true);
+        this.nav.say('eyeScene3', 'HE IS STILL ALIVE in there!', 3, 0);
+      }
+      if (Math.random() < 0.5) this.fx.glow(s.eyeAt, new THREE.Color(s.col), 20, 0.3);
+    }
+    if (s.t >= 13) { s.done = true; this.debugCam = null; this.input.enabled = true; for (const r of s.hidden) r.visible = true; if (this.hud.cross) this.hud.cross.style.visibility = ''; }
   }
 
   // the very end of part 2 (Patrick: "his head gets ripped off"): a capital ship's tractor beam grabs one of the God
@@ -1777,6 +1830,7 @@ enterRift(count = 1, unstable = false) {
       if (this.portal) { const p = this.portal; p.t += rawDt; p.g.scale.setScalar(Math.min(1, p.t / 3)); p.ring.rotation.z += rawDt * 0.6; }
       for (const k of this.kaijus) if (k.growAt !== undefined && !k.dead) this.growHeads(k, rawDt); // King Storm grows its heads
       if (this.iceScene) this.updateIceScene(rawDt);
+      if (this.eyeScene) this.updateEyeScene(rawDt); // mission 96: Starzilla opens an eye
       for (const k of this.kaijus) if (k.spider && !k.dead) this.walkSpider(k, rawDt); // the alien spider's legs // the ice mech movie at the end of mission 91
       if (this.flyingHead) { const h = this.flyingHead; h.t += rawDt; const k = Math.min(1, h.t / 4); h.g.position.lerpVectors(h.from, h.to, k * k); h.g.rotation.x += rawDt * 6; for (let i = 0; i <= 10; i++) this.fx.glow(h.g.position.clone().lerp(h.to, i / 10), new THREE.Color('#7dffea'), 40, 0.08); if (k >= 1) { this.scene.remove(h.g); this.flyingHead = null; } }
       if (this.capShips) for (const c of this.capShips) {
