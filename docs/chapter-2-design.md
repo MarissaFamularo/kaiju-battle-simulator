@@ -361,5 +361,6 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Starzilla's own look (Patrick: "custom, not normal", health 3): `starzillaLook()` makes him dark cosmic blue with little white stars, and jagged crystal plates (`STARZILLA.plateColor`) on his back and tail that glow brighter just before his breath. Health back to 3, so mission 81 is a normal boss fight again.
 
 ### King Storm grows heads (2026-12-05)
-- Patrick: "King Storm starts with one head, then it grows three." In mission 84 (Three Heads) King Storm lands with one head. When its health drops to `DRAGON.growHeads` percent (starter 75), two more heads grow out over 2.5 seconds, and only then do they shoot lightning. It flies away at 50%, so keep growHeads above 50. Later missions spawn it already grown.
+- Patrick: "King Storm starts with one head, then it grows three" and "it grows the head when we strike it with lightning". In mission 84 (Three Heads) King Storm lands with one head. When the player's LIGHTNING hits it, two more heads grow out over 2.5 seconds, and only then do they shoot lightning. Later missions spawn it already grown.
+- The player's LIGHTNING power (Patrick picked "a button"): key 5, or tap the Lightning tile (iPad). A bolt falls on the aim point and hurts every enemy kaiju within `LIGHTNING.size`. Numbers in `LIGHTNING` in `src/patrick.js` (cooldown 12, damage 300, size 70). Works in every mode.
 - Pictures: `docs/pictures/king-storm-one-head.jpg`, `docs/pictures/king-storm-three-heads.jpg`.

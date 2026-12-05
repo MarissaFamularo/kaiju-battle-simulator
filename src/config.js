@@ -134,6 +134,7 @@ export const BACKUP = {
   gunship: { key: '2', name: 'Gunship', cooldown: 55 },
   jets: { key: '3', name: 'Airstrike', cooldown: 70 },
   missiles: { key: 'E', name: 'Missiles', cooldown: 9 },
+  lightning: { key: '5', name: 'Lightning', cooldown: 12 }, // the real number is LIGHTNING.cooldown in patrick.js
 };
 
 // Chapter 2 tripods (docs/chapter-2-design.md). Harvester and Uber Pod come later.

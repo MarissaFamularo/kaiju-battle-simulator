@@ -23,7 +23,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -117,7 +117,7 @@ export class Game {
     this.mode = mode;
     this.time = 0;
     this.stats = { kills: 0, tripods: 0, shipsGone: 0, byType: {}, weakHits: 0, damage: 0, start: 0, bonks: 0 };
-    this.cooldowns = { drones: 0, apache: 12, gunship: 25, jets: 35, missiles: 0 };
+    this.cooldowns = { drones: 0, apache: 12, gunship: 25, jets: 35, missiles: 0, lightning: 0 };
     this.waveIdx = -1;
     this.waveState = 'pre';
     this.waveTimer = 14;
@@ -932,7 +932,7 @@ export class Game {
     k.breath = bolt; k.breathName = 'LIGHTNING BREATH'; k.dragon = true; k.god = god;
     if (god) { const mm = k.model.mats; mm.spike.emissive.set(bolt); mm.glow.emissive.set(bolt); mm.mouth.emissive.set(bolt); }
     // Patrick: "King Storm starts with one head, then it grows three". The two side necks start tiny and hidden.
-    if (oneHead) { k.growAt = Math.max(0, Math.min(100, +DRAGON.growHeads || 75)) / 100; k.headGrow = 0; for (const xh of k.model.j.extraHeads) { xh.neck.scale.setScalar(0.01); xh.neck.visible = false; xh.small = true; } }
+    if (oneHead) { k.growAt = true; k.headGrow = 0; for (const xh of k.model.j.extraHeads) { xh.neck.scale.setScalar(0.01); xh.neck.visible = false; xh.small = true; } }
     this.kaijus.push(k);
     this.fx.flash(k.pos.clone().setY(k.pos.y + 80), god ? gold : bolt, 40000, 1.2);
     for (let i = 0; i < 3; i++) lightningStrike(this, k.pos.x + (Math.random() - 0.5) * 80, k.pos.z + (Math.random() - 0.5) * 80, true);
@@ -941,12 +941,33 @@ export class Game {
     return k;
   }
 
+  // Patrick's numbers, kept in a safe range so a typo can't break the game
+  lightningCooldown() { return Math.max(3, Math.min(60, +LIGHTNING.cooldown || 12)); }
+
+  // YOUR LIGHTNING POWER (Patrick picked "a button"): a bolt falls where you aim and zaps every enemy near it.
+  zap() {
+    if (!this.mech || !this.aimPoint) return;
+    this.cooldowns.lightning = this.lightningCooldown();
+    const x = this.aimPoint.x, z = this.aimPoint.z;
+    const dmg = Math.max(50, Math.min(2000, +LIGHTNING.damage || 300)), size = Math.max(30, Math.min(200, +LIGHTNING.size || 70));
+    lightningStrike(this, x, z, true);
+    const at = new THREE.Vector3(x, this.city.groundAt(x, z), z);
+    for (const k of this.kaijus) {
+      if (k.dead || k.friendly || k.ally) continue;
+      const d = Math.hypot(k.pos.x - x, k.pos.z - z);
+      if (d > size + (k.radius || 0)) continue; // too far from the bolt
+      if (k.growAt !== undefined) k.zapped = true; // King Storm: lightning makes his heads grow!
+      k.takeDamage(dmg, k.pos.clone().setY(k.pos.y + (k.height || 40) * 0.7), at.clone().sub(k.pos).setY(0).normalize().negate(), { source: 'mech', stagger: 0.6 });
+    }
+    this.nav.say('zap', 'Lightning strike!', 1, 10);
+  }
+
   // King Storm grows two more heads once it is hurt enough. headGrow goes from 0 (no heads) to 1 (all grown).
   growHeads(k, dt) {
-    if (k.headGrow === 0 && k.hp > k.maxHp * k.growAt) return; // not hurt enough yet
+    if (k.headGrow === 0 && !k.zapped) return; // Patrick: it grows the heads when we strike it with LIGHTNING (press 5)
     if (k.headGrow === 0) {
       this.hud.alert(`${k.name} IS GROWING MORE HEADS!`, 4, true);
-      this.nav.say('heads', `Uh oh. ${k.name} is growing two more heads! Now it has three!`, 3, 0);
+      this.nav.say('heads', `Your lightning hit ${k.name}... and it LIKES it! It is growing two more heads!`, 3, 0);
       audio.play('rumble'); audio.play('thunder', k.pos, 1.5); this.shake(1.5, k.pos);
       for (const xh of k.model.j.extraHeads) xh.neck.visible = true;
     }
@@ -1629,6 +1650,8 @@ enterRift(count = 1, unstable = false) {
       this.cooldowns.jets = BACKUP.jets.cooldown;
       this.nav.say('jets', 'Airstrike incoming! Stay clear of the bombs!', 2, 0);
     }
+    const tapped = this.hud.tapped; this.hud.tapped = null;
+    if ((input.pressed('Digit5') || tapped === 'lightning') && this.cooldowns.lightning <= 0) this.zap();
     if (input.pressed('KeyE') && this.cooldowns.missiles <= 0 && this.mech && this.mech.model.bay && this.mech.launchMissiles()) {
       this.cooldowns.missiles = BACKUP.missiles.cooldown;
       this.nav.say('missiles', 'Missile bay open! Fox two!', 1, 20);

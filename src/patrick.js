@@ -153,6 +153,12 @@ export const DRAGON = {
   health: 3,                  // how tough King Storm is (1 to 10)
   godHealth: 5,               // how tough the God Dragon is in the last mission (1 to 10)
   size: 2,                    // how big King Storm is (1 to 3). The God Dragon is always 1.5 times bigger
-  growHeads: 75,              // Patrick: "King Storm starts with one head, then it grows three". When its health drops to
-                              // this percent, two more heads grow out. 100 = right away, 75 = after a few hits, 55 = just before it flies away
+};
+
+// YOUR LIGHTNING POWER (Patrick, 2026-12-05): press 5 (or tap the Lightning button) and a bolt falls where you aim.
+// Patrick: "King Storm starts with one head, then it grows three" and "it grows the head when we strike it with lightning".
+export const LIGHTNING = {
+  cooldown: 12,   // how many seconds before you can use it again (3 to 60)
+  damage: 300,    // how much it hurts a kaiju (50 to 2000). Your cannon does about 120 a shot
+  size: 70,       // how wide the zap is around the bolt (30 to 200)
 };

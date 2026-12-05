@@ -33,6 +33,7 @@ export class HUD {
       { id: 'apache', k: '1', n: 'Apaches' },
       { id: 'gunship', k: '2', n: 'Gunship' },
       { id: 'jets', k: '3', n: 'Airstrike' },
+      { id: 'lightning', k: '5', n: 'Lightning' },
       ...(cfg.chest === 'missiles' ? [{ id: 'missiles', k: 'E', n: 'Missiles' }] : []),
       ...(this.freePlay ? [{ id: 'repair', k: 'R', n: 'Repair' }, { id: 'rescue', k: '4', n: 'Truck' }] : []),
       { id: 'eject', k: 'F', n: 'Eject' },
@@ -43,6 +44,7 @@ export class HUD {
       d.innerHTML = `<div class="k">${a.k}</div><div class="n">${a.n}</div><div class="cd"></div>`;
       this.abilities.appendChild(d);
       this.abEls[a.id] = { el: d, cd: d.querySelector('.cd'), n: d.querySelector('.n') };
+      if (a.id === 'lightning') { d.style.pointerEvents = 'auto'; d.style.cursor = 'pointer'; d.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.tapped = a.id; }); } // tap it on the iPad
     }
   }
 
@@ -101,9 +103,9 @@ export class HUD {
         setAb(k, arm.cd / arm.w.cooldown, arm.cd <= 0 && m.piloted);
       }
     }
-    for (const id of ['drones', 'apache', 'gunship', 'jets', 'missiles']) {
+    for (const id of ['drones', 'apache', 'gunship', 'jets', 'missiles', 'lightning']) {
       const cd = g.cooldowns[id] || 0;
-      setAb(id, cd / BACKUP[id].cooldown, cd <= 0);
+      setAb(id, cd / (id === 'lightning' ? g.lightningCooldown() : BACKUP[id].cooldown), cd <= 0);
     }
     setAb('eject', 0, true, pilotOut ? 'Board' : 'Eject');
     if (g.camps) {
