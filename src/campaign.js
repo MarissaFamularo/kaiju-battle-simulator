@@ -1750,6 +1750,23 @@ export const MISSIONS = [
     failed: () => null,
     win: 'The God Dragon is down! One head is in a capital ship, and an ice mech froze Starzilla in a block of ice. Unkhon is ROARING. END OF PART 2.',
   },
+  // ================================================================== REALITY'S CALLING, PART 3: BACK TO EARTH
+  // Patrick, 2026-12-05: "They return to Earth." Later: "in mission 96 they find that Starzilla is still alive".
+  // Only the first mission is built so far. Patrick decides what happens next.
+  {
+    title: 'Back to Earth', part: 20, scouts: helpers(), scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'], allies: ['uber', 'tank'],
+    reality: { total: helpers(), small: smalls() },
+    brief: "REALITY'S CALLING, PART 3. The capital ships fly back through the portal, and you are home: EARTH! The frozen Starzilla is in the cargo hold. But kaiju are waiting at the landing zone. Clear them out!",
+    start(g, s) { s.k0 = g.stats.kills; s.sent = 0; s.w = 3; },
+    tick(g, s, dt) {
+      s.w -= dt;
+      if (s.sent < 5 && s.w <= 0 && living(g).length < 2) { s.w = 8; s.sent++; g.queueKaiju(Math.min(4, 1 + s.sent)); }
+    },
+    goal: (g, s) => `Clear the landing zone (${Math.min(5, g.stats.kills - s.k0)}/5)`,
+    done: (g, s) => s.sent >= 5 && g.stats.kills - s.k0 >= 5 && noneComing(g),
+    failed: () => null,
+    win: 'The landing zone is safe. Welcome home! The ice block with Starzilla in it is unloaded into a big lab. What happens next? Patrick decides...',
+  },
 ];
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.

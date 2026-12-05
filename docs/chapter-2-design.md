@@ -375,3 +375,6 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 
 ### Ideas for Part 3 (from Patrick, not built yet)
 - "In mission 96 they find that Starzilla is still alive" (inside the ice).
+
+## Reality's Calling, Part 3: Back to Earth (started 2026-12-05)
+- Patrick: "They return to Earth." Mission 92 "Back to Earth" is built: Earth map (wasteland), reality mechs come along, 5 kaiju at the landing zone; the frozen Starzilla is in the cargo hold. Missions 93-101 are not built. Patrick's idea for mission 96: they find out Starzilla is still alive in the ice.
