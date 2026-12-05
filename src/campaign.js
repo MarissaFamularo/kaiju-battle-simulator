@@ -34,8 +34,9 @@ export function campaignProgress() {
   } catch (e) { /* storage blocked */ }
   try { return Math.max(0, Math.min(MISSIONS.length - 1, parseInt(localStorage.getItem(STORE) || '0', 10) || 0)); } catch (e) { return 0; }
 }
+// the saved number can be one past the last mission, so when new missions are added the next one is already open
 export function unlockMission(i) {
-  try { if (i > campaignProgress()) localStorage.setItem(STORE, String(Math.min(MISSIONS.length, i))); // can be one past the end, so new missions open } catch (e) { /* storage blocked */ }
+  try { if (i > campaignProgress()) localStorage.setItem(STORE, String(Math.min(MISSIONS.length, i))); } catch (e) { /* storage blocked */ }
 }
 
 const living = (g, pred = () => true) => g.kaijus.filter((k) => !k.dead && !k.friendly && pred(k)); // friends do not count as enemies
