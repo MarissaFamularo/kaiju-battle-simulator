@@ -184,5 +184,5 @@ export const NEW_PLANET = {
   color: '#5ac8ff',        // the colour of the planet
   rockColor: '#c8a070',    // the colour of the rocks that come together to make it
   size: 1,                 // how big it is in the sky (0.5 to 3)
-  seconds: 60,             // how many seconds it takes to form (20 to 180)
+  seconds: 20,             // how many seconds it takes to form (20 to 180). Patrick picked 20, the fastest!
 };
