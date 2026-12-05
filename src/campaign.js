@@ -17,7 +17,7 @@ import { CoreReactor } from './entities/ship.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -1807,6 +1807,26 @@ export const MISSIONS = [
     done: (g, s) => s.boss && s.boss.dead && noneComing(g),
     failed: () => null,
     win: 'The giant alien spider is gone! It never found Starzilla. But why was it looking for him? What happens next? Patrick decides...',
+  },
+  {
+    // Patrick, 2026-12-05: "A new planet forms in the sky."
+    title: 'A New Planet', part: 20, scouts: helpers(), scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'], allies: ['uber', 'tank'],
+    reality: { total: helpers(), small: smalls() },
+    brief: 'Look up! Rocks are spinning around in the sky, and they are pulling together. A brand NEW PLANET is being born, right above Earth! Kaiju are coming to see it. Keep them back until the planet is finished.',
+    start(g, s) { s.p = 0; s.w = 6; s.sent = 0; g.newPlanet(0); },
+    tick(g, s, dt) {
+      const secs = Math.max(20, Math.min(180, +NEW_PLANET.seconds || 60));
+      if (s.p < 1) {
+        s.p = Math.min(1, s.p + dt / secs); g.newPlanet(s.p);
+        s.w -= dt; if (s.w <= 0 && living(g).length < 2) { s.w = 12; s.sent++; g.queueKaiju(2 + (s.sent % 3)); }
+        if (s.p >= 0.5 && !s.half) { s.half = true; g.nav.say('planetHalf', 'The planet is half done! The rocks are crashing together in the middle!', 2, 0); }
+        if (s.p >= 1) { audio.play('uiBig'); g.shake(1.5); g.hud.alert(`${String(NEW_PLANET.name || 'THE NEW PLANET').toUpperCase()} IS BORN!`, 6, true); g.nav.say('planetDone', `It is finished! A whole new planet in the sky: ${NEW_PLANET.name || 'the new planet'}!`, 3, 0); }
+      } else g.newPlanet(1);
+    },
+    goal: (g, s) => (s.p < 1 ? `Protect Earth while the new planet forms (${Math.floor(s.p * 100)}%)` : 'Beat what is left'),
+    done: (g, s) => s.p >= 1 && noneComing(g),
+    failed: () => null,
+    win: 'A brand new planet is in the sky! Where did it come from? Is anybody living on it? What happens next? Patrick decides...',
   },
 ];
 

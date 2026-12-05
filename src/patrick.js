@@ -177,3 +177,12 @@ export const SPIDER = {
   health: 2225,          // how tough it is (1 to 10). OVER 10 = UNSTOPPABLE: you can't beat it, you have to survive
                          // until it digs back down into the sand
 };
+
+// THE NEW PLANET (Patrick, 2026-12-05): "A new planet forms in the sky." Mission 95. Plain starter values. You decide!
+export const NEW_PLANET = {
+  name: 'THE NEW PLANET',  // give it a name!
+  color: '#5ac8ff',        // the colour of the planet
+  rockColor: '#c8a070',    // the colour of the rocks that come together to make it
+  size: 1,                 // how big it is in the sky (0.5 to 3)
+  seconds: 60,             // how many seconds it takes to form (20 to 180)
+};

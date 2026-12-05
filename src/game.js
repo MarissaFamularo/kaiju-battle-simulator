@@ -23,7 +23,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -63,7 +63,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -995,6 +995,41 @@ export class Game {
     for (let i = 0; i < 3; i++) this.fx.ring(k.pos.clone().setY(k.pos.y + 3), 10, 220 + i * 120, 1 + i * 0.4, '#e2c890', 0.9);
     this.hud.alert(`A GIANT ${k.name} IS ATTACKING!`, 5, true);
     return k;
+  }
+
+  // A NEW PLANET FORMS IN THE SKY (Patrick, mission 95). A cloud of rocks spins round and round, falling inward,
+  // and in the middle a ball grows bigger and bigger until it is a whole planet. p goes from 0 (just rocks) to 1 (a planet).
+  newPlanet(p) {
+    if (!this.sky) return;
+    const col = (c, d) => { try { return new THREE.Color(c); } catch (e) { return new THREE.Color(d); } };
+    const size = Math.max(0.5, Math.min(3, +NEW_PLANET.size || 1)) * 520;
+    if (!this.formingPlanet) {
+      const g = new THREE.Group(); g.position.set(1900, 2500, -3300); this.sky.add(g);
+      const noFog = { fog: false };
+      const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 3), new THREE.MeshLambertMaterial({ color: col(NEW_PLANET.color, '#5ac8ff'), emissive: col(NEW_PLANET.color, '#5ac8ff'), emissiveIntensity: 0.25, flatShading: true, ...noFog }));
+      ball.scale.setScalar(0.02); g.add(ball);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(size * 1.15, 24, 16), new THREE.MeshBasicMaterial({ color: col(NEW_PLANET.color, '#5ac8ff'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, ...noFog }));
+      g.add(glow);
+      const rockMat = new THREE.MeshLambertMaterial({ color: col(NEW_PLANET.rockColor, '#c8a070'), flatShading: true, ...noFog });
+      const rocks = [];
+      for (let i = 0; i < 140; i++) { // the cloud of rocks
+        const r = new THREE.Mesh(new THREE.IcosahedronGeometry(size * (0.03 + Math.random() * 0.06), 0), rockMat);
+        const d = { a: Math.random() * 6.28, R: size * (1.6 + Math.random() * 2.2), y: (Math.random() - 0.5) * size * 0.5, sp: 0.15 + Math.random() * 0.25 };
+        r.userData = d; g.add(r); rocks.push(r);
+      }
+      g.rotation.x = 0.35; g.rotation.z = -0.2;
+      this.formingPlanet = { g, ball, glow, rocks, size };
+    }
+    const P = this.formingPlanet, e = Math.min(1, p);
+    P.ball.scale.setScalar(Math.max(0.02, e));
+    P.ball.rotation.y += 0.002;
+    for (const r of P.rocks) { // the rocks spin and fall in toward the middle as the planet grows
+      const d = r.userData; d.a += d.sp * 0.016 * (1 + e * 2);
+      const R = P.size * 1.05 + (d.R - P.size * 1.05) * (1 - e);
+      r.position.set(Math.cos(d.a) * R, d.y * (1 - e), Math.sin(d.a) * R);
+      r.visible = e < 0.98;
+    }
+    P.glow.material.opacity = e >= 1 ? 0.25 : 0.1 * Math.sin(this.time * 3) * e + 0.05 * e;
   }
 
   // the unstoppable spider gives up and digs back down into the sand
