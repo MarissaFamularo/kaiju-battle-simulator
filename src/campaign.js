@@ -1904,6 +1904,76 @@ export const MISSIONS = [
     failed: () => null,
     win: 'You explored outside the mech for the first time! Your mech is still hurt. What happens next? Patrick decides...',
   },
+  // ---------------- missions 99 to 116: Patrick said "other missions random", so these are surprise missions made up for him.
+  // He can change any of them. Built with the little mission makers p3Hunt, p3Survive, p3Walk and p3Boss (bottom of this file).
+  p3Survive({ title: 'Fix the Mech', secs: 60, color: '#5affc8', goalText: 'Repairs',
+    brief: 'Your mech is still hurt from the Starzilla fight. The repair crew needs 60 seconds to fix it. Keep the kaiju away from them!',
+    begin(g) { g.mech.hp = Math.max(1, Math.round(g.mech.maxHp * 0.3)); },
+    each(g, s, p) { g.mech.hp = Math.max(g.mech.hp, Math.round(g.mech.maxHp * (0.3 + 0.7 * p))); },
+    doneText: 'MECH REPAIRED! GOOD AS NEW!',
+    win: 'Your mech is fixed and stronger than ever. Now, where did Starzilla go?' }),
+  p3Walk({ title: "Starzilla's Footprints", color: '#ffe14a', sites: 4, goalText: 'Follow the giant footprints',
+    brief: 'Starzilla left GIANT footprints when he ran away. Follow them! Kaiju are hiding along the way.',
+    win: 'The footprints go into the ocean. Starzilla swam away... for now.' }),
+  p3Hunt({ title: 'Kaiju Stampede', n: 10, alive: 3, goalText: 'Stop the stampede',
+    brief: 'The ground is shaking. TEN kaiju are running at the city all at once. A stampede! Stop them all!',
+    win: 'The stampede is over! Something scared all those kaiju... but what?' }),
+  p3Boss({ title: 'The Spider Comes Back', make: (g) => g.spawnSpider(), survive: 60,
+    brief: 'That is what scared them. The giant ALIEN SPIDER is back, and it is still hunting for Starzilla!',
+    bossLine: 'The spider is back! Press 5 for lightning!',
+    win: 'The spider is gone again. It really wants Starzilla. Why?' }),
+  p3Hunt({ title: 'Lightning Storm', n: 6, alive: 2, bolt: true, goalText: 'Beat the kaiju in the storm',
+    brief: 'A huge lightning storm rolls in from the sea. The lightning keeps hitting where you stand. MOVE, and beat the kaiju!',
+    win: 'The storm is over. The air smells like burnt metal.' }),
+  p3Survive({ title: 'Rocks From the Sky', secs: 60, meteors: true, goalText: 'Survive the rock rain',
+    brief: 'Bits of the NEW PLANET are falling down to Earth! Big rocks are crashing everywhere. Stay alive while kaiju attack too!',
+    doneText: 'THE ROCK RAIN STOPPED!',
+    win: 'The rocks stopped falling. One of them is glowing... and it has a STARZILLA footprint on it!' }),
+  p3Boss({ title: 'Starzilla Found!', make: (g) => g.spawnStarzilla(false), flee: 70,
+    brief: 'The glowing rock leads you right to STARZILLA! He is hungry and mad. Fight him until he runs away again!',
+    bossLine: 'There he is! STARZILLA!',
+    fleeText: 'STARZILLA RAN AWAY AGAIN!',
+    win: 'Starzilla got away again. But he dropped something: a shiny purple crystal plate from his back.' }),
+  p3Boss({ title: 'Baby Dragon', make: (g) => g.spawnDragon(false, null, true),
+    brief: 'The crystal plate is glowing. It wakes up something sleeping under the city: a baby dragon with only one head! Zap it with lightning (5) and it grows MORE heads, so be careful!',
+    bossLine: 'A baby dragon! It only has one head... for now.',
+    win: 'You beat the baby dragon! Was it the last of King Storm\'s family?' }),
+  p3Walk({ title: 'Secret Lab', color: '#c07dff', sites: 3, onFoot: true, goalText: 'Find the secret lab (on foot)',
+    brief: 'There is a secret lab under the city. Mechs are too big to go in! Press F to get out and walk to the 3 doors.',
+    win: 'The lab scientists say the purple crystal can CALL Starzilla. Uh oh.' }),
+  p3Survive({ title: 'Protect the Lab', secs: 70, goalText: 'Protect the lab',
+    brief: 'Kaiju can smell the purple crystal! They are all coming to the lab. Hold them back while the scientists hide it.',
+    doneText: 'THE CRYSTAL IS HIDDEN!',
+    win: 'The crystal is safe in a steel box. Now nobody can find it... right?' }),
+  p3Hunt({ title: 'Kaiju Army', n: 15, alive: 3, goalText: 'Beat the kaiju army',
+    brief: 'Somebody opened the steel box! The crystal is calling EVERY kaiju on Earth. Here comes a whole army: 15 kaiju!',
+    win: 'The army is beaten! Who opened the box? The cameras show... six legs.' }),
+  p3Boss({ title: 'Spider Thief', make: (g) => g.spawnSpider(), survive: 75,
+    brief: 'The ALIEN SPIDER stole the crystal! It is using it to call Starzilla. Stop it!',
+    bossLine: 'It has the crystal! Get it back!',
+    win: 'The spider dropped the crystal and dug away. But it already called Starzilla...' }),
+  p3Boss({ title: 'Starzilla vs Spider', make: (g) => { const z = g.spawnStarzilla(false); const sp = g.spawnSpider(); sp.picky = true; return z; }, flee: 60,
+    brief: 'Starzilla answered the call! And the spider is waiting for him. They are going to fight, and you are right in the middle!',
+    bossLine: 'STARZILLA and the SPIDER! Stay out of the way and shoot both!',
+    fleeText: 'STARZILLA BEAT THE SPIDER AND FLEW AWAY!',
+    win: 'Starzilla beat the spider and flew off. Was he... protecting us?' }),
+  p3Survive({ title: 'Friend or Foe?', secs: 60, friendZilla: true, goalText: 'Fight with Starzilla',
+    brief: 'Kaiju are attacking, and STARZILLA lands right next to you. He is not attacking you. He is on YOUR side today!',
+    doneText: 'STARZILLA IS OUR FRIEND!',
+    win: 'Starzilla helped you! He roars at you, friendly this time, and stomps away into the sunset.' }),
+  p3Hunt({ title: 'Big Ones', n: 4, alive: 1, cat: 5, goalText: 'Beat the Category 5 kaiju',
+    brief: 'FOUR Category 5 kaiju, the biggest there are! One at a time. Take your time and aim for the weak spots.',
+    win: 'Four giants down! You are the best pilot on Earth.' }),
+  p3Walk({ title: 'The Portal Opens', color: '#7dffea', sites: 3, goalText: 'Close the portal pieces',
+    brief: 'A strange portal is opening in the sky. Three glowing pieces are holding it open. Go to each one and smash it!',
+    win: 'The portal closed... but not before a giant eye looked through it. UNKHON.' }),
+  p3Hunt({ title: 'Unkhon Is Back', n: 6, alive: 2, unkhon: true, fist: true, gulpers: true, goalText: 'Beat his Gulpers',
+    brief: 'UNKHON came back from the other galaxy! His face is in the sky again, and he is spitting Gulpers. Watch out for his fist!',
+    win: 'Unkhon is angry, but you are ready. Time for the final battle of Part 3!' }),
+  p3Hunt({ title: 'Final Battle of Part 3', n: 10, alive: 3, unkhon: true, fist: true, gulpers: true, friendZilla: true, goalText: 'Final battle',
+    brief: 'THE FINAL BATTLE! Unkhon sends everything he has. But look who came to help: STARZILLA, on your side! Beat 10 Gulpers and Unkhon will have to run away!',
+    end(g) { if (g.giant) g.giant.leave = true; g.nav.say('p3end', 'Unkhon is running away AGAIN! Part 3 is complete!', 3, 0); },
+    win: 'YOU WON PART 3! Unkhon ran away again, and Starzilla is your friend now. What happens in Part 4? Patrick decides...' }),
 ];
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.
@@ -1912,4 +1982,78 @@ function planetSky(g) {
   if (g.moonBall) g.moonBall.visible = false;
   g.wakePlanets(MOON_SHOT.planetEyeColor);
   if (g.planets) for (const q of g.planets) q.t = 5;
+}
+
+// ---------------- little mission makers for missions 99-116 (Reality's Calling part 3, on Earth)
+function P3(o) {
+  return { part: 20, unkhon: !!o.unkhon, scouts: helpers(), scoutPower: 1, allyFrames: ['titan', 'ranger', 'scout'], allies: ['uber', 'tank'],
+    reality: { total: helpers(), small: smalls() }, title: o.title, brief: o.brief, win: o.win, failed: () => null };
+}
+function p3Start(g, s, o) {
+  s.k0 = g.stats.kills; s.b0 = g.stats.stars || 0; s.w = 4; s.sent = 0; s.rock = 8; s.at = null; s.t = 0;
+  if (o.friendZilla) { const z = g.spawnStarzilla(true); z.picky = false; g.hud.alert('STARZILLA IS ON OUR SIDE!', 5, true); }
+}
+// send kaiju (or Unkhon's Gulpers) one after another
+function p3Wave(g, s, dt, o) {
+  if (o.fist || o.bolt) rWave(g, s, dt, { fist: o.fist, bolt: o.bolt, total: 0.5 });
+  s.w -= dt;
+  if (s.w > 0 || living(g).length >= (o.alive || 2) || (o.n && s.sent >= o.n)) return;
+  s.w = 8; s.sent++;
+  if (o.gulpers) g.spawnGulper(o.cat || 3); else g.queueKaiju(o.cat || Math.min(4, 2 + (s.sent % 3)));
+}
+const p3Count = (g, s, o) => (o.gulpers ? (g.stats.stars || 0) - s.b0 : g.stats.kills - s.k0);
+function p3Hunt(o) {
+  return { ...P3(o),
+    start(g, s) { p3Start(g, s, o); },
+    tick(g, s, dt) { p3Wave(g, s, dt, o); if (!s.fin && s.sent >= o.n && p3Count(g, s, o) >= o.n) { s.fin = true; if (o.end) o.end(g, s); } },
+    goal: (g, s) => `${o.goalText} (${Math.min(o.n, p3Count(g, s, o))}/${o.n})`,
+    done: (g, s) => s.sent >= o.n && p3Count(g, s, o) >= o.n && noneComing(g) };
+}
+// stay alive (and keep kaiju back) while a number climbs to 100%
+function p3Survive(o) {
+  return { ...P3(o),
+    start(g, s) { p3Start(g, s, o); s.p = 0; if (o.begin) o.begin(g, s); },
+    tick(g, s, dt) {
+      if (s.fin) return;
+      p3Wave(g, s, dt, { alive: 2 });
+      if (o.meteors) { s.mt = (s.mt || 3) - dt; if (s.mt <= 0) { s.mt = 2.5; const m = g.mech.pos, a = Math.random() * 6.28, d = 60 + Math.random() * 300; g.moonStrike(m.x + Math.sin(a) * d, m.z + Math.cos(a) * d); } }
+      s.p = Math.min(1, s.p + dt / o.secs);
+      if (o.each) o.each(g, s, s.p);
+      if (s.p >= 1) { s.fin = true; audio.play('uiBig'); g.hud.alert(o.doneText, 5, true); }
+    },
+    goal: (g, s) => (s.fin ? 'Beat what is left' : `${o.goalText} (${Math.floor((s.p || 0) * 100)}%)`),
+    done: (g, s) => s.fin && noneComing(g) };
+}
+// walk (or fly) to glowing beams around you. onFoot: you have to get out of the mech (press F) to count
+function p3Walk(o) {
+  return { ...P3(o),
+    start(g, s) {
+      p3Start(g, s, o); const m = g.mech.pos; s.found = 0;
+      s.sites = [...Array(o.sites)].map((_, i) => { const a = i * (Math.PI * 2 / o.sites) + 0.5, d = o.onFoot ? 90 + i * 40 : 320 + i * 120; const x = m.x + Math.sin(a) * d, z = m.z + Math.cos(a) * d; return { x, z, beacon: g.addBeacon(x, z, o.color), done: false }; });
+    },
+    tick(g, s, dt) {
+      const who = g.pilot && !g.pilot.dead ? g.pilot.pos : o.onFoot ? null : g.mech.pos;
+      if (who) for (const st of s.sites) if (!st.done && Math.hypot(who.x - st.x, who.z - st.z) < (o.onFoot ? 20 : 70)) {
+        st.done = true; s.found++; g.scene.remove(st.beacon); audio.play('uiBig');
+        g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 6, 110, 1, '#fff2a8', 0.9);
+        if (!o.onFoot) { s.sent++; g.queueKaiju(3); }
+      }
+    },
+    goal: (g, s) => (s.found < s.sites.length ? `${o.goalText} (${s.found}/${s.sites.length})` : (o.onFoot && !g.mech.piloted ? 'Climb back in (F)' : 'Beat what is left')),
+    done: (g, s) => s.found >= s.sites.length && noneComing(g) && (!o.onFoot || g.mech.piloted) };
+}
+// one big boss. survive: if it cannot be hurt, stay alive this many seconds. flee: it runs away after this many seconds or at half health
+function p3Boss(o) {
+  return { ...P3(o),
+    start(g, s) { p3Start(g, s, o); },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (!s.boss && s.t >= 4) { s.boss = o.make(g); g.nav.say('p3boss', o.bossLine || `Here comes ${s.boss.name}!`, 3, 0); }
+      const b = s.boss; if (!b || s.over) return;
+      if (b.dead) { s.over = true; if (!b.spider) for (const k of g.kaijus) if (k.spider && !k.dead) g.spiderDigs(k); return; }
+      if (o.flee && (s.t - 4 >= o.flee || b.hp <= b.maxHp * 0.5)) { g.flyAway(b, o.fleeText || `${b.name} RAN AWAY!`); s.over = true; for (const k of g.kaijus) if (k.spider && !k.dead) g.spiderDigs(k); return; } // a spider left behind digs away too
+      if (b.spider && b.unstoppable && s.t - 4 >= (o.survive || 60)) { g.spiderDigs(b); s.over = true; }
+    },
+    goal: (g, s) => { const b = s.boss; if (!b) return 'Something is coming...'; if (s.over) return 'Beat what is left'; if (b.unstoppable && b.spider) return `It is UNSTOPPABLE! Survive (${Math.max(0, Math.ceil((o.survive || 60) - (s.t - 4)))})`; return `Fight ${b.name}`; },
+    done: (g, s) => !!s.over && noneComing(g) };
 }
