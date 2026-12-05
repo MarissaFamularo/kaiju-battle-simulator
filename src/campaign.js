@@ -26,11 +26,16 @@ export function campaignProgress() {
       localStorage.setItem('kbs.campaign.part2', '1');
       if ((parseInt(localStorage.getItem(STORE) || '0', 10) || 0) >= 7) localStorage.setItem(STORE, '8');
     }
+    // BUG FIX (2026-12-05, Patrick: "can't see the new missions"): winning the LAST mission used to save "you are on the last
+    // mission" instead of "you beat it", so when new missions were added, the next one stayed locked. Winning mission 91 leaves
+    // the dragon-head trophy behind, so anyone who has it has beaten 91: open mission 92 for them.
+    const have = parseInt(localStorage.getItem(STORE) || '0', 10) || 0;
+    if (localStorage.getItem('kbs.trophy.dragonHead') && have < 91) localStorage.setItem(STORE, '91');
   } catch (e) { /* storage blocked */ }
   try { return Math.max(0, Math.min(MISSIONS.length - 1, parseInt(localStorage.getItem(STORE) || '0', 10) || 0)); } catch (e) { return 0; }
 }
 export function unlockMission(i) {
-  try { if (i > campaignProgress()) localStorage.setItem(STORE, String(Math.min(MISSIONS.length - 1, i))); } catch (e) { /* storage blocked */ }
+  try { if (i > campaignProgress()) localStorage.setItem(STORE, String(Math.min(MISSIONS.length, i))); // can be one past the end, so new missions open } catch (e) { /* storage blocked */ }
 }
 
 const living = (g, pred = () => true) => g.kaijus.filter((k) => !k.dead && !k.friendly && pred(k)); // friends do not count as enemies
