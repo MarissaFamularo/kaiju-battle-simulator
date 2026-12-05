@@ -1639,7 +1639,7 @@ export const MISSIONS = [
     goal: (g, s) => (s.phase === 'gulp' ? `Beat the Gulpers (${Math.min(3, killed(g, s))}/3)` : s.phase === 'flicker' ? 'LOOK AT THE PORTAL!' : s.boss.unstoppable && !s.boss.dead ? `${s.boss.name} IS UNSTOPPABLE! Stay alive until the portal pulls him back (${Math.max(0, Math.ceil(60 - s.t))})` : s.boss.unstoppable ? 'The portal pulled him back!' : `Stop ${s.boss.name}!`),
     done: (g, s) => s.phase === 'zilla' && s.boss && s.boss.dead && noneComing(g),
     failed: () => null,
-    win: 'Starzilla is gone, for now. But the portal is still open, and in Starzilla\'s reality there are MORE of them. Unkhon is still in the sky. END OF PART 1.',
+    win: 'Starzilla is down, for now. But the portal is still open, and in Starzilla\'s reality there are MORE of them. Unkhon is still in the sky. END OF PART 1.',
   },
   // ================================================================== REALITY'S CALLING, PART 2: THE LIGHTNING DRAGON
   // Patrick, 2026-12-05: "make 10 more missions with the three head dragon." It works for Unkhon. "All lightning."

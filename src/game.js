@@ -845,11 +845,42 @@ export class Game {
     k.maxHp = k.hp = Math.round(k.hp * tough);
     k.scale *= size; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
     k.starzilla = true; k.breath = col; k.breathName = String(STARZILLA.breath || 'COSMIC BREATH').slice(0, 30).toUpperCase();
+    this.starzillaLook(k);
     this.kaijus.push(k);
     this.fx.flash(k.pos.clone().setY(k.pos.y + 60), col, 30000, 1); this.fx.ring(k.pos.clone().setY(k.pos.y + 2), 10, 260, 1.2, col, 0.9);
     audio.play('rumble'); this.shake(2, k.pos);
     this.hud.alert(`${k.name} HAS SNUCK IN!`, 6, true);
     return k;
+  }
+
+  // Patrick, 2026-12-05: Starzilla's look is "custom, not normal". His own design: a dark cosmic-blue lizard covered in
+  // little stars, with big jagged crystal plates down his back and tail in STARZILLA.plateColor. The plates glow
+  // brighter just before he uses his breath, so you get a warning.
+  starzillaLook(k) {
+    let plate = '#b07dff'; try { plate = '#' + new THREE.Color(STARZILLA.plateColor).getHexString(); } catch (e) { /* purple */ }
+    const mm = k.model.mats, j = k.model.j;
+    mm.skin.color.set('#141a3a'); mm.skin.emissive.set('#2a2a6a'); mm.skin.emissiveIntensity = 0.35;
+    mm.belly.color.set('#2a3a6a');
+    const plateMat = new THREE.MeshStandardMaterial({ color: plate, emissive: plate, emissiveIntensity: 1.2, roughness: 0.3, metalness: 0.2 });
+    const starMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const jag = (parent, x, y, z, h, tilt) => { // a jagged crystal plate: a flat 4-sided spike
+      const p = new THREE.Mesh(new THREE.ConeGeometry(h * 0.45, h, 4), plateMat);
+      p.scale.z = 0.35; p.position.set(x, y, z); p.rotation.x = tilt; parent.add(p); return p;
+    };
+    // three rows of plates down the back (big in the middle, small at the sides)
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6, y = 30 - t * 26, z = -7 - t * 5, h = 9 + Math.sin(t * Math.PI) * 9;
+      jag(j.torso, 0, y, z - 2, h, -0.5);
+      for (const sd of [-1, 1]) jag(j.torso, sd * 4, y - 2, z, h * 0.6, -0.5).rotation.z = sd * 0.3;
+    }
+    (j.tail || []).forEach((seg, i) => { if (i < 6) jag(seg, 0, 4 - i * 0.3, 0, 8 - i, -0.4); });
+    // little stars all over his skin
+    for (let i = 0; i < 26; i++) {
+      const st = new THREE.Mesh(new THREE.SphereGeometry(0.55, 5, 4), starMat);
+      const a = Math.random() * Math.PI * 2, y = 4 + Math.random() * 26;
+      st.position.set(Math.cos(a) * 11.5, y, Math.sin(a) * 10.5); j.torso.add(st);
+    }
+    k.plates = plateMat;
   }
 
   // the portal sucks Starzilla back into his own reality (the way to win when he is unstoppable)

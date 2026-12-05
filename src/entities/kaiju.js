@@ -164,6 +164,7 @@ export class Kaiju {
     this.stateT += dt;
     for (const k in this.cd) this.cd[k] -= dt;
     this.aggro = Math.max(0, this.aggro - dt);
+    if (this.plates) this.plates.emissiveIntensity = this.attack && this.attack.type === 'spit' ? 4 + Math.sin(this.stateT * 30) : this.cd.spit < 1.2 ? 3 : 1.2; // Starzilla's plates light up before his breath
     this.stagger = Math.max(0, this.stagger - dt * 0.4);
     if (this.worm && !this.dead) {
       // it sways, and kicks up sand where it comes out of the ground

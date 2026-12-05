@@ -138,7 +138,8 @@ export const STARZILLA = {
   name: 'STARZILLA',        // his name (Patrick named him)
   color: '#ffe14a',         // the colour of the starlight in his spikes and mouth
   size: 2,                  // how big he is. 1 = a normal giant kaiju, 2 = twice as big (1 to 3)
-  health: 9999,             // how tough he is. Patrick picked 9999: "most of the time he is unstoppable". Over 10 = unstoppable, so you survive until the portal pulls him back
+  health: 3,                // how tough he is (1 to 10). Patrick picked 9999 first ("unstoppable"), then 3. Over 10 = unstoppable: you survive until the portal pulls him back
+  plateColor: '#b07dff',    // the colour of the jagged crystal plates on his back (Patrick: "custom, not normal")
   breath: 'COSMIC BREATH',  // the name of his breath attack (Patrick: "catonic breath")
 };
 
