@@ -367,3 +367,7 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 
 ### Starzilla and King Storm pick their targets (2026-12-05)
 - Patrick: "They should fire at each other. Fire at the closest mech." Starzilla and King Storm (and the God Dragon) are `picky`: every second they pick the closest of the player's Jaeger, any reality mech, or each other (`isRival` in `src/entities/kaiju.js`). Their breath and claws hurt reality mechs and each other. In mission 86 they fight each other until they mix.
+
+### No mixing: King Storm takes Starzilla's DNA, and the ice mech (2026-12-05)
+- Patrick: "They don't mix. King Storm gets Starzilla's DNA." Mission 86: they fight for 22 s, then King Storm bites Starzilla and a gold stream (his DNA) flows into King Storm for 5 s (`takeDNA` in game.js). King Storm becomes the God Dragon; Starzilla, weak, runs off into the storm.
+- Patrick: "At the end Starzilla gets frozen in ice. It's a cut scene: Starzilla gets grabbed by an ice mech, and then he turns to ice." Mission 91: 3 s after the God Dragon falls, a 12-second cut scene (`startIceScene` / `updateIceScene`): the camera stops following you, everybody else steps out of the shot, Starzilla walks back in, an ice mech drops from the sky, walks up, grabs him, ice spreads over him, and he becomes the frozen statue. Then the trophy unlocks.

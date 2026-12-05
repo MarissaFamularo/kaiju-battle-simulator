@@ -63,7 +63,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1075,6 +1075,76 @@ export class Game {
     if (text) this.hud.alert(text, 6, true);
   }
 
+  // Patrick, 2026-12-05: "King Storm gets Starzilla's DNA". They do not mix: King Storm bites Starzilla and a
+  // stream of gold starlight (Starzilla's DNA) flows into King Storm. Then King Storm turns into the God Dragon,
+  // and Starzilla, weak and hurt, runs off into the storm. Call it every frame with how long it has been going (t).
+  takeDNA(d, z, t) {
+    if (!d || !z || d.dead || z.dead) return;
+    const from = z.pos.clone().setY(z.pos.y + z.height * 0.6), to = d.model.j.head.getWorldPosition(new THREE.Vector3());
+    for (let i = 0; i <= 12; i++) { const p = from.clone().lerp(to, ((i / 12) + t * 1.5) % 1); p.y += Math.sin(i + t * 8) * 6; this.fx.glow(p, new THREE.Color(Math.random() < 0.6 ? (STARZILLA.color || '#ffe14a') : (STARZILLA.plateColor || '#b07dff')), 26, 0.12); }
+    if (Math.random() < 0.2) this.shake(0.4, d.pos);
+    const s = Math.max(0.35, 1 - t * 0.12); z.root.scale.setScalar(z.scale * s); // Starzilla shrinks and weakens a little
+  }
+
+  // THE ICE MECH (Patrick: "a cut scene with Starzilla gets grabbed by an ice mech and then he turns to ice").
+  // A short movie at the end of mission 91. The camera stops following you, Starzilla walks back in, an ice mech
+  // drops from the sky, grabs him, and the ice spreads over him until he is a frozen statue.
+  startIceScene(x, z) {
+    const B = this.city.bound - 200; x = THREE.MathUtils.clamp(x, -B, B); z = THREE.MathUtils.clamp(z, this.city.waterEdge + 150, B);
+    const zl = this.spawnStarzilla(false);
+    zl.update = () => {}; zl.emerging = false; zl.picky = false; zl.cine = true; // an actor, not a fighter
+    zl.pos.set(x, this.city.groundAt(x, z), z); zl.root.position.copy(zl.pos); zl.root.scale.setScalar(zl.scale);
+    const ice = buildMech({ primary: '#d8f4ff', accent: '#7fd0ff', glow: '#5ae0ff', frame: 'titan', left: 'sword', right: 'cannon', head: 'dome', chest: 'standard' });
+    const sc = (this.mech ? this.mech.scale : 1) * 2.2, side = new THREE.Vector3(1, 0, 0.3).normalize();
+    const land = new THREE.Vector3(x + side.x * (zl.radius + 120), 0, z + side.z * (zl.radius + 120)); land.y = this.city.groundAt(land.x, land.z);
+    ice.root.scale.setScalar(sc); ice.root.position.set(land.x, land.y + 900, land.z); ice.root.rotation.y = Math.atan2(x - land.x, z - land.z);
+    this.scene.add(ice.root);
+    const mats = Object.values(zl.model.mats).filter((m) => m && m.color).map((m) => ({ m, c: m.color.clone(), e: m.emissive ? m.emissive.clone() : null }));
+    const look = zl.pos.clone().setY(zl.pos.y + zl.height * 0.45);
+    const camAt = look.clone().add(new THREE.Vector3(-side.z, 0, side.x).multiplyScalar(zl.height * 1.7)).add(side.clone().multiplyScalar(90)).setY(look.y + zl.height * 0.3);
+    this.debugCam = { pos: camAt, look };
+    this.input.enabled = false; this.input.keys.clear(); if (this.input.buttons) this.input.buttons.clear();
+    this.hud.alert('CUT SCENE', 3);
+    this.nav.say('iceScene', 'Wait... STARZILLA is back! Look up. Something is falling out of the sky!', 3, 0);
+    // everybody else steps out of the shot, so the camera can see (they come back when the movie ends)
+    const hidden = [];
+    for (const k of this.kaijus) if (k !== zl && k.root.visible) { k.root.visible = false; hidden.push(k.root); }
+    for (const sc of this.scouts.list) if (sc.root.visible) { sc.root.visible = false; hidden.push(sc.root); }
+    this.iceScene = { t: 0, zl, ice, land, mats, x, z, done: false, hidden };
+  }
+
+  updateIceScene(dt) {
+    const s = this.iceScene; if (!s || s.done) return;
+    s.t += dt;
+    const { zl, ice, land } = s;
+    if (s.t < 2.5) ice.root.position.y = land.y + 900 * Math.max(0, 1 - s.t / 2.5) ** 2; // falling
+    else if (!s.landed) {
+      s.landed = true; ice.root.position.y = land.y;
+      this.fx.ring(land.clone().setY(land.y + 3), 8, 220, 1, '#c8f0ff', 0.9); this.fx.dust(land, 2, 20); this.shake(2, land); audio.play('stomp', land, 1.5);
+      this.nav.say('iceMech', 'An ICE MECH! It is going for Starzilla!', 3, 0);
+    }
+    if (s.t >= 2.8 && s.t < 4.8) { // it walks up to him
+      const k = (s.t - 2.8) / 2, target = new THREE.Vector3(s.x, 0, s.z), reach = zl.radius + 30;
+      const dir = target.clone().sub(land).setY(0).normalize();
+      const p = land.clone().addScaledVector(dir, (land.distanceTo(target.setY(land.y)) - reach) * k);
+      ice.root.position.set(p.x, this.city.groundAt(p.x, p.z), p.z);
+      ice.j.hips.position.y = 27 + Math.abs(Math.sin(s.t * 8)) * 2;
+    }
+    if (s.t >= 4.8 && !s.grabbed) { s.grabbed = true; ice.j.torso.rotation.x = 0.35; this.hud.alert('THE ICE MECH GRABBED STARZILLA!', 4, true); audio.play('punch', zl.pos, 1.2); this.shake(1.2, zl.pos); }
+    if (s.t >= 5.2 && s.t < 8) { // the ice spreads over him
+      const k = Math.min(1, (s.t - 5.2) / 2.5), ice1 = new THREE.Color('#9ad8ff'), ice2 = new THREE.Color('#3a7aaa');
+      for (const o of s.mats) { o.m.color.copy(o.c).lerp(ice1, k); if (o.e) o.m.emissive.copy(o.e).lerp(ice2, k); }
+      for (let i = 0; i < 3; i++) this.fx.glow(zl.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * zl.radius * 2, Math.random() * zl.height, (Math.random() - 0.5) * zl.radius * 2)), new THREE.Color('#c8f0ff'), 30, 0.5);
+    }
+    if (s.t >= 8 && !s.frozen) {
+      s.frozen = true;
+      zl.dead = true; zl.removeMe = true;
+      this.freezeStarzilla(s.x, s.z);
+      this.nav.say('frozen', 'He is frozen solid! The ice mech turned Starzilla into a block of ice!', 3, 0);
+    }
+    if (s.t >= 12) { s.done = true; this.debugCam = null; this.input.enabled = true; for (const r of s.hidden) r.visible = true; }
+  }
+
   // the very end of part 2 (Patrick: "his head gets ripped off"): a capital ship's tractor beam grabs one of the God
   // Dragon's heads and yanks it off. It flies up into the ship. Cartoon style: a pop, sparks, and no more head.
   ripHead(k) {
@@ -1589,6 +1659,7 @@ enterRift(count = 1, unstable = false) {
       }
       if (this.portal) { const p = this.portal; p.t += rawDt; p.g.scale.setScalar(Math.min(1, p.t / 3)); p.ring.rotation.z += rawDt * 0.6; }
       for (const k of this.kaijus) if (k.growAt !== undefined && !k.dead) this.growHeads(k, rawDt); // King Storm grows its heads
+      if (this.iceScene) this.updateIceScene(rawDt); // the ice mech movie at the end of mission 91
       if (this.flyingHead) { const h = this.flyingHead; h.t += rawDt; const k = Math.min(1, h.t / 4); h.g.position.lerpVectors(h.from, h.to, k * k); h.g.rotation.x += rawDt * 6; for (let i = 0; i <= 10; i++) this.fx.glow(h.g.position.clone().lerp(h.to, i / 10), new THREE.Color('#7dffea'), 40, 0.08); if (k >= 1) { this.scene.remove(h.g); this.flyingHead = null; } }
       if (this.capShips) for (const c of this.capShips) {
         c.t += rawDt; const k = Math.min(1, Math.max(0, c.t / 7)), e = k * k * (3 - 2 * k);

@@ -1643,7 +1643,7 @@ export const MISSIONS = [
   },
   // ================================================================== REALITY'S CALLING, PART 2: KING STORM
   // Patrick, 2026-12-05: "make 10 more missions with the three head dragon." It works for Unkhon. "All lightning."
-  // "At mission five Starzilla mixes with the dragon and comes to make God Dragon." "At the start of the chapter we
+  // "At mission five" King Storm takes Starzilla's DNA and becomes the God Dragon (Patrick: "they don't mix"). "At the start of the chapter we
   // don't even know Starzilla is there, only a destroyed mech with a claw mark." The end: "his head gets ripped off."
   // His numbers are DRAGON in src/patrick.js. The other missions and their order are Claude's call.
   rWalk({ title: 'The Claw Mark', part: 19, ships: 3, color: '#ff8a3a', sites: [[300, -250], [520, -60], [640, 220]], allies: ['uber', 'tank'],
@@ -1686,21 +1686,23 @@ export const MISSIONS = [
           s.d = g.spawnDragon(false); s.z = g.spawnStarzilla(false);
           g.nav.say('reveal', 'It is STARZILLA! He never went home. He made the claw marks! Look, he and the dragon are fighting each other, and they shoot at whatever mech is closest!', 3, 0);
         }
-        if (s.d && s.t >= 22) { s.phase = 'mix'; s.t = 0; g.hud.alert('THEY ARE MIXING TOGETHER!', 5, true); g.nav.say('mixing', 'Starzilla and the dragon stopped fighting. They are glowing... they are MIXING TOGETHER! Get back!', 3, 0); }
-      } else if (s.phase === 'mix') {
-        if (s.t < 4) for (const k of [s.d, s.z]) if (k && !k.dead) { g.fx.glow(k.pos.clone().setY(k.pos.y + k.height * 0.6), new THREE.Color(Math.random() < 0.5 ? '#ffe14a' : '#8ad8ff'), 120, 0.3); g.shake(0.6, k.pos); }
-        if (s.t >= 4) {
-          const at = { x: (s.d.pos.x + s.z.pos.x) / 2, z: (s.d.pos.z + s.z.pos.z) / 2 };
-          g.flyAway(s.d); g.flyAway(s.z);
+        // Patrick: "they don't mix. King Storm gets Starzilla's DNA."
+        if (s.d && s.t >= 22) { s.phase = 'dna'; s.t = 0; g.hud.alert(`${s.d.name} IS TAKING STARZILLA'S DNA!`, 5, true); g.nav.say('dna', `${s.d.name} bit Starzilla! It is sucking out his DNA, the starlight that makes him Starzilla! Get back!`, 3, 0); }
+      } else if (s.phase === 'dna') {
+        g.takeDNA(s.d, s.z, s.t);
+        if (s.t >= 5 || !s.d || s.d.dead) {
+          const src = s.d && !s.d.dead ? s.d : s.z, at = { x: src.pos.x, z: src.pos.z };
+          if (s.d && !s.d.dead) { s.d.dead = true; s.d.removeMe = true; } // King Storm turns into...
+          if (s.z && !s.z.dead) g.flyAway(s.z, 'STARZILLA RAN OFF INTO THE STORM, WEAK AND HURT!');
           s.god = g.spawnDragon(true, at); s.phase = 'god'; s.t = 0;
-          g.nav.say('godDragon', `The ${s.god.name}! Starzilla and the dragon are ONE monster now. It is too strong. Just survive until it flies back to Unkhon!`, 3, 0);
+          g.nav.say('godDragon', `King Storm with Starzilla's DNA is the ${s.god.name}! It is too strong. Just survive until it flies back to Unkhon!`, 3, 0);
         }
       } else if (s.phase === 'god') {
         if (!s.god.dead && s.t >= 45) { g.flyAway(s.god, `THE ${s.god.name} FLEW UP TO UNKHON!`); s.gone = true; }
         if (s.god.dead) s.gone = true; // a super player beat it early: that counts too
       }
     },
-    goal: (g, s) => (s.phase === 'two' ? (s.d ? 'Fight Starzilla and the dragon!' : 'Something is coming...') : s.phase === 'mix' ? 'THEY ARE MIXING TOGETHER!' : s.gone ? 'It flew away!' : `SURVIVE the ${s.god.name} (${Math.max(0, Math.ceil(45 - s.t))})`),
+    goal: (g, s) => (s.phase === 'two' ? (s.d ? 'Fight Starzilla and the dragon!' : 'Something is coming...') : s.phase === 'dna' ? 'It is taking Starzilla\'s DNA!' : s.gone ? 'It flew away!' : `SURVIVE the ${s.god.name} (${Math.max(0, Math.ceil(45 - s.t))})`),
     done: (g, s) => s.gone && noneComing(g),
     failed: () => null,
     win: 'The God Dragon is sitting on Unkhon\'s shoulder now, glowing gold and blue. Nothing in any reality has ever been this strong. We need a plan.',
@@ -1738,14 +1740,15 @@ export const MISSIONS = [
       s.t += dt; rWave(g, s, dt, { bolt: true, total: 0.5 });
       if (!s.god && s.t >= 5) s.god = g.spawnDragon(true);
       if (s.god && !s.ripped && !s.god.dead && s.god.hp < s.god.maxHp * 0.5) { s.ripped = true; g.ripHead(s.god); g.nav.say('rip', 'NOW! Tractor beams... PULL! It ripped one of its heads right off! It is weak now. Finish it!', 3, 0); }
-      // Patrick: "Starzilla gets frozen in ice." When the God Dragon falls, Starzilla drops out of it, and the scientists freeze him.
+      // Patrick: "at the end Starzilla gets frozen in ice. It's a cut scene: Starzilla gets grabbed by an ice mech, and then he turns to ice."
       if (s.god && s.god.dead && !s.down) { s.down = s.t; s.at = { x: s.god.pos.x, z: s.god.pos.z }; }
-      if (s.down && !s.frozen && s.t - s.down >= 4) { s.frozen = s.t; try { localStorage.setItem('kbs.trophy.dragonHead', '1'); } catch (e) { /* storage blocked */ } g.hud.alert('TROPHY: THE DRAGON HEAD NOW SITS NEXT TO YOUR SPAWN ON EVERY MAP!', 6); g.freezeStarzilla(s.at.x + 60, s.at.z + 60); g.nav.say('frozen', 'Starzilla fell out of the God Dragon! The reality scientists hit him with a freeze ray. He is frozen solid in a block of ice!', 3, 0); }
+      if (s.down && !s.scene && s.t - s.down >= 3) { s.scene = true; g.startIceScene(s.at.x + 120, s.at.z + 80); }
+      if (s.scene && !s.frozen && g.iceScene && g.iceScene.done) { s.frozen = s.t; try { localStorage.setItem('kbs.trophy.dragonHead', '1'); } catch (e) { /* storage blocked */ } g.hud.alert('TROPHY: THE DRAGON HEAD NOW SITS NEXT TO YOUR SPAWN ON EVERY MAP!', 6); }
     },
-    goal: (g, s) => (!s.god ? 'The God Dragon is coming down...' : s.frozen ? 'Starzilla is frozen in ice!' : s.god.dead ? 'You did it! Wait... something is falling out of it!' : s.ripped ? `Finish the ${s.god.name}!` : `Hurt the ${s.god.name} so the tractor beams can grab a head`),
-    done: (g, s) => s.frozen && s.t - s.frozen >= 6 && noneComing(g),
+    goal: (g, s) => (!s.god ? 'The God Dragon is coming down...' : s.frozen ? 'Starzilla is frozen in ice!' : s.scene ? 'Watch!' : s.god.dead ? 'You did it! Wait... who is that?' : s.ripped ? `Finish the ${s.god.name}!` : `Hurt the ${s.god.name} so the tractor beams can grab a head`),
+    done: (g, s) => s.frozen && s.t - s.frozen >= 4 && noneComing(g),
     failed: () => null,
-    win: 'The God Dragon is down! One head is in a capital ship, and Starzilla is frozen in a block of ice. Unkhon is ROARING. END OF PART 2.',
+    win: 'The God Dragon is down! One head is in a capital ship, and an ice mech froze Starzilla in a block of ice. Unkhon is ROARING. END OF PART 2.',
   },
 ];
 
