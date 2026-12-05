@@ -170,6 +170,10 @@ export const SPIDER = {
   color: '#3a1a4a',      // the colour of its body
   eyeColor: '#ff2a2a',   // the colour of its glowing eyes
   eyes: 6,               // how many eyes (1 to 12)
-  size: 2,               // how big it is (1 to 3)
-  health: 3,             // how tough it is (1 to 10)
+  // Patrick, 2026-12-05: "2225 for all the stats"! The game has safety limits (see below), so huge numbers can't break it.
+  size: 2225,            // how big it is. The game's limit is 3 (bigger than that and it would not fit on the map)
+  speed: 2225,           // how fast it runs. 1 = a normal kaiju. The game's limit is 3
+  damage: 2225,          // how hard it bites. 1 = a normal kaiju. The game's limit is 5
+  health: 2225,          // how tough it is (1 to 10). OVER 10 = UNSTOPPABLE: you can't beat it, you have to survive
+                         // until it digs back down into the sand
 };

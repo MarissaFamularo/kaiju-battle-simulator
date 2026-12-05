@@ -948,8 +948,12 @@ export class Game {
     const num = (v, lo, hi, def) => Math.max(lo, Math.min(hi, Math.round(+v) || def));
     const k = new Kaiju(this, { cat: 5, type: 'stalker', x: THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z: THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, this.city.waterEdge + 120, B), from: 'ground' });
     k.name = String(SPIDER.name || 'ALIEN SPIDER').slice(0, 30).toUpperCase();
-    k.maxHp = k.hp = Math.round(k.hp * num(SPIDER.health, 1, 10, 3));
-    k.scale *= num(SPIDER.size, 1, 3, 2); k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale * 1.4; k.height = k.model.height * k.scale;
+    // Patrick's numbers, squeezed between a smallest and a biggest value (that's called "clamping")
+    const clamp = (v, lo, hi, def) => Math.max(lo, Math.min(hi, +v || def));
+    k.unstoppable = (+SPIDER.health || 3) > 10; // like Starzilla's 9999: you survive it instead of beating it
+    k.maxHp = k.hp = Math.round(k.hp * clamp(SPIDER.health, 1, 10, 3));
+    k.speed *= clamp(SPIDER.speed, 0.5, 3, 1); k.dmg *= clamp(SPIDER.damage, 0.5, 5, 1);
+    k.scale *= clamp(SPIDER.size, 1, 3, 2); k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale * 1.4; k.height = k.model.height * k.scale;
     k.root.traverse((o) => { if (o.isMesh) o.visible = false; }); // hide the normal kaiju
     let col = '#3a1a4a', eyeCol = '#ff2a2a'; try { col = '#' + new THREE.Color(SPIDER.color).getHexString(); } catch (e) { /* purple */ } try { eyeCol = '#' + new THREE.Color(SPIDER.eyeColor).getHexString(); } catch (e) { /* red */ }
     const H = k.model.height, R = k.model.radius;
@@ -991,6 +995,15 @@ export class Game {
     for (let i = 0; i < 3; i++) this.fx.ring(k.pos.clone().setY(k.pos.y + 3), 10, 220 + i * 120, 1 + i * 0.4, '#e2c890', 0.9);
     this.hud.alert(`A GIANT ${k.name} IS ATTACKING!`, 5, true);
     return k;
+  }
+
+  // the unstoppable spider gives up and digs back down into the sand
+  spiderDigs(k) {
+    if (!k || k.dead) return;
+    this.fx.dust(k.pos, 3, 30); this.shake(2, k.pos); audio.play('rumble');
+    for (let i = 0; i < 3; i++) this.fx.ring(k.pos.clone().setY(k.pos.y + 3), 10, 220 + i * 120, 1 + i * 0.4, '#e2c890', 0.9);
+    k.dead = true; k.removeMe = true;
+    this.hud.alert(`THE ${k.name} DUG BACK DOWN INTO THE SAND!`, 6, true);
   }
 
   // the spider's legs walk: every leg swings back and forth, out of step with its neighbours

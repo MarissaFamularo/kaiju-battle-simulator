@@ -382,3 +382,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Patrick: Unkhon "hid in a different galaxy" (mission 93 text says so).
 - Mission 94 "Alien Spider" (Patrick: "a giant alien spider attacks when it rises from the desert"): spawnSpider in game.js, a fast stalker kaiju with its body hidden and a spider built on top; sand pours off it as it rises. Numbers in SPIDER in src/patrick.js (legs, eyes, colours, size, health).
 - Patrick: the spider rose from the desert "to find Starzilla".
+- Patrick set the spider's stats to 2225 ("for all the stats"). Game clamps: size max 3, speed max 3, damage max 5; health over 10 = UNSTOPPABLE (takes no damage), so mission 94 becomes "survive 65 s until it digs back into the sand".

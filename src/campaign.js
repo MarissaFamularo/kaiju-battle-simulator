@@ -1798,12 +1798,15 @@ export const MISSIONS = [
     start(g, s) { s.t = 0; s.boss = null; },
     tick(g, s, dt) {
       s.t += dt;
+      // Patrick gave it 2225 health: UNSTOPPABLE. Then you just have to survive 60 seconds until it digs away.
+      if (s.boss && s.boss.unstoppable && !s.boss.dead && s.t >= 65) { g.spiderDigs(s.boss); s.dug = true; }
+      if (s.boss && s.boss.unstoppable && s.t >= 12 && !s.said) { s.said = true; g.nav.say('spiderUnstoppable', `The ${s.boss.name} is UNSTOPPABLE! Nothing can hurt it. Just stay alive until it gives up!`, 3, 0); }
       if (!s.boss && s.t >= 5) { s.boss = g.spawnSpider(); g.nav.say('spider', `A giant alien spider just rose up out of the desert sand! It has ${s.boss.spider.legs.length} legs, and it is hunting for Starzilla! Zap it with lightning, press 5!`, 3, 0); }
     },
-    goal: (g, s) => (!s.boss ? 'The sand is shaking...' : s.boss.dead ? 'You beat it!' : `Beat the ${s.boss.name}`),
+    goal: (g, s) => (!s.boss ? 'The sand is shaking...' : s.dug ? 'It dug back down!' : s.boss.dead ? 'You beat it!' : s.boss.unstoppable ? `It is UNSTOPPABLE! Survive (${Math.max(0, Math.ceil(65 - s.t))})` : `Beat the ${s.boss.name}`),
     done: (g, s) => s.boss && s.boss.dead && noneComing(g),
     failed: () => null,
-    win: 'The giant alien spider is down! It never found Starzilla. But why was it looking for him? What happens next? Patrick decides...',
+    win: 'The giant alien spider is gone! It never found Starzilla. But why was it looking for him? What happens next? Patrick decides...',
   },
 ];
 

@@ -557,6 +557,7 @@ export class Kaiju {
   takeDamage(amount, point, dir, opts = {}) {
     if (this.dead || this.emerging) return;
     const g = this.game;
+    if (this.unstoppable && this.spider) amount = 0; // Patrick's 2225 spider: nothing hurts it
     this.hp -= amount;
     if (opts.source === 'mech' || opts.source === 'pilot') this.aggro = 12;
     if (point) g.fx.blood(point, dir, opts.weak);
