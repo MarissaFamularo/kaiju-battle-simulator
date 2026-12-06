@@ -240,6 +240,7 @@ export const PLANET_4547B = {
   jumpKitPower: 24,        // how strong each boost is (6 to 60)
   lavaPools: 14,           // how many lava pools there are (0 to 40). Do not walk in them!
   lavaHurt: 20,            // how much lava hurts you every second (5 to 100)
+  fleetShips: 4,           // how many other Outcast ships crash in mission 138 (1 to 8)
   survivors: 8,            // how many survivors from the crash you find (2 to 20)
   hurt: 4,                 // how many of them are hurt and need your help (1 to 20)
 };

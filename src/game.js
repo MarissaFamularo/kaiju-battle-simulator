@@ -64,7 +64,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1553,6 +1553,68 @@ export class Game {
     }
   }
 
+  // PART 5 after 137: the SS Manila wreck stays where it crashed, smoking (like the Part 4 wreck)
+  placeManilaWreck() {
+    const B = this.city.places.base, wreckAt = new THREE.Vector3(B.x + 850, 0, B.z - 750); wreckAt.y = this.city.groundAt(wreckAt.x, wreckAt.z);
+    const ship = this.makeCapShip('#d8d0c0', '#5a4a3a', '#ffb03a');
+    ship.position.copy(wreckAt).setY(wreckAt.y + 120); ship.lookAt(wreckAt.x + 300, wreckAt.y - 120, wreckAt.z + 200); ship.rotateZ(0.35);
+    this.manilaScene = { t: 99, ship, wreckAt, crashed: true, done: true };
+    for (const t of [this.mechHeadTrophy, this.dragonHeadTrophy]) if (t && t.visible) t.visible = false;
+  }
+
+  // MISSION 138 (Patrick): "He sees the rest of the fleet crash, and the Outcast ship above him." The dark red ship that
+  // rammed the SS Manila hangs in the sky right over Cooper, smoking, and the other Outcast ships fall one by one.
+  startFleetFall(n) {
+    const p = this.pilot.pos, R = this.city.bound - 200;
+    const red = this.makeCapShip('#5a2a2a', '#2a1a1a', '#ff3a3a'); red.scale.setScalar(1.6);
+    red.position.set(p.x + 80, p.y + 650, p.z - 120); red.rotation.set(0.15, 0.6, 0.12);
+    const ships = [];
+    for (let i = 0; i < n; i++) {
+      const a = -1.2 + i * (2.4 / Math.max(1, n - 1)) + Math.PI * 0.75, d = 650 + (i % 3) * 180;
+      const to = new THREE.Vector3(THREE.MathUtils.clamp(p.x + Math.sin(a) * d, -R, R), 0, THREE.MathUtils.clamp(p.z + Math.cos(a) * d, -R, R)); to.y = this.city.groundAt(to.x, to.z);
+      const from = to.clone().add(new THREE.Vector3(-900 + Math.random() * 300, 1700 + i * 120, -700));
+      const sh = this.makeCapShip(i % 2 ? '#c8c0b0' : '#a8b0c0', '#4a4a50', '#ffb03a'); sh.scale.setScalar(1.1); sh.position.copy(from); sh.lookAt(to);
+      ships.push({ sh, from, to, at: 2.5 + i * 1.6, crashed: false });
+    }
+    this.input.enabled = false; this.input.keys.clear(); if (this.input.buttons) this.input.buttons.clear();
+    if (this.hud.cross) this.hud.cross.style.visibility = 'hidden';
+    this.debugCam = { pos: p.clone().add(new THREE.Vector3(-20, 10, 30)), look: red.position.clone() };
+    this.hud.alert('CUT SCENE', 3);
+    this.fleetFall = { t: 0, red, ships, end: 2.5 + n * 1.6 + 3, done: false };
+  }
+
+  updateFleetFall(dt) {
+    const s = this.fleetFall; if (!s) return;
+    if (Math.random() < 0.5) this.fx.glow(s.red.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 150, -20, (Math.random() - 0.5) * 250)), new THREE.Color('#6a6a72'), 90, 1.2); // the red ship is smoking
+    for (const q of s.ships) if (q.crashed && Math.random() < 0.25) this.fx.glow(q.to.clone().add(new THREE.Vector3((Math.random() - 0.5) * 120, 40 + Math.random() * 400, (Math.random() - 0.5) * 120)), new THREE.Color('#ff8a3a'), 140, 1.2);
+    if (s.done) return;
+    s.t += dt; const t = s.t;
+    if (!s.intro) { s.intro = true; this.nav.say('fleet1', `Look up, ${PLANET_4547B.soldier || 'Cooper'}. That red ship is the Outcast ship that rammed us. It is still up there... right above us.`, 3, 0); this.hud.alert('THE OUTCAST SHIP IS RIGHT ABOVE YOU', 4, true); }
+    let watching = null;
+    for (const q of s.ships) {
+      if (t < q.at) continue;
+      const k = Math.min(1, (t - q.at) / 2.6);
+      if (!q.crashed) {
+        q.sh.position.lerpVectors(q.from, q.to.clone().setY(q.to.y + 40), k * k); q.sh.rotation.z += dt * 0.5;
+        this.fx.glow(q.sh.position.clone(), new THREE.Color('#ff7a1a'), 90, 0.5);
+        watching = q.sh.position;
+        if (k >= 1) {
+          q.crashed = true; q.sh.position.copy(q.to).setY(q.to.y + 60); q.sh.lookAt(q.to.x + 200, q.to.y - 100, q.to.z); q.sh.rotateZ(0.4);
+          this.fx.flash(q.to.clone().setY(q.to.y + 60), '#ffb03a', 60000, 1.2); this.fx.explosion(q.to.clone().setY(q.to.y + 40), 3);
+          this.fx.ring(q.to.clone().setY(q.to.y + 5), 20, 500, 1.4, '#ff9a3a', 0.9); audio.play('explosion', null, 1.2); this.shake(0.8);
+          if (!s.said) { s.said = true; this.nav.say('fleet2', 'Oh no. The rest of the fleet is coming down too...', 3, 0); }
+          this.hud.alert('ANOTHER OUTCAST SHIP CRASHED!', 2, true);
+        }
+      }
+    }
+    if (t < 2.5) this.debugCam.look.lerp(s.red.position, 0.1);
+    else if (watching) this.debugCam.look.lerp(watching, 0.12);
+    if (t >= s.end) {
+      s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = '';
+      this.nav.say('fleet3', 'The whole fleet crashed on 4547B. There could be more survivors at those crash sites. Go check them! Follow the smoke.', 3, 0);
+    }
+  }
+
   // PLANET 4547B: "a lot of lava". Glowing lava pools on flat ground. Walking in one hurts!
   placeLava(n, avoid) {
     const col = new THREE.Color(PLANET_4547B.lavaColor || '#ff5a1a'), mat = new THREE.MeshBasicMaterial({ color: col });
@@ -2205,6 +2267,7 @@ enterRift(count = 1, unstable = false) {
       if (this.eyeScene) this.updateEyeScene(rawDt); // mission 96: Starzilla opens an eye
       if (this.crashScene) this.updateCrashScene(rawDt);
       if (this.manilaScene) this.updateManilaScene(rawDt);
+      if (this.fleetFall) this.updateFleetFall(rawDt);
       if (this.talk && this.mission && this.mission.p4547 && this.input.pressed('KeyT')) this.talk.toggle(); // part 5: the SS Manila crash
       if (this.lava) this.updateLava(rawDt); // part 4: the escape pod crash
       if (this.breakout) this.updateBreakout(rawDt); // mission 97: Starzilla breaks out of the ice

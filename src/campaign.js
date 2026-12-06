@@ -2131,9 +2131,39 @@ export const MISSIONS = [
     goal: (g, s) => (!s.list || !s.list.length ? 'Survive the crash' : `Help the hurt survivors (${s.helped}/${s.hurt})`),
     done: (g, s) => !!(s.list && s.list.length && s.helped >= s.hurt),
     failed: () => null,
-    win: 'You helped every hurt soldier from the SS Manila. You are all stuck on Planet 4547B together now. What happens next? Patrick decides...',
+    win: 'You helped every hurt soldier from the SS Manila. You are all stuck on Planet 4547B together now.',
+  },
+  // 138, Patrick: "He sees the rest of the fleet crash, and the Outcast ship above him."
+  {
+    title: 'The Fleet Falls', ...P5(),
+    brief: 'The SS Manila was not the only ship. The whole Outcast fleet was flying past 4547B. Look up, Cooper...',
+    start(g, s) {
+      p5Start(g);
+      g.startFleetFall(Math.max(1, Math.min(8, Math.round(+PLANET_4547B.fleetShips) || 4)));
+      s.sites = null; s.found = 0;
+    },
+    tick(g, s, dt) {
+      const p = g.pilot; if (!g.fleetFall || !g.fleetFall.done || !p || p.dead) return;
+      if (!s.sites) s.sites = g.fleetFall.ships.slice(0, 3).map((q) => { const d = q.to.clone().sub(p.pos).setY(0); const at = q.to.clone().addScaledVector(d.normalize(), -160); return { x: at.x, z: at.z, beacon: g.addBeacon(at.x, at.z, '#ffb03a'), done: false }; });
+      for (const c of s.sites) if (!c.done && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 25) {
+        c.done = true; s.found++; g.scene.remove(c.beacon);
+        g.hud.alert(`CRASH SITE CHECKED (${s.found}/${s.sites.length})`, 3, true);
+        g.nav.say('site' + s.found, s.found === 1 ? 'Two Outcast soldiers made it out of this one! They are coming with us.' : s.found === 2 ? 'Nobody here... just broken metal and fire.' : 'One more survivor! And look: these crash sites are full of parts. We could build something with them...', 3, 0);
+      }
+    },
+    goal: (g, s) => (!s.sites ? 'Watch the sky' : `Check the crash sites (${s.found}/${s.sites.length})`),
+    done: (g, s) => !!(s.sites && s.found >= s.sites.length),
+    win: 'The whole Outcast fleet is down on 4547B. And that red ship is still hanging in the sky above you. What happens next? Patrick decides...',
   },
 ];
+
+// Part 5 helpers: every mission after 137 starts on foot next to the SS Manila wreck, with lava all around.
+function P5() { return { part: 22, pandora: true, p4547: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null }; }
+function p5Start(g) {
+  g.placeManilaWreck(); g.goOnFoot();
+  const B = g.city.places.base, W = g.manilaScene.wreckAt;
+  g.placeLava(Math.max(0, Math.min(40, Math.round(+PLANET_4547B.lavaPools) || 0)), [{ x: B.x, z: B.z, r: 200 }, { x: W.x, z: W.z, r: 260 }]);
+}
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.
 function planetSky(g) {
