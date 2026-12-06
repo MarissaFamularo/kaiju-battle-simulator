@@ -230,6 +230,7 @@ export const RING_MOON = {
 export const PLANET_4547B = {
   name: 'PLANET 4547B',    // the planet's name
   shipName: 'SS MANILA',   // your ship
+  navigator: 'Atles',      // the new navigator you can talk to (Patrick named it)
   soldier: 'Cooper',       // your soldier's name (Patrick: "the soldier is Cooper")
   grassColor: '#4a9a3a',   // the colour of the grass
   seaColor: '#2a6ad8',     // the colour of the sea

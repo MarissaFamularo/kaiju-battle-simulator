@@ -412,3 +412,6 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - "Other survivors: some are dead, others are hurt, others are alive." Mission 137 The Manila Falls: help the hurt survivors (stand next to them for 2 s). Lost crew are only mentioned, never shown.
 - "It shows you running in the cut scene": `startManilaScene` ends with you running from the wreck (`pilot.autoRun`).
 - Numbers: `PLANET_4547B` in patrick.js. Only 137 built so far. Next: a new navigator you can talk to (Patrick).
+- Patrick: "running inside the ship, not outside, and he gets in an escape pod": the cut scene now goes inside a corridor of the SS Manila (built high in the sky, out of sight), Cooper runs to the pod, the pod falls to 4547B.
+- The soldier is COOPER (`PLANET_4547B.soldier`). The new navigator is ATLES (`PLANET_4547B.navigator`): press T or tap TALK to ask questions (src/ui/talk.js). Answers use the live game (distance to wreck, nearest lava, current goal).
+- Story arc for Part 5 (Patrick): "Cooper goes from a soldier to a pilot." Later missions should give him a mech.

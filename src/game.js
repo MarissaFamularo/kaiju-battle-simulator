@@ -23,6 +23,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
+import { TalkMenu } from './ui/talk.js';
 import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1416,8 +1417,8 @@ export class Game {
   }
 
 
-  // PART 5 OPENING (Patrick, 2026-12-06): "The Outcast. Now you are a soldier on the SS Manila." "The ship crashes:
-  // an Outcast ship crashes into the SS Manila." It comes down on Planet 4547B and you climb out of the wreck.
+  // PART 5 OPENING (Patrick, 2026-12-06): "The Outcast. Now you are a soldier on the SS Manila." "An Outcast ship crashes
+  // into the SS Manila." "Running inside the ship, not outside, and he gets in an escape pod." The pod lands on 4547B.
   startManilaScene() {
     const m = this.mech, B = this.city.places.base;
     if (this.nav.clear) this.nav.clear();
@@ -1430,12 +1431,45 @@ export class Game {
     const hit = new THREE.Vector3(wreckAt.x - 900, wreckAt.y + 1300, wreckAt.z - 1400);
     const shipFrom = hit.clone().add(new THREE.Vector3(-1800, 0, 600)), otherFrom = hit.clone().add(new THREE.Vector3(600, 500, -1900));
     ship.position.copy(shipFrom); ship.lookAt(hit); other.position.copy(otherFrom); other.lookAt(hit);
+    // INSIDE the SS Manila (Patrick: "running inside the ship, not outside"): a corridor, high up out of sight
+    const C = new THREE.Vector3(B.x, 3200, B.z), hall = new THREE.Group(); hall.position.copy(C); hall.visible = false;
+    const mat = (c) => new THREE.MeshBasicMaterial({ color: c, fog: false });
+    const box = (w, h, d, c, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); o.position.set(x, y, z); hall.add(o); return o; };
+    const LEN = 220;
+    box(LEN, 1, 16, '#3a3e48', LEN / 2, 0, 0); box(LEN, 1, 16, '#2a2e38', LEN / 2, 13, 0);   // floor, ceiling
+    box(LEN, 13, 1, '#5a606e', LEN / 2, 6.5, -8); box(LEN, 13, 1, '#555b68', LEN / 2, 6.5, 8); // walls
+    const alarms = [];
+    for (let x = 10; x < LEN; x += 22) {
+      box(1.5, 13, 1.4, '#8a909e', x, 6.5, -7.6); box(1.5, 13, 1.4, '#8a909e', x, 6.5, 7.6);  // wall ribs
+      alarms.push(box(4, 0.6, 2, '#ff2a2a', x + 11, 12.6, 0));                                   // red alarm lights
+    }
+    box(1, 13, 16, '#1a1a22', LEN + 14, 6.5, 0);                                                 // the end wall
+    const pod = this.makePod(); pod.position.set(LEN + 6, 5, 0); pod.rotation.set(0, 0, Math.PI / 2); hall.add(pod);
+    const door = box(0.4, 9, 9, '#38d8ff', LEN + 13.4, 6, 0);                                     // the glowing pod hatch
+    // Cooper, running (a little stand-in figure; the real soldier climbs out of the pod on the planet)
+    const runner = new THREE.Group(), suit = mat('#2a5ad8');
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 2.2, 4, 8), suit); body.position.y = 4.2; runner.add(body);
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 8), mat('#c8f0ff')); helm.position.y = 6.6; runner.add(helm);
+    const legs = [-0.6, 0.6].map((z) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.6, 0.8), suit); l.geometry.translate(0, -1.3, 0); l.position.set(0, 2.8, z); runner.add(l); return l; });
+    runner.position.set(6, 0.5, 0); runner.rotation.y = Math.PI / 2; hall.add(runner);
+    this.scene.add(hall);
+    // the escape pod that falls to the planet, and where it lands
+    const fallPod = this.makePod(); fallPod.scale.setScalar(4); fallPod.visible = false; this.scene.add(fallPod);
+    const podAt = new THREE.Vector3(B.x + 60, 0, B.z + 40); podAt.y = this.city.groundAt(podAt.x, podAt.z);
     this.input.enabled = false; this.input.keys.clear(); if (this.input.buttons) this.input.buttons.clear();
     if (this.hud.cross) this.hud.cross.style.visibility = 'hidden';
     const watch = new THREE.Vector3(B.x - 260, 0, B.z + 330); watch.y = this.city.groundAt(watch.x, watch.z) + 60;
-    this.debugCam = { pos: watch, look: hit.clone() };
+    this.debugCam = { pos: watch.clone(), look: hit.clone() };
     this.hud.alert('CUT SCENE', 3);
-    this.manilaScene = { t: 0, ship, other, shipFrom, otherFrom, hit, wreckAt, done: false };
+    this.manilaScene = { t: 0, ship, other, shipFrom, otherFrom, hit, wreckAt, hall, C, LEN, alarms, runner, legs, door, fallPod, podAt, watch, done: false };
+  }
+
+  makePod() {
+    const pod = new THREE.Group();
+    pod.add(new THREE.Mesh(new THREE.CapsuleGeometry(4, 6, 6, 12), new THREE.MeshBasicMaterial({ color: '#e8ecf0', fog: false })));
+    const win = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ color: '#38d8ff', fog: false })); win.position.set(0, 2, 3.2); pod.add(win);
+    pod.scale.setScalar(1.6);
+    return pod;
   }
 
   updateManilaScene(dt) {
@@ -1446,9 +1480,10 @@ export class Game {
     }
     if (s.done) return;
     s.t += dt; const t = s.t, fire = new THREE.Color('#ff7a1a');
-    const name = String(PLANET_4547B.shipName || 'SS MANILA');
-    if (t < 4) { // two Outcast ships, flying... too close
-      if (!s.intro) { s.intro = true; this.hud.alert(`THE OUTCAST FLEET. YOU ARE ${String(PLANET_4547B.soldier || 'Cooper').toUpperCase()}, A SOLDIER ON THE ${name}.`, 5, true); this.nav.say('manila1', `This is the ${name}, flying with the Outcast fleet. Wait... that other ship is coming straight at us!`, 3, 0); }
+    const name = String(PLANET_4547B.shipName || 'SS MANILA'), coop = String(PLANET_4547B.soldier || 'Cooper');
+    // 0-4: outside. Two Outcast ships, flying... too close
+    if (t < 4) {
+      if (!s.intro) { s.intro = true; this.hud.alert(`THE OUTCAST FLEET. YOU ARE ${coop.toUpperCase()}, A SOLDIER ON THE ${name}.`, 5, true); this.nav.say('manila1', `This is the ${name}, flying with the Outcast fleet. Wait... that other ship is coming straight at us!`, 3, 0); }
       const k = t / 4; s.ship.position.lerpVectors(s.shipFrom, s.hit, k); s.other.position.lerpVectors(s.otherFrom, s.hit, k);
       this.debugCam.look.lerp(s.hit.clone().lerp(s.ship.position, 0.5), 0.1);
     } else if (!s.bang) { // CRASH in the sky
@@ -1456,19 +1491,48 @@ export class Game {
       this.fx.flash(s.hit, '#ffb03a', 90000, 1.5); this.fx.explosion(s.hit, 5); for (let i = 0; i < 3; i++) this.fx.ring(s.hit, 30, 700 + i * 250, 1.4, '#ffd23a', 0.9);
       audio.play('explosion', null, 1.6); this.shake(1.2);
       this.hud.alert('THE OUTCAST SHIP CRASHED INTO THE ' + name + '!', 4, true);
-      this.nav.say('manila2', 'MAYDAY! MAYDAY! We are hit! We are going down on Planet 4547B! Hold on!', 3, 0);
-      s.ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffb03a', transparent: true, opacity: 0.9, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
-      s.ball.position.copy(s.hit); this.scene.add(s.ball); s.ballT = 0; s.fallFrom = s.ship.position.clone(); s.otherFall = s.other.position.clone();
+      s.fallFrom = s.ship.position.clone(); s.otherFall = s.other.position.clone();
     }
-    if (s.ball) { s.ballT += dt; const k = s.ballT / 2; s.ball.scale.setScalar(60 + 500 * Math.sqrt(Math.min(1, k))); s.ball.material.opacity = 0.9 * Math.max(0, 1 - k); if (k >= 1) { this.scene.remove(s.ball); s.ball = null; } }
-    if (t >= 4 && t < 9) { // both ships fall, on fire
-      const k = (t - 4) / 5;
-      s.ship.position.lerpVectors(s.fallFrom, s.wreckAt.clone().setY(s.wreckAt.y + 30), k * k); s.ship.rotation.z += dt * 0.4;
-      s.other.position.lerpVectors(s.otherFall, s.otherFall.clone().add(new THREE.Vector3(2600, -1700, -1200)), k); s.other.rotation.x += dt * 0.5;
-      for (let i = 0; i < 3; i++) this.fx.glow(s.ship.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 200, (Math.random() - 0.5) * 80, (Math.random() - 0.5) * 300)), fire, 110, 0.6);
-      this.fx.glow(s.other.position.clone(), fire, 160, 0.6);
-      this.debugCam.look.lerp(s.ship.position, 0.15);
-    } else if (t >= 9 && !s.crashed) { // the SS Manila hits the ground
+    // the ships fall the whole time we are inside (you see the end of it when we come back out)
+    if (t >= 4 && t < 15) {
+      const k = (t - 4) / 11;
+      s.ship.position.lerpVectors(s.fallFrom, s.wreckAt.clone().setY(s.wreckAt.y + 30), k * k); s.ship.rotation.z += dt * 0.25;
+      s.other.position.lerpVectors(s.otherFall, s.otherFall.clone().add(new THREE.Vector3(2600, -1700, -1200)), Math.min(1, k * 1.5)); s.other.rotation.x += dt * 0.5;
+      if (Math.random() < 0.5) this.fx.glow(s.ship.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 200, 0, (Math.random() - 0.5) * 300)), fire, 110, 0.6);
+    }
+    // 4.6-10.5: INSIDE the ship. Cooper runs down the corridor to the escape pod (Patrick: "running inside the ship")
+    if (t >= 4.6 && t < 10.5) {
+      if (!s.inside) { s.inside = true; s.hall.visible = true; this.nav.say('manila2', `MAYDAY! We are hit! ${coop}, RUN to the escape pods! GO GO GO!`, 3, 0); this.hud.alert('RUN TO THE ESCAPE POD!', 4, true); }
+      const k = Math.min(1, (t - 4.6) / 5), x = 6 + k * (s.LEN - 4);
+      s.runner.position.x = x; s.runner.position.z = Math.sin(t * 9) * 0.4;
+      s.legs[0].rotation.z = Math.sin(t * 14) * 0.9; s.legs[1].rotation.z = -Math.sin(t * 14) * 0.9;
+      s.hall.rotation.x = Math.sin(t * 3) * 0.04; // the ship shakes as it falls
+      const on = Math.floor(t * 4) % 2 === 0; for (const a of s.alarms) a.material.color.set(on ? '#ff2a2a' : '#3a0a0a');
+      s.door.material.color.set(Math.floor(t * 6) % 2 ? '#38d8ff' : '#a8f0ff');
+      if (Math.random() < 0.3) this.shake(0.4);
+      const wp = s.hall.localToWorld(new THREE.Vector3(x, 0, 0));
+      this.debugCam.pos.copy(s.hall.localToWorld(new THREE.Vector3(x - 22, 8, 3)));
+      this.debugCam.look.copy(wp).setY(wp.y + 5);
+      if (k >= 1 && !s.inPod) { s.inPod = true; s.runner.visible = false; this.hud.alert(`${coop.toUpperCase()} MADE IT INTO THE ESCAPE POD!`, 3, true); audio.play('stomp', null, 1); }
+    }
+    // 10.5: back outside. The pod shoots out of the falling ship
+    if (t >= 10.5 && !s.launched) {
+      s.launched = true; s.hall.visible = false; this.scene.remove(s.hall);
+      s.fallPod.visible = true; s.podFrom = s.ship.position.clone(); s.fallPod.position.copy(s.podFrom);
+      this.debugCam.pos.copy(s.watch); this.debugCam.look.copy(s.ship.position);
+      this.nav.say('manila3', 'POD AWAY! Hold on tight!', 3, 0);
+    }
+    if (t >= 10.5 && t < 14) { // the pod falls toward the ground
+      const k = (t - 10.5) / 3.5; s.fallPod.position.lerpVectors(s.podFrom, s.podAt.clone().setY(s.podAt.y + 4), k); s.fallPod.rotation.x += dt * 3;
+      for (let i = 0; i < 2; i++) this.fx.glow(s.fallPod.position.clone(), fire, 70, 0.8); // a bright fiery trail, so you can see it
+      this.debugCam.look.lerp(s.fallPod.position, 0.2);
+    }
+    if (t >= 14 && !s.landed) {
+      s.landed = true; s.fallPod.position.copy(s.podAt).setY(s.podAt.y + 4); s.fallPod.rotation.set(1.2, 0.4, 0);
+      this.fx.ring(s.podAt.clone().setY(s.podAt.y + 2), 6, 120, 1, '#e8dcc0', 0.9); this.fx.dust(s.podAt, 1.5, 12); audio.play('stomp', s.podAt, 1.2); this.shake(1);
+      this.hud.alert('THE ESCAPE POD LANDED!', 3, true);
+    }
+    if (t >= 15 && !s.crashed) { // and far away, the SS Manila hits the ground
       s.crashed = true; s.other.visible = false;
       s.ship.position.copy(s.wreckAt).setY(s.wreckAt.y + 120); s.ship.lookAt(s.wreckAt.x + 300, s.wreckAt.y - 120, s.wreckAt.z + 200); s.ship.rotateZ(0.35);
       this.fx.flash(s.wreckAt.clone().setY(s.wreckAt.y + 80), '#ffb03a', 80000, 1.5); this.fx.explosion(s.wreckAt.clone().setY(s.wreckAt.y + 40), 4);
@@ -1476,27 +1540,16 @@ export class Game {
       audio.play('explosion', null, 1.5); this.shake(2);
       this.hud.alert(`THE ${name} CRASHED ON ${String(PLANET_4547B.name || 'PLANET 4547B')}!`, 4, true);
     }
-    if (t >= 9 && t < 11) this.debugCam.look.lerp(s.wreckAt.clone().setY(s.wreckAt.y + 80), 0.2);
-    // Patrick: "It shows you running in the cut scene." You jump out of the wreck and RUN as it blows up behind you.
-    if (t >= 11 && !s.out) {
+    if (t >= 15 && t < 17) this.debugCam.look.lerp(s.wreckAt.clone().setY(s.wreckAt.y + 80), 0.15);
+    if (t >= 17 && !s.out) { // Cooper climbs out of the pod
       s.out = true;
-      const B = this.city.places.base, at = s.wreckAt.clone().lerp(new THREE.Vector3(B.x, 0, B.z), 0.55); at.y = this.city.groundAt(at.x, at.z) + 4;
-      this.pilot = new Pilot(this, this.cfg, at); this.pilot.vel.set(0, 8, 0);
-      this.pilot.autoRun = Math.atan2(B.x - at.x, B.z - at.z); // run toward the camera, away from the fire
-      this.nav.say('manila3', `${PLANET_4547B.soldier || 'Cooper'}, GET OUT! RUN! The ship is going to blow!`, 3, 0);
-      s.snap = true;
+      this.pilot = new Pilot(this, this.cfg, s.podAt.clone().setY(s.podAt.y + 8)); this.pilot.vel.set(5, 10, 5);
     }
-    if (t >= 12.5 && !s.boom2) { s.boom2 = true; this.fx.explosion(s.wreckAt.clone().setY(s.wreckAt.y + 60), 3.5); audio.play('explosion', null, 1.3); this.shake(1.2); }
-    if (s.out && this.pilot) {
-      const pp = this.pilot.pos; this.debugCam.look.lerp(pp.clone().setY(pp.y + 8), 0.25); // a bit above you, so the burning wreck shows behind
-      const back = new THREE.Vector3(Math.sin(this.pilot.autoRun || 0), 0, Math.cos(this.pilot.autoRun || 0));
-      const want = pp.clone().addScaledVector(back, 30).add(new THREE.Vector3(back.z * 12, 4, -back.x * 12));
-      if (s.snap) { s.snap = false; this.debugCam.pos.copy(want); this.debugCam.look.copy(pp).setY(pp.y + 8); } else this.debugCam.pos.lerp(want, 0.2); // in front of you, watching you run
-    }
-    if (t >= 15) {
+    if (s.out && this.pilot) this.debugCam.look.lerp(this.pilot.pos.clone().setY(this.pilot.pos.y + 2), 0.2);
+    if (t >= 19) {
       s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = '';
-      if (this.pilot) { this.pilot.autoRun = null; this.view.yaw = Math.atan2(s.wreckAt.x - this.pilot.pos.x, s.wreckAt.z - this.pilot.pos.z) + Math.PI; }
-      this.nav.say('manila4', `You made it, ${PLANET_4547B.soldier || 'Cooper'}!` + ' Look around, soldier. Other survivors are out here, and some of them are hurt. Go help them! And watch out for the LAVA.', 3, 0);
+      if (this.pilot) this.view.yaw = Math.atan2(s.wreckAt.x - this.pilot.pos.x, s.wreckAt.z - this.pilot.pos.z);
+      this.nav.say('manila4', `You made it, ${coop}! Look around, soldier. Other survivors are out here, and some of them are hurt. Go help them! And watch out for the LAVA.`, 3, 0);
     }
   }
 
@@ -2151,7 +2204,8 @@ enterRift(count = 1, unstable = false) {
       if (this.iceScene) this.updateIceScene(rawDt);
       if (this.eyeScene) this.updateEyeScene(rawDt); // mission 96: Starzilla opens an eye
       if (this.crashScene) this.updateCrashScene(rawDt);
-      if (this.manilaScene) this.updateManilaScene(rawDt); // part 5: the SS Manila crash
+      if (this.manilaScene) this.updateManilaScene(rawDt);
+      if (this.talk && this.mission && this.mission.p4547 && this.input.pressed('KeyT')) this.talk.toggle(); // part 5: the SS Manila crash
       if (this.lava) this.updateLava(rawDt); // part 4: the escape pod crash
       if (this.breakout) this.updateBreakout(rawDt); // mission 97: Starzilla breaks out of the ice
       for (const k of this.kaijus) if (k.spider && !k.dead) this.walkSpider(k, rawDt); // the alien spider's legs // the ice mech movie at the end of mission 91
@@ -2359,6 +2413,12 @@ enterRift(count = 1, unstable = false) {
     this.app.onPlayStart();
     // Patrick: "It shows the mech before you get it." On the Ring Moon you have no mech until mission 133.
     const noMech = this.mode === 'campaign' && this.mission && (this.mission.ringmoon || this.mission.p4547) && !this.mission.needsMech;
+    // Part 5: the new navigator, ATLES, that you can talk to (Patrick). Everywhere else it is still Nova.
+    const p5 = this.mode === 'campaign' && this.mission && this.mission.p4547;
+    { const nn = document.getElementById('nav-name'); if (nn) nn.textContent = p5 ? `NAVIGATOR ${String(PLANET_4547B.navigator || 'Atles').toUpperCase()}` : 'NAVIGATOR NOVA'; }
+    this.nav.pitch = p5 ? 0.8 : 1.1;
+    if (!this.talk) this.talk = new TalkMenu(this);
+    this.talk.setVisible(!!p5);
     if (noMech) this.mech.root.visible = false;
     else this.nav.say('touchdown', `Touchdown! ${this.cfg.name} is in the city. Move with W A S D and look with the mouse.`, 3, 0);
     this.stats.start = this.time;
@@ -2805,6 +2865,7 @@ enterRift(count = 1, unstable = false) {
   }
 
   stop() {
+    if (this.talk) this.talk.setVisible(false);
     this.spawnMenu.close();
     this.hud.show(false);
     this.hud.clearTransient();

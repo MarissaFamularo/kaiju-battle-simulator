@@ -55,7 +55,7 @@ export class Navigator {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(msg.text);
         if (this.voice) u.voice = this.voice;
-        u.rate = 1.08; u.pitch = 1.1; u.volume = 0.9;
+        u.rate = 1.08; u.pitch = this.pitch || 1.1; u.volume = 0.9;
         window.speechSynthesis.speak(u);
       } catch (e) { /* speech not available */ }
     }
