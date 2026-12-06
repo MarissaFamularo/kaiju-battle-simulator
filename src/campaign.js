@@ -21,7 +21,7 @@ import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9 } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3218,6 +3218,80 @@ export const MISSIONS = [
     failed: () => null,
     win: 'UNKHON IS DEAD! The Planet Ships and the mechs from every reality beat him together, with Patrick and his co-pilot Cooper 2.0 leading the way. Cooper would be proud. END OF CHAPTER 8: REALITY\'S CALLING!',
   },
+  // ================= CHAPTER 9 (Patrick: "A vision. They find that Cooper is on 4547B, and the Planet Ships head there.") =================
+  {
+    title: 'The Vision', ...RC({ ships: 3 }), unkhon: false, part: 29, endTitle: 'COOPER IS ALIVE!',
+    brief: 'Chapter 9! Unkhon is dead, and his body made a giant crater. Cooper 2.0 says he can feel something strange down there. Walk to the crater and find out what it is.',
+    start(g, s) {
+      rCommon(g, s); planetShips(g, s); const c = g.city.places.base;
+      const d = Math.max(150, Math.min(1500, +CHAPTER9.craterDistance || 500));
+      s.site = { x: c.x + d * 0.6, z: c.z - d * 0.8 }; s.beacon = g.addBeacon(s.site.x, s.site.z, '#b07dff'); s.step = 0; s.v = 0; s.sent = 0;
+      g.hud.alert('CHAPTER 9', 4, true);
+      g.nav.say('v0', 'COOPER 2.0: Patrick... I feel something at the crater where Unkhon fell. Something about... me. Let us go look.', 3, 0);
+    },
+    tick(g, s, dt) {
+      if (s.step === 0) { // walk to the crater, Unkhon's last Gulpers try to stop you
+        rWave(g, s, dt, { alive: 1, total: 3 });
+        if (Math.hypot(g.mech.pos.x - s.site.x, g.mech.pos.z - s.site.z) < 90) { s.step = 1; g.scene.remove(s.beacon); audio.play('uiBig'); visionOn(); }
+        return;
+      }
+      if (s.step === 1) { // THE VISION: a picture shows up in Cooper 2.0's mind
+        s.v += dt; const T = Math.max(5, Math.min(30, +CHAPTER9.visionSeconds || 12));
+        const lines = ['COOPER 2.0 IS HAVING A VISION...', 'A planet of fire and lava... PLANET 4547B', 'A crashed ship. Someone is waving next to it...', 'IT IS COOPER! THE REAL COOPER IS ALIVE!'];
+        const n = Math.min(lines.length - 1, Math.floor(s.v / (T / lines.length)));
+        const el = document.getElementById('kbs-vision-text'); if (el && el.textContent !== lines[n]) el.textContent = lines[n];
+        const man = document.getElementById('kbs-vision-cooper'); if (man) man.style.opacity = n >= 2 ? '1' : '0';
+        if (s.v > T) { const d = document.getElementById('kbs-vision'); if (d) d.remove(); s.step = 2; s.c = 0; g.hud.alert('COOPER IS ALIVE!', 5, true); g.nav.say('v1', 'COOPER 2.0: He is alive, Patrick! The real Cooper is on Planet 4547B. Planet Ships... set course for 4547B!', 3, 0); }
+        return;
+      }
+      s.c += dt; // the Planet Ships turn and fly off to 4547B
+      if (s.pships) for (const sh of s.pships) { sh.position.y += dt * 60 * Math.min(1, s.c / 2); sh.position.x += dt * 260 * Math.max(0, s.c - 1.5); }
+    },
+    goal: (g, s) => (s.step === 0 ? 'Walk to the crater where Unkhon fell' : s.step === 1 ? '...' : 'The Planet Ships are leaving for 4547B!'),
+    done: (g, s) => s.step === 2 && s.c > 5 && noneComing(g),
+    failed: () => null,
+    win: 'Cooper is ALIVE, on Planet 4547B! The Planet Ships are on their way. Hang on, Cooper. We are coming.',
+  },
+  // Patrick: "They find where Cooper is and head there."
+  {
+    title: 'Planet 4547B', ...C9(), brief: 'The Planet Ships are over Planet 4547B, the planet of fire and lava. Cooper is down here somewhere! Scan the glowing spots to pick up his signal. Watch out: the Outcast still guards this planet.',
+    start(g, s) {
+      c9Start(g, s); const c = g.city.places.base, n = Math.max(1, Math.min(6, Math.round(+CHAPTER9.scanSpots) || 3));
+      s.sites = [...Array(n)].map((_, i) => { const a = i * (Math.PI * 2 / n) + 0.5, d = 320 + i * 60; const p = safeSpot(g, c.x + Math.sin(a) * d, c.z + Math.cos(a) * d); return { ...p, b: g.addBeacon(p.x, p.z, '#7dffea'), done: false }; });
+      s.found = 0; s.foes = [];
+      g.nav.say('c9a', 'COOPER 2.0: We made it to 4547B! Walk to each glowing spot and the scanner will listen for Cooper.', 3, 0);
+    },
+    tick(g, s, dt) {
+      for (const st of s.sites) if (!st.done && Math.hypot(g.mech.pos.x - st.x, g.mech.pos.z - st.z) < 70) {
+        st.done = true; s.found++; g.scene.remove(st.b); audio.play('uiBig');
+        g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 6, 110, 1, '#7dffea', 0.9);
+        if (s.found < s.sites.length) { g.hud.alert(`SCANNING... ${s.found}/${s.sites.length}`, 3); s.foes.push(g.spawnOutcastMech(900, OUTCAST.mechColor || '#b8202a')); g.hud.alert('OUTCAST MECH!', 2); }
+        else { g.hud.alert("COOPER'S SIGNAL FOUND!", 5, true); g.nav.say('c9b', 'COOPER 2.0: I hear him! The signal is coming from far away, past the lava. Beat these Outcasts and we will head there.', 3, 0); s.foes.push(g.spawnOutcastMech(900, OUTCAST.mechColor || '#b8202a')); }
+      }
+    },
+    goal: (g, s) => (s.found < s.sites.length ? `Scan for Cooper's signal (${s.found}/${s.sites.length})` : 'Beat the Outcast mechs'),
+    done: (g, s) => s.found >= s.sites.length && noneComing(g),
+    win: "We found Cooper's signal! He is far away, on the other side of the lava. Next: head there.",
+  },
+  {
+    title: 'Heading to Cooper', ...C9(), brief: "Cooper's signal is far away across Planet 4547B. Follow the green light to find him. The Outcast will keep dropping mechs to stop you. Keep going!",
+    start(g, s) {
+      c9Start(g, s); const c = g.city.places.base, d = Math.max(500, Math.min(2500, +CHAPTER9.cooperDistance || 1400)), R = g.city.bound - 200;
+      const p = safeSpot(g, THREE.MathUtils.clamp(c.x - d * 0.7, -R, R), THREE.MathUtils.clamp(c.z - d * 0.7, -R, R));
+      let col = '#3aff7a'; try { col = new THREE.Color(CHAPTER9.signalColor).getStyle(); } catch (e) { /* keep */ }
+      s.to = p; s.b = g.addBeacon(p.x, p.z, col); s.w = 6; s.got = false; s.start = Math.hypot(g.mech.pos.x - p.x, g.mech.pos.z - p.z);
+      g.nav.say('c9c', "COOPER 2.0: Follow the green light. That is Cooper's signal. Do not stop!", 3, 0);
+    },
+    tick(g, s, dt) {
+      if (s.got) return;
+      s.w -= dt; if (s.w <= 0 && living(g).length < 2) { s.w = Math.max(4, Math.min(60, +CHAPTER9.outcastEvery || 12)); g.spawnOutcastMech(900, OUTCAST.mechColor || '#b8202a'); g.hud.alert('OUTCAST MECH DROPPING IN!', 2); }
+      const d = Math.hypot(g.mech.pos.x - s.to.x, g.mech.pos.z - s.to.z); s.left = d;
+      if (d < 80) { s.got = true; g.scene.remove(s.b); audio.play('uiBig'); g.hud.alert('WE ARE HERE!', 5, true); g.nav.say('c9d', 'COOPER 2.0: This is it. The signal is right here. Cooper... are you here?', 3, 0); }
+    },
+    goal: (g, s) => (s.got ? 'Beat what is left' : `Follow Cooper's signal (${Math.round(s.left || s.start || 0)} m to go)`),
+    done: (g, s) => s.got && noneComing(g),
+    win: "You made it to Cooper's signal! It is coming from right here...",
+  },
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
@@ -3286,6 +3360,41 @@ function shipBeams(g, s, at) { // the Planet Ships' giant guns fire down at Unkh
   const sh = s.pships[Math.floor(Math.random() * s.pships.length)], from = sh.position.clone().setY(sh.position.y - 120);
   let col = new THREE.Color('#7dffea'); try { col = new THREE.Color(FINAL.shipBeamColor); } catch (e) { /* keep */ }
   for (let i = 0; i <= 16; i++) g.fx.glow(from.clone().lerp(at, i / 16), col, 60, 0.15);
+}
+// Cooper 2.0's vision: a dreamy picture over the whole screen (planet 4547B, a crashed ship, and Cooper waving)
+function visionOn() {
+  const old = document.getElementById('kbs-vision'); if (old) old.remove();
+  let col = '#b07dff'; try { col = new THREE.Color(CHAPTER9.visionColor).getStyle(); } catch (e) { /* keep */ }
+  const d = document.createElement('div'); d.id = 'kbs-vision';
+  d.style.cssText = `position:fixed;inset:0;z-index:50;pointer-events:none;background:radial-gradient(circle at 50% 45%, #2a0b06 0%, #120418 55%, ${col} 140%);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 30px system-ui;color:#fff;letter-spacing:3px;text-shadow:0 0 12px ${col};animation:kbsv 1.5s ease-in-out infinite alternate`;
+  d.innerHTML = `<style>@keyframes kbsv{from{filter:blur(1px) brightness(.9)}to{filter:blur(0) brightness(1.15)}}</style>
+    <div style="position:relative;width:260px;height:260px;margin-bottom:28px">
+      <div style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 35%, #ffb43a, #c8401a 45%, #3a0c06 80%);box-shadow:0 0 60px #ff6a2a"></div>
+      <svg id="kbs-vision-cooper" viewBox="0 0 160 90" style="position:absolute;left:50px;top:120px;width:160px;height:90px;opacity:0;transition:opacity 1s">
+        <polygon points="5,80 60,55 95,62 70,85" fill="#5a6470" stroke="#cfe" stroke-width="2"/><line x1="60" y1="55" x2="48" y2="38" stroke="#cfe" stroke-width="3"/>
+        <circle cx="120" cy="40" r="7" fill="#ffe2b8"/><line x1="120" y1="47" x2="120" y2="68" stroke="#fff" stroke-width="4"/>
+        <line x1="120" y1="68" x2="112" y2="84" stroke="#fff" stroke-width="4"/><line x1="120" y1="68" x2="128" y2="84" stroke="#fff" stroke-width="4"/>
+        <line x1="120" y1="53" x2="108" y2="62" stroke="#fff" stroke-width="4"/><line x1="120" y1="53" x2="134" y2="34" stroke="#fff" stroke-width="4"><animate attributeName="x2" values="134;140;134" dur="0.6s" repeatCount="indefinite"/></line>
+      </svg>
+    </div>
+    <div id="kbs-vision-text"></div>`;
+  document.body.append(d);
+}
+// Chapter 9 on Planet 4547B: in your mech (mechHere), lava all around, the Planet Ships in the sky
+function C9() { return { part: 29, pandora: true, p4547: true, mechHere: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null }; }
+function c9Start(g, s) {
+  const B = g.city.places.base;
+  g.placeLava(Math.max(0, Math.min(40, Math.round(+PLANET_4547B.lavaPools) || 0)), [{ x: B.x, z: B.z, r: 260 }]);
+  planetShips(g, s);
+}
+function safeSpot(g, x, z) { // move a spot out of the lava and onto dry land
+  const lava = (g.lava && g.lava.pools) || [];
+  for (let i = 0; i < 40; i++) {
+    const wet = lava.find((q) => Math.hypot(q.x - x, q.z - z) < q.r + 60);
+    if (!wet && g.city.groundAt(x, z) > 2) break;
+    x += (Math.random() - 0.5) * 160; z += (Math.random() - 0.5) * 160;
+  }
+  return { x, z };
 }
 function fin(m, o = {}) { // add the Planet Ships to a mission
   const start = m.start, tick = m.tick;

@@ -65,7 +65,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; this.dropScene = null; for (const id of ['kbs-static', 'kbs-link', 'kbs-sim']) { const st = document.getElementById(id); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; this.dropScene = null; for (const id of ['kbs-static', 'kbs-link', 'kbs-sim', 'kbs-vision']) { const st = document.getElementById(id); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -2919,7 +2919,7 @@ enterRift(count = 1, unstable = false) {
     this.hud.show(true);
     this.app.onPlayStart();
     // Patrick: "It shows the mech before you get it." On the Ring Moon you have no mech until mission 133.
-    const noMech = this.mode === 'campaign' && this.mission && (this.mission.ringmoon || this.mission.p4547) && !this.mission.needsMech;
+    const noMech = this.mode === 'campaign' && this.mission && (this.mission.ringmoon || this.mission.p4547) && !this.mission.needsMech && !this.mission.mechHere;
     // Part 5: the new navigator, ATLES, that you can talk to (Patrick). Everywhere else it is still Nova.
     const p5 = this.mode === 'campaign' && this.mission && this.mission.p4547;
     { const nn = document.getElementById('nav-name'); if (nn) nn.textContent = p5 ? `NAVIGATOR ${String(PLANET_4547B.navigator || 'Atles').toUpperCase()}` : 'NAVIGATOR NOVA'; }
@@ -3028,7 +3028,7 @@ enterRift(count = 1, unstable = false) {
     if (M.storm && ms.started) this.updateRiftStorm(dt);
     ms.t += dt;
     if (!ms.started) {
-      if (ms.t < ((M.ringmoon || M.p4547) && !M.needsMech ? 0.2 : 5)) return; // no mech on the Ring Moon, so start right away
+      if (ms.t < ((M.ringmoon || M.p4547) && !M.needsMech && !M.mechHere ? 0.2 : 5)) return; // no mech on the Ring Moon, so start right away
       ms.started = true;
       this.hud.alert(`MISSION ${this.missionIdx + 1}: ${M.title.toUpperCase()}`, 4);
       if (ms.gaveLaser) this.nav.say('gaveLaser', 'I bolted a Laser Blaster onto your right arm for this mission. You are going to need it!', 3, 0);

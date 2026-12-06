@@ -489,3 +489,10 @@ Built from the Reality's Calling makers (rHunt/rPercent/rWalk on Hundun with Unk
 - 180 "Unkhon's Death" is now a `mega: true` mission with a new `megaName` (the Mega Mech code, reused with a new name): Patrick pilots the ULTRA MECH, as big as Unkhon.
 - "Cooper 2.0 is here, it's a duplicate of Cooper, and he is the co-pilot." Cooper 2.0 is a copy of Cooper made from his memories. He calls out lines from `FINAL.coPilotLines` every `FINAL.coPilotTalkEvery` seconds, going round the list with `%`.
 - "A chapter finale": the end screen says CHAPTER 8 COMPLETE! and the win line ends "END OF CHAPTER 8: REALITY'S CALLING!" Picture: docs/pictures/ultra-mech-vs-unkhon.jpg.
+
+## Chapter 9 (Patrick, 2026-12-06): 10 missions, 181-190
+
+- "A vision. They find that Cooper is on 4547B and the Planet Ships head there." 181 The Vision (Hundun, part 29): walk to Unkhon's crater, Cooper 2.0 has a vision (a screen-wide picture: planet 4547B, a crashed ship, Cooper waving), the Planet Ships fly off. Numbers: CHAPTER9 in src/patrick.js.
+- "They find where Cooper is and head there." 182 Planet 4547B: scan glowing spots for Cooper's signal while Outcast mechs drop in. 183 Heading to Cooper: follow the green signal across the lava.
+- New mission flag `mechHere: true`: on Planet 4547B but you start in your mech (no on-foot start, not locked behind building a mech).
+- 184-190: not decided yet; ask Patrick what happens when they find Cooper.

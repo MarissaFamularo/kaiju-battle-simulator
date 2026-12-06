@@ -369,3 +369,14 @@ export const OUTCAST = {
   ships: 1,                // how many Outcast ships come (0 to 3)
   tripodsPerShip: 2,       // how many of the last Tri Legion tripods each ship drops (0 to 4)
 };
+
+// CHAPTER 9 (Patrick, 2026-12-06): "A vision. They find that Cooper is on 4547B, and the Planet Ships head there."
+export const CHAPTER9 = {
+  visionSeconds: 12,       // how long Cooper 2.0's vision lasts (5 to 30)
+  visionColor: '#b07dff',  // the colour of the vision
+  craterDistance: 500,     // how far you walk to the spot where Unkhon fell
+  scanSpots: 3,            // mission 182: how many places you scan for Cooper's signal (1 to 6)
+  cooperDistance: 1400,    // mission 183: how far away Cooper's signal is (500 to 2500)
+  outcastEvery: 12,        // mission 183: seconds between Outcast mechs dropping in on the way (4 to 60)
+  signalColor: '#3aff7a',  // the colour of Cooper's signal
+};
