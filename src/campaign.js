@@ -46,6 +46,12 @@ export function missionOpen(i) {
   if (m.needsMech) { try { return !!localStorage.getItem('kbs.p4.mech'); } catch (e) { return false; } }
   return true;
 }
+// Patrick, 2026-12-06: "I want it to be a surprise." Part 4 missions you have not played yet show as ??? in the
+// list. You can still pick any of them; you find out what it is when you pick it.
+const PLAYED = 'kbs.p4.played';
+export function missionPlayed(i) { try { return (JSON.parse(localStorage.getItem(PLAYED) || '[]')).includes(i); } catch (e) { return false; } }
+export function markPlayed(i) { try { const l = JSON.parse(localStorage.getItem(PLAYED) || '[]'); if (!l.includes(i)) { l.push(i); localStorage.setItem(PLAYED, JSON.stringify(l)); } } catch (e) { /* storage blocked */ } }
+export function missionSurprise(i) { const m = MISSIONS[i]; return !!m && m.part === 21 && i > campaignProgress() && !missionPlayed(i); }
 // the saved number can be one past the last mission, so when new missions are added the next one is already open
 export function unlockMission(i) {
   try { if (i > campaignProgress()) localStorage.setItem(STORE, String(Math.min(MISSIONS.length, i))); } catch (e) { /* storage blocked */ }

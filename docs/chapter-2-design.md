@@ -404,3 +404,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Giant Searcher (config `searcher`): Patrick, "some tripods are giant, bigger than a mech... they could step on you". Size from `RING_MOON.giantSize`. Stomps now hurt the pilot on foot too.
 - 133 Build Your Mech ("making the mech is far from the first mission"). 134-136 stay locked until it is built (`needsMech`, flag `kbs.p4.mech`).
 - 136 Escape the Ring Moon ends Part 4. All 20 tested to MISSION COMPLETE in the browser; not playtested at full speed.
+- Patrick: "I want it to be a surprise." Part 4 missions not played yet show ??? in the list (kbs.p4.played); still pickable in any order.
