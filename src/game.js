@@ -1461,7 +1461,14 @@ export class Game {
     const watch = new THREE.Vector3(B.x - 260, 0, B.z + 330); watch.y = this.city.groundAt(watch.x, watch.z) + 60;
     this.debugCam = { pos: watch.clone(), look: hit.clone() };
     this.hud.alert('CUT SCENE', 3);
-    this.manilaScene = { t: 0, ship, other, shipFrom, otherFrom, hit, wreckAt, hall, C, LEN, alarms, runner, legs, door, fallPod, podAt, watch, done: false };
+    // Patrick: "show Cooper in first person, and inside the escape pod". The inside of the pod: a round window and a dashboard
+    const cab = new THREE.Group(), cm = (c) => new THREE.MeshBasicMaterial({ color: c, fog: false, depthTest: false, depthWrite: false, transparent: true, opacity: 1, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.9, 12, 32), cm('#4a505e')); ring.position.z = 4; cab.add(ring);
+    const rim = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.15, 32), cm('#c8ccd4')); rim.position.z = 3.98; cab.add(rim);
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(8, 1.6, 1), cm('#2a2e38')); dash.position.set(0, -2.1, 3.6); cab.add(dash);
+    const lights = ['#ff2a2a', '#ffd23a', '#5aff8a', '#38d8ff', '#ff2a2a'].map((c, i) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.1), cm(c)); l.position.set(-1.6 + i * 0.8, -1.55, 3.05); cab.add(l); return l; });
+    cab.traverse((o) => { o.renderOrder = 999; }); cab.visible = false; this.scene.add(cab);
+    this.manilaScene = { t: 0, ship, other, shipFrom, otherFrom, hit, wreckAt, hall, C, LEN, alarms, runner, legs, door, fallPod, podAt, watch, cab, lights, done: false };
   }
 
   makePod() {
@@ -1510,27 +1517,39 @@ export class Game {
       const on = Math.floor(t * 4) % 2 === 0; for (const a of s.alarms) a.material.color.set(on ? '#ff2a2a' : '#3a0a0a');
       s.door.material.color.set(Math.floor(t * 6) % 2 ? '#38d8ff' : '#a8f0ff');
       if (Math.random() < 0.3) this.shake(0.4);
-      const wp = s.hall.localToWorld(new THREE.Vector3(x, 0, 0));
-      this.debugCam.pos.copy(s.hall.localToWorld(new THREE.Vector3(x - 22, 8, 3)));
-      this.debugCam.look.copy(wp).setY(wp.y + 5);
+      // through Cooper's eyes: his head bobs as he runs, and the pod hatch gets closer and closer
+      s.runner.visible = false; this.debugCam.fp = true;
+      this.debugCam.pos.copy(s.hall.localToWorld(new THREE.Vector3(x, 6.4 + Math.abs(Math.sin(t * 7)) * 0.5, Math.sin(t * 7) * 0.25)));
+      this.debugCam.look.copy(s.hall.localToWorld(new THREE.Vector3(x + 40, 5.5, 0)));
       if (k >= 1 && !s.inPod) { s.inPod = true; s.runner.visible = false; this.hud.alert(`${coop.toUpperCase()} MADE IT INTO THE ESCAPE POD!`, 3, true); audio.play('stomp', null, 1); }
     }
     // 10.5: back outside. The pod shoots out of the falling ship
     if (t >= 10.5 && !s.launched) {
       s.launched = true; s.hall.visible = false; this.scene.remove(s.hall);
-      s.fallPod.visible = true; s.podFrom = s.ship.position.clone(); s.fallPod.position.copy(s.podFrom);
-      this.debugCam.pos.copy(s.watch); this.debugCam.look.copy(s.ship.position);
+      s.fallPod.visible = false; s.podFrom = s.ship.position.clone(); s.fallPod.position.copy(s.podFrom);
+      s.cab.visible = true; this.debugCam.fp = true; // we are INSIDE the pod now, looking out the window
       this.nav.say('manila3', 'POD AWAY! Hold on tight!', 3, 0);
     }
     if (t >= 10.5 && t < 14) { // the pod falls toward the ground
       const k = (t - 10.5) / 3.5; s.fallPod.position.lerpVectors(s.podFrom, s.podAt.clone().setY(s.podAt.y + 4), k); s.fallPod.rotation.x += dt * 3;
-      for (let i = 0; i < 2; i++) this.fx.glow(s.fallPod.position.clone(), fire, 70, 0.8); // a bright fiery trail, so you can see it
-      this.debugCam.look.lerp(s.fallPod.position, 0.2);
+      const ahead = s.podAt.clone().setY(s.podAt.y + 4).sub(s.fallPod.position).normalize();
+      this.debugCam.pos.copy(s.fallPod.position).add(new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, 0)); // shaking!
+      this.debugCam.look.copy(s.fallPod.position).addScaledVector(ahead, 100);
+      if (k < 0.75) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28; this.fx.glow(s.fallPod.position.clone().addScaledVector(ahead, 40).add(new THREE.Vector3(Math.sin(a) * 14, Math.cos(a) * 14, Math.sin(a) * 10)), fire, 14, 0.4); } // fire all around the window
     }
     if (t >= 14 && !s.landed) {
       s.landed = true; s.fallPod.position.copy(s.podAt).setY(s.podAt.y + 4); s.fallPod.rotation.set(1.2, 0.4, 0);
       this.fx.ring(s.podAt.clone().setY(s.podAt.y + 2), 6, 120, 1, '#e8dcc0', 0.9); this.fx.dust(s.podAt, 1.5, 12); audio.play('stomp', s.podAt, 1.2); this.shake(1);
       this.hud.alert('THE ESCAPE POD LANDED!', 3, true);
+      this.debugCam.pos.copy(s.podAt).setY(s.podAt.y + 6); this.debugCam.look.copy(s.wreckAt).setY(s.wreckAt.y + 80);
+    }
+    if (t >= 14.4 && !s.outShot) { // Patrick: "but it does show the ship crashing". Outside, to watch the SS Manila come down
+      s.outShot = true; s.cab.visible = false; this.debugCam.fp = false; s.fallPod.visible = true;
+      this.debugCam.pos.copy(s.watch); this.debugCam.look.copy(s.ship.position);
+    }
+    if (s.cab.visible) { // the window and dashboard stay in front of Cooper's eyes
+      s.cab.position.copy(this.debugCam.pos); s.cab.lookAt(this.debugCam.look);
+      s.lights.forEach((l, i) => { l.visible = Math.floor(t * 5 + i * 1.7) % 3 !== 0; });
     }
     if (t >= 15 && !s.crashed) { // and far away, the SS Manila hits the ground
       s.crashed = true; s.other.visible = false;
@@ -1540,14 +1559,18 @@ export class Game {
       audio.play('explosion', null, 1.5); this.shake(2);
       this.hud.alert(`THE ${name} CRASHED ON ${String(PLANET_4547B.name || 'PLANET 4547B')}!`, 4, true);
     }
+    if (t >= 14.4 && t < 15) this.debugCam.look.lerp(s.ship.position, 0.3);
     if (t >= 15 && t < 17) this.debugCam.look.lerp(s.wreckAt.clone().setY(s.wreckAt.y + 80), 0.15);
     if (t >= 17 && !s.out) { // Cooper climbs out of the pod
       s.out = true;
       this.pilot = new Pilot(this, this.cfg, s.podAt.clone().setY(s.podAt.y + 8)); this.pilot.vel.set(5, 10, 5);
     }
-    if (s.out && this.pilot) this.debugCam.look.lerp(this.pilot.pos.clone().setY(this.pilot.pos.y + 2), 0.2);
+    if (s.out && this.pilot) { // back in Cooper's eyes as he climbs out of the pod
+      this.debugCam.fp = true; this.debugCam.pos.copy(this.pilot.pos).setY(this.pilot.pos.y + 3.6);
+      this.debugCam.look.lerp(s.wreckAt.clone().setY(s.wreckAt.y + 60), 0.2);
+    }
     if (t >= 19) {
-      s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = '';
+      s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = ''; this.scene.remove(s.cab);
       if (this.pilot) this.view.yaw = Math.atan2(s.wreckAt.x - this.pilot.pos.x, s.wreckAt.z - this.pilot.pos.z);
       this.nav.say('manila4', `You made it, ${coop}! Look around, soldier. Other survivors are out here, and some of them are hurt. Go help them! And watch out for the LAVA. You have a JUMP KIT too: jump, then jump again in the air!`, 3, 0);
     }
@@ -2818,7 +2841,7 @@ enterRift(count = 1, unstable = false) {
     cam.aspect = window.innerWidth / window.innerHeight;
     cam.updateProjectionMatrix();
     if (this.debugCam) {
-      if (this.pilot && this.pilot.root) this.pilot.root.visible = true; // cut scenes show Cooper
+      if (this.pilot && this.pilot.root) this.pilot.root.visible = !this.debugCam.fp; // cut scenes show Cooper (not when we see through his eyes)
       // used by automated screenshot tests
       cam.position.copy(this.debugCam.pos);
       cam.lookAt(this.debugCam.look);
