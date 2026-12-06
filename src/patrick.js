@@ -487,6 +487,14 @@ export const SATELLITE = {
   dishColor: '#d8dce2',    // the satellite dish
 };
 
+// THE LIFE PORTAL (Patrick, mission 206): "A rift in time, and everybody who died returns from a life portal, and then
+// they get revenge."
+export const LIFE_PORTAL = {
+  color: '#7dffb0',        // the portal's glow
+  returners: ['COOPER', 'JACK', 'SAM', 'RIO', 'DEX', 'PATRICK'], // who comes back through it (Jack is you)
+  revenge: 12,             // how many sword monsters you beat for revenge (1 to 40)
+};
+
 export const STALKER_QUEEN = {
   name: 'STALKER QUEEN',   // her name
   size: 3,                 // how big (a normal Skull Stalker is 1, your mech is about 1.3) (1 to 6)

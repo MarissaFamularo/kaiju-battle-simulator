@@ -23,7 +23,7 @@ import { OutcastMech } from './entities/outcastMech.js';
 import { SkullStalker } from './entities/skullStalker.js';
 import { SwordMonster } from './entities/swordMonster.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186, SWORD_MONSTERS, SURVIVORS, SATELLITE } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186, SWORD_MONSTERS, SURVIVORS, SATELLITE, LIFE_PORTAL } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -4042,6 +4042,70 @@ export const MISSIONS = [
     goal: (g, s) => (s.phase === 'find' ? 'Find the satellite' : s.phase === 'send' ? (s.p < 1 ? `Protect the satellite while the message sends (${Math.floor(s.p * 100)}%)` : 'Beat the last sword monsters') : '...'),
     done: (g, s) => !!s.dark && g.ms.t - s.t0 > s.jackDown + 5,
     win: 'Jack called the fleet, and the Pelicans came. But the Planet Ships crashed, and the sword monsters were waiting. Jack is gone... just like his brother Cooper.',
+  },
+  // Patrick: "A rift in time, and everybody who died returns from a life portal, and then they get revenge."
+  {
+    title: 'The Life Portal', part: 31, pandora: true, j186: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null, endTitle: 'REVENGE!',
+    brief: 'Something is tearing open the sky over the crash site. A RIFT IN TIME. And out of it comes a glowing green portal...',
+    start(g, s) {
+      const B = g.city.places.base, L = LIFE_PORTAL; g.goOnFoot(); s.list = []; s.sent = 0; s.w = 0; s.c = 0; s.phase = 'cut'; s.out = 0;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      const p = g.pilot; if (p.root) p.root.visible = false;
+      s.at = new THREE.Vector3(p.pos.x, 0, p.pos.z - 30); s.at.y = g.city.groundAt(s.at.x, s.at.z);
+      let col = '#7dffb0'; try { col = new THREE.Color(L.color).getStyle(); } catch (e) { /* keep */ }
+      s.portal = new THREE.Group(); s.portal.position.copy(s.at).setY(s.at.y + 8); g.scene.add(s.portal);
+      s.ring = new THREE.Mesh(new THREE.TorusGeometry(7, 0.8, 12, 40), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 2.5 })); s.portal.add(s.ring);
+      s.disc = new THREE.Mesh(new THREE.CircleGeometry(6.4, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, side: THREE.DoubleSide })); s.portal.add(s.disc);
+      s.portal.scale.setScalar(0.01);
+      s.names = (Array.isArray(L.returners) && L.returners.length ? L.returners : ['COOPER', 'JACK']).map((n) => String(n).toUpperCase().slice(0, 20)).slice(0, 10);
+      s.people = [];
+      g.debugCam = { pos: new THREE.Vector3(s.at.x + 14, s.at.y + 6, s.at.z + 26), look: new THREE.Vector3(s.at.x, s.at.y + 8, s.at.z) };
+      g.hud.alert('A RIFT IN TIME', 3, true); audio.play('thunder', null, 1);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), S = SWORD_MONSTERS, L = LIFE_PORTAL, p = g.pilot, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
+      s.portal.rotation.z += dt * 0.6; s.disc.material.opacity = 0.45 + Math.sin(c * 4) * 0.15;
+      if (s.phase === 'cut') {
+        if (c < 3) { s.portal.scale.setScalar(Math.max(0.01, c / 3)); if (Math.random() < 0.5) g.fx.glow(s.portal.position, new THREE.Color('#ffffff'), 20, 0.3); }
+        if (c > 2 && !s.lp) { s.lp = true; g.hud.alert('A LIFE PORTAL!', 3, true); }
+        const want = Math.min(s.names.length, Math.floor((c - 3) / 1.4) + 1);
+        while (c > 3 && s.out < want) { // the next one steps out, alive again
+          const i = s.out++, name = s.names[i], isJack = name === String(PART3.soldier || 'JACK').toUpperCase();
+          const gr = new THREE.Group(), man = sleeper(isJack ? (PART3.soldierHelmet || '#3aff7a') : ['#3a8aff', '#ff5a3a', '#ffd23a', '#c07dff', '#ff8ad8', '#ffffff'][i % 6]); man.scale.setScalar(0.19); gr.add(man);
+          gr.position.copy(s.at); g.scene.add(gr); s.people.push({ g: gr, name, jack: isJack, slot: i, to: new THREE.Vector3(s.at.x + (i - (s.names.length - 1) / 2) * 3.5, 0, s.at.z + 9 + (i % 2) * 2) });
+          g.fx.flash(s.at.clone().setY(s.at.y + 3), '#7dffb0', 2000, 0.4); audio.play('uiBig');
+          g.hud.alert(`${name} IS BACK!`, 1.4, true);
+        }
+        for (const pe of s.people) { pe.g.position.lerp(pe.to.clone().setY(g.city.groundAt(pe.to.x, pe.to.z)), Math.min(1, dt * 2)); pe.g.rotation.y = 0; }
+        if (s.out >= s.names.length && !s.endT) s.endT = c;
+        if (s.endT && c > s.endT + 2.5) { // now: REVENGE
+          s.phase = 'fight'; g.debugCam = null; g.input.enabled = true; if (p.root) p.root.visible = true;
+          const J = s.people.find((q) => q.jack); if (J) { p.pos.copy(J.g.position); g.scene.remove(J.g); s.people = s.people.filter((q) => q !== J); }
+          g.hud.alert('NOW... REVENGE!', 3, true);
+          g.nav.say('m206a', 'COOPER: Hey, little brother. Miss me? ...Let us go get those sword monsters. ALL of them.', 3, 0);
+        }
+        return;
+      }
+      // REVENGE: the whole team is back, and the sword monsters come running
+      const n = Math.round(num(L.revenge, 1, 40, 12));
+      for (const pe of s.people) { // your friends follow you and shoot too
+        const tx = p.pos.x + Math.sin(pe.slot * 1.3) * 6, tz = p.pos.z + Math.cos(pe.slot * 1.3) * 6, d = Math.hypot(tx - pe.g.position.x, tz - pe.g.position.z);
+        if (d > 1) { const sp = Math.min(d, 15 * dt * (d > 20 ? 2 : 1)); pe.g.position.x += (tx - pe.g.position.x) / d * sp; pe.g.position.z += (tz - pe.g.position.z) / d * sp; }
+        pe.g.position.y = g.city.groundAt(pe.g.position.x, pe.g.position.z);
+        pe.cd = (pe.cd || Math.random()) - dt;
+        const k = s.list.find((m) => !m.dead && m.pos.distanceTo(pe.g.position) < 60);
+        if (k && pe.cd <= 0) { pe.cd = 0.6; const from = pe.g.position.clone().setY(pe.g.position.y + 2), dir = k.hitCache[0].p.clone().sub(from).normalize(); g.projectiles.fire({ pos: from, dir, speed: 900, damage: 0.4, owner: 'pilot', kind: 'tracer', color: '#7dffb0', size: 2.5, radius: 0.8, smash: 0.6, life: 2.5 }); }
+      }
+      s.w -= dt;
+      if (s.sent < n && s.w <= 0 && s.list.filter((k) => !k.dead).length < 4) {
+        s.w = 2; s.sent++; const a = Math.random() * 6.28, at = safeSpot(g, p.pos.x + Math.sin(a) * 70, p.pos.z + Math.cos(a) * 70);
+        const k = new SwordMonster(g, { x: at.x, z: at.z, hp: num(S.health, 1, 500, 12), speed: num(S.speed, 4, 60, 16), damage: num(S.damage, 1, 100, 12), size: num(S.size, 0.05, 3, 0.14), body: S.bodyColor || '#3a4a2a', bone: S.hornColor || '#d8c8a0', eye: S.eyeColor || '#ffd23a', name: String(S.name || 'SWORD MONSTER').slice(0, 30) });
+        g.kaijus.push(k); s.list.push(k);
+      }
+    },
+    goal: (g, s) => (s.phase === 'cut' ? '...' : `Revenge! Beat the sword monsters (${s.list.filter((k) => k.dead).length}/${Math.round(Math.max(1, Math.min(40, +LIFE_PORTAL.revenge || 12)))})`),
+    done: (g, s) => s.phase === 'fight' && s.sent >= Math.round(Math.max(1, Math.min(40, +LIFE_PORTAL.revenge || 12))) && s.list.every((k) => k.dead),
+    win: 'A rift in time opened a life portal, and everybody came back. Cooper, Jack, and all the others. Together they got their revenge on the sword monsters!',
   },
 ];
 
