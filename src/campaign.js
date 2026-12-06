@@ -3553,6 +3553,48 @@ export const MISSIONS = [
     done: (g, s) => s.run.every((r) => r.gone || r.home) && s.left <= 0 && s.list.every((k) => k.dead),
     win: 'The pilots who made it are safe on the Planet Ship. Not all of them made it home. The Skull Stalkers are still out there in the Glow Woods...',
   },
+  // Patrick: "Only 2 pilots will make it back. 1 pilot gets eaten."
+  {
+    title: 'Only Two Make It', ...GZ(), endTitle: 'ONLY TWO MADE IT', brief: 'Three pilots are lost in the Glow Woods after the Skull Stalker attack. Find them and walk them back to the Planet Ship. Stay close. The Stalkers are hiding in the dark...',
+    start(g, s) {
+      gzStart(g, s); const c = g.city.places.base;
+      s.pad = safeSpot(g, c.x - 450, c.z - 300); s.padB = g.addBeacon(s.pad.x, s.pad.z, '#7dffea');
+      s.run = ['#ff8a2a', '#3a8aff', '#ffd23a'].map((col, i) => { const m = sleeper(col); m.scale.setScalar(0.32); const at = safeSpot(g, c.x + 260 + i * 16, c.z + 200); const p = new THREE.Vector3(at.x, g.city.groundAt(at.x, at.z), at.z); m.position.copy(p); g.scene.add(m); return { m, pos: p, gone: false, home: false, ph: i }; });
+      s.found = false; s.t = 0; s.list = []; s.left = 4; s.w = 8; s.saved = 0;
+      s.lostB = g.addBeacon(s.run[1].pos.x, s.run[1].pos.z, '#ffd23a');
+      g.nav.say('two0', 'COOPER 2.0: Three pilots are out there in the dark. Walk to the yellow light to find them. Then they will follow you home.', 3, 0);
+    },
+    tick(g, s, dt) {
+      const S = SKULL_STALKERS; s.t += dt;
+      if (!s.found) { if (Math.hypot(g.mech.pos.x - s.run[1].pos.x, g.mech.pos.z - s.run[1].pos.z) < 80) { s.found = true; s.ft = 0; g.scene.remove(s.lostB); g.hud.alert('FOUND THEM! WALK THEM HOME', 3, true); } return; }
+      s.ft += dt;
+      for (const r of s.run) { // the pilots follow you, then run for the ship when it is close
+        if (r.gone || r.home) continue;
+        const dPad = Math.hypot(s.pad.x - r.pos.x, s.pad.z - r.pos.z), goal = dPad < 250 ? s.pad : g.mech.pos;
+        const dx = goal.x - r.pos.x, dz = goal.z - r.pos.z, d = Math.hypot(dx, dz);
+        if (dPad < 25) { r.home = true; s.saved++; g.scene.remove(r.m); g.hud.alert(`PILOT SAFE! (${s.saved})`, 2); audio.play('uiBig'); continue; }
+        if (d > 30 || goal === s.pad) { r.pos.x += dx / d * 16 * dt; r.pos.z += dz / d * 16 * dt; r.ph += dt * 12; }
+        r.pos.y = g.city.groundAt(r.pos.x, r.pos.z); r.m.position.set(r.pos.x, r.pos.y + Math.abs(Math.sin(r.ph)) * 0.6, r.pos.z); r.m.rotation.y = Math.atan2(dx, dz);
+      }
+      const mk = (at, prey) => { const k = new SkullStalker(g, { x: at.x, z: at.z, hp: Math.max(100, +S.health || 700), size: Math.max(0.5, Math.min(3, +S.size || 1)), speed: Math.max(10, Math.min(80, +S.speed || 34)), body: S.bodyColor || '#4a2a7a', bone: S.boneColor || '#e8e2d0', eye: S.eyeColor || '#3affff', name: String(S.name || 'SKULL STALKER').slice(0, 30) }); k.prey = prey; g.kaijus.push(k); s.list.push(k); return k; };
+      if (s.ft > 9 && !s.ambush) { // THE AMBUSH: a Stalker jumps out of the dark right behind the last pilot. Nobody can stop it.
+        s.ambush = true; const r = s.run[2], a = Math.atan2(r.pos.x - g.mech.pos.x, r.pos.z - g.mech.pos.z);
+        const k = mk({ x: r.pos.x + Math.sin(a) * 18, z: r.pos.z + Math.cos(a) * 18 }, r); k.biteCd = 0.6; k.takeDamage = () => {}; s.amb = k; // it cannot be hurt until it bites
+        g.hud.alert('BEHIND THEM!', 2, true); audio.play('roar', null, 1);
+        k.onCatch = (st, q) => {
+          if (q.gone) return; q.gone = true; g.scene.remove(q.m); g.fx.dust(q.pos, 0.6, 2); g.shake(0.6);
+          g.hud.alert('ONE PILOT GOT EATEN...', 4, true); g.nav.say('two1', 'COOPER 2.0: NO! ... It got him. Patrick, keep the other two moving. Do not stop!', 3, 0);
+          st.prey = null; delete st.takeDamage; // now it can be hurt like any other Stalker
+        };
+      }
+      s.w -= dt; // more Stalkers come for YOUR mech; the last two pilots make it (Patrick: "only 2 make it back")
+      if (s.ambush && s.left > 0 && s.w <= 0 && s.list.filter((k) => !k.dead).length < 3) { s.left--; s.w = 7; const a = Math.random() * 6.28; mk(safeSpot(g, g.mech.pos.x + Math.sin(a) * 280, g.mech.pos.z + Math.cos(a) * 280), null); g.hud.alert(`${String(S.name || 'SKULL STALKER').toUpperCase()}!`, 2); }
+      if (!s.told && s.run.every((r) => r.gone || r.home)) { s.told = true; g.hud.alert('ONLY 2 PILOTS MADE IT BACK', 6, true); }
+    },
+    goal: (g, s) => (!s.found ? 'Find the lost pilots (yellow light)' : s.run.some((r) => !r.gone && !r.home) ? `Walk the pilots to the Planet Ship (${s.saved} safe)` : 'Beat the last Skull Stalkers'),
+    done: (g, s) => !!s.told && s.left <= 0 && s.list.every((k) => k.dead),
+    win: 'Only two pilots made it back to the Planet Ship. One got eaten in the dark. The Skull Stalkers are getting bolder...',
+  },
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
