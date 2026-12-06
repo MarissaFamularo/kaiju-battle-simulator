@@ -3079,14 +3079,26 @@ export const MISSIONS = [
         const b = s.b, j = b.model.j;
         s.sword.scale.y = Math.min(1, s.sword.scale.y + dt * 2);
         const run = THREE.MathUtils.clamp((s.c - 1.5) / 1.5, 0, 1); // it runs at Cooper
-        if (!s.out) { b.pos.copy(m.pos).addScaledVector(s.fw, 170 - run * 120); b.pos.y = g.city.groundAt(b.pos.x, b.pos.z); b.vel.copy(s.fw).multiplyScalar(run > 0 && run < 1 ? -26 : 0); b.animate(dt); b.place(); }
+        if (!s.out) { b.pos.copy(m.pos).addScaledVector(s.fw, 170 - run * 132); b.pos.y = g.city.groundAt(b.pos.x, b.pos.z); b.vel.copy(s.fw).multiplyScalar(run > 0 && run < 1 ? -26 : 0); b.animate(dt); b.place(); }
         const lift = THREE.MathUtils.clamp((s.c - 2.2) / 0.6, 0, 1), swing = THREE.MathUtils.clamp((s.c - 3.1) / 0.18, 0, 1);
-        if (!s.caught) j.shoulderR.rotation.x = s.out ? 0.6 : -2.8 * lift + 3.6 * swing; j.elbowR.rotation.x = -0.2;
+        if (!s.caught) j.shoulderR.rotation.x = s.out ? 0.6 : -2.8 * lift + 1.23 * swing; // up high... then a straight STAB forward j.elbowR.rotation.x = -0.2;
         if (s.c > 3.2 && !s.hit) { // THE SWING
           s.hit = true; const at = m.pos.clone().setY(m.pos.y + 40);
-          g.fx.flash(at, E.swordColor || '#ff2a4a', 20000, 0.5); g.fx.sparks(at, 90); g.shake(2.2); audio.play('explosion', null, 1.3);
-          g.hud.alert('THE ENERGY SWORD!', 3, true);
+          g.fx.flash(at, E.swordColor || '#ff2a4a', 6000, 0.3); g.fx.sparks(at, 90); g.shake(2.2); audio.play('explosion', null, 1.3);
+          g.hud.alert('THE SWORD WENT RIGHT THROUGH THE MECH!', 3, true);
+          // Patrick: "I want the blade to go through the mech and leave a hole". A glowing hole, front and back.
+          const holeM = new THREE.MeshBasicMaterial({ color: '#050203' }), rimM = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ff6a2a', emissiveIntensity: 3 });
+          for (const z of [6.7, -6.7]) {
+            const hole = new THREE.Mesh(new THREE.CircleGeometry(4.2, 20), holeM); hole.position.set(0, 7, z); if (z < 0) hole.rotation.y = Math.PI; m.model.j.chest.add(hole);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.7, 8, 24), rimM); rim.position.set(0, 7, z * 1.01); m.model.j.chest.add(rim);
+          }
+          s.hole = m.model.j.chest;
+          // the tip of the sword sticks out of Cooper's back for a moment
+          s.tip = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.2, 26), new THREE.MeshStandardMaterial({ color: '#000', emissive: E.swordColor || '#ff2a4a', emissiveIntensity: 4 }));
+          s.tip.position.set(0, 7, -6.7 - 13); m.model.j.chest.add(s.tip);
         }
+        if (s.tip && s.c > 4.1) { s.tip.parent.remove(s.tip); s.tip = null; }
+        if (s.hole && Math.random() < 0.4) { const hp = s.hole.localToWorld(new THREE.Vector3(0, 7, 6.7)); g.fx.sparks(hp, 3); if (Math.random() < 0.3) g.fx.smokeTrail(hp, 0.6); } // the hole glows and smokes
         const fall = THREE.MathUtils.clamp((s.c - 3.4) / 1.3, 0, 1), fe = fall * fall;
         m.root.rotation.x = -1.45 * fe; m.root.position.set(m.pos.x, m.pos.y + Math.sin(fe * 1.45) * 4, m.pos.z);
         if (fall >= 1 && !s.thump) { s.thump = true; g.shake(1.4); g.fx.groundDust(m.pos.clone(), 90, 40); audio.play('stomp'); }
