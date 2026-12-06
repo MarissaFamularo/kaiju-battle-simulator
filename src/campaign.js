@@ -1991,7 +1991,7 @@ export const MISSIONS = [
   p3Hunt({ title: 'Big Ones', n: 4, alive: 1, cat: 5, goalText: 'Beat the Category 5 kaiju',
     brief: 'FOUR Category 5 kaiju, the biggest there are! One at a time. Take your time and aim for the weak spots.',
     win: 'Four giants down! You are the best pilot on Earth.' }),
-  p3Walk({ title: 'The Portal Opens', color: '#7dffea', sites: 3, goalText: 'Close the portal pieces',
+  p3Walk({ title: 'The Portal Opens Again', color: '#7dffea', sites: 3, goalText: 'Close the portal pieces',
     brief: 'A strange portal is opening in the sky. Three glowing pieces are holding it open. Go to each one and smash it!',
     win: 'The portal closed... but not before a giant eye looked through it. UNKHON.' }),
   p3Hunt({ title: 'Unkhon Is Back', n: 6, alive: 2, unkhon: true, fist: true, gulpers: true, goalText: 'Beat his Gulpers',
@@ -3008,7 +3008,7 @@ export const MISSIONS = [
   p26({ title: 'Planet Ship Supply Run', sites: [[0, -110], [220, -440], [-220, -660]], siteName: 'SUPPLIES', goalText: 'Grab the supply drops', kaiju: [1, 1], gap: 10,
     brief: 'The Planet Ship dropped supply boxes into the city. Grab them all before the kaiju smash them!',
     say: 'Three supply drops from the Planet Ship. Walk your mech to each yellow light!', win: 'All the supplies are safe. The Planet Ship sends its thanks!' }),
-  p26({ title: 'Double Trouble', kaiju: [2, 2], gap: 1,
+  p26({ title: 'Two Kaiju, One Hole', kaiju: [2, 2], gap: 1,
     brief: 'TWO Category 2 kaiju came through the hole at the same time. Double trouble!',
     say: 'Two at once, Cooper! Keep moving so they cannot both hit you.', win: 'Double trouble, double win!' }),
   p26({ title: 'Outcast Ambush', outcast: 3, kaiju: [2], mixUp: true, alive: 3, gap: 4,
@@ -3156,10 +3156,10 @@ export const MISSIONS = [
   fin(rHunt({ title: "Unkhon's Galaxy", n: 4, alive: 2, goalText: 'Beat the Gulpers', ships: 2,
     brief: 'The Planet Ships came out of hyperspace in Unkhon\'s own galaxy, over the world of Hundun. Unkhon is right there in the sky. His Gulpers attack first!',
     win: 'The landing zone is safe. Unkhon is watching...' }), { say: 'There he is. UNKHON. Clear the landing zone, mechs!' }),
-  fin(rHunt({ title: "Unkhon's Fist", n: 5, alive: 2, fist: true, goalText: 'Beat the Gulpers', ships: 2,
+  fin(rHunt({ title: "Unkhon's Giant Fist", n: 5, alive: 2, fist: true, goalText: 'Beat the Gulpers', ships: 2,
     brief: 'Unkhon is angry. His giant fist punches down out of the sky! Watch for the red ring and MOVE.',
     win: 'His fist missed every time. Unkhon is getting tired.' }), { say: 'Red ring on the ground means his fist is coming. Move!' }),
-  fin(rHunt({ title: 'Gulper Storm', n: 8, alive: 3, goalText: 'Beat the Gulper storm', ships: 3, cat: (i) => (i < 4 ? 3 : 4),
+  fin(rHunt({ title: 'The Last Gulper Storm', n: 8, alive: 3, goalText: 'Beat the Gulper storm', ships: 3, cat: (i) => (i < 4 ? 3 : 4),
     brief: 'Unkhon spits out a whole STORM of Gulpers. The reality mechs are with you. Fight together!',
     win: 'The Gulper storm is over. Unkhon is running out of monsters!' }), { say: 'A Gulper storm! Stay close to the other mechs!' }),
   fin(rWalk({ title: "Unkhon's Weak Spot", sites: [[300, -200], [-300, -250], [0, 380]], color: '#ffd23a', goalText: 'Scan the glowing cracks', ships: 3,
@@ -3448,6 +3448,46 @@ export const MISSIONS = [
     done: (g, s) => !!s.named && s.c - s.w0 > 8,
     win: `Every pilot is awake, and the Planet Ship has reached ${String(NEW_GALAXY.name || 'the new galaxy')}. Nobody has ever been here before.`,
   },
+  // MISSIONS 187-190 (Patrick: "more missions"): exploring the new galaxy, and the Kaiju Mech comes back
+  ng(rWalk({ title: 'A Brand New World', ships: 2, color: '#c07dff', sites: [[300, -200], [-250, -420], [420, 380], [-460, 260]], goalText: 'Explore the new planet',
+    arrive(g, s) { g.hud.alert(['STRANGE CRYSTALS!', 'ALIEN FOOTPRINTS...', 'A BROKEN SHIP!', 'SOMETHING IS WATCHING US'][Math.min(3, s.found - 1)], 3, true); },
+    brief: `The first planet in ${String(NEW_GALAXY.name || 'the new galaxy')}! Nobody has ever stood here before. Walk to the purple lights and find out what lives here. It is not empty...`,
+    win: 'This planet has monsters too. And those footprints were big. Very big.' }), 'COOPER 2.0: First mech on a brand new planet! Walk to the purple lights. Careful, something lives here.'),
+  ng(rPercent({ title: 'Build a Base', secs: 50, alive: 2, ships: 2, color: '#7dffea', goalText: 'Protect the builders', doneText: 'THE BASE IS BUILT!',
+    brief: 'The Planet Ships are landing builders to make a base on the new planet. The planet\'s monsters do not like it. Keep them away until the base is done!',
+    win: 'The first base in the new galaxy is done. The pilots name it CAMP COOPER.' }), 'COOPER 2.0: The builders need time. Keep the monsters off them!'),
+  ng(rHunt({ title: 'Big Footprints', n: 6, alive: 2, cat: (i) => (i >= 5 ? 5 : 3), ships: 2, goalText: 'Follow the footprints and beat the monsters',
+    brief: 'Those big footprints from the first day lead into the hills. Follow them. Whatever made them is the biggest thing on this planet... or is it?',
+    win: 'You beat them all. But at the end of the footprints there was a long, deep scratch. Like teeth. The Kaiju Mech followed us here.' }), 'COOPER 2.0: These footprints... I have seen these before. Stay sharp, Patrick.'),
+  // THE CHAPTER 9 FINALE: the Kaiju Mech followed them to the new galaxy. This time you can beat it.
+  {
+    title: 'Kaiju Mech Rematch', ...RC({ ships: 3 }), unkhon: false, part: 29, endTitle: 'CHAPTER 9 COMPLETE!',
+    brief: 'The KAIJU MECH followed the Planet Ships all the way to the new galaxy. It is the one that took Cooper. Every pilot is awake now, and they are all with you. This time, it goes down. For Cooper!',
+    start(g, s) {
+      rCommon(g, s); planetShips(g, s); const K = KAIJU_MECH, c = g.city.places.base;
+      const km = new OutcastMech(g, { x: c.x + 320, z: c.z - 320, hp: Math.max(500, +K.health || 6000) * 1.5, fall: true, frame: 'titan', size: Math.max(1.1, Math.min(4, +K.size || 1.8)), boss: true, color: K.color || '#2f5a2a', glow: K.eyeColor || '#ff3a1a', name: String(K.name || 'KAIJU MECH').slice(0, 30) });
+      kaijuHead(km, K); g.kaijus.push(km); s.km = km; s.t = 0; s.bite = 6; s.w = 10; s.sent = 0;
+      g.hud.alert(`${String(K.name || 'KAIJU MECH').toUpperCase()} IS BACK!`, 5, true); audio.play('roar', null, 1.2); g.shake(1.4);
+      g.nav.say('kmr0', 'COOPER 2.0: There it is. The one that took Cooper. Every pilot is with you, Patrick. Hit it where it hurts: its head!', 3, 0);
+    },
+    tick(g, s, dt) {
+      const km = s.km; s.t += dt;
+      if (!km.dead) {
+        km.jaw.rotation.x = 0.15 + Math.max(0, Math.sin(s.t * 1.7)) * 0.7;
+        s.bite -= dt; // when you get close, it BITES (a red ring warns you first)
+        if (s.bite <= 0 && Math.hypot(g.mech.pos.x - km.pos.x, g.mech.pos.z - km.pos.z) < 140) { s.bite = 7; s.bt = { x: g.mech.pos.x, z: g.mech.pos.z, t: 1.6 }; g.hud.alert('IT IS GOING TO BITE! MOVE!', 2, true); }
+        if (s.bt) { s.bt.t -= dt; if (Math.random() < 0.6) g.fx.ring({ x: s.bt.x, y: g.city.groundAt(s.bt.x, s.bt.z) + 1.5, z: s.bt.z }, 30, 34, 0.25, '#ff3a3a', 0.85); if (s.bt.t <= 0) { km.jaw.rotation.x = 1.1; if (Math.hypot(g.mech.pos.x - s.bt.x, g.mech.pos.z - s.bt.z) < 34) g.mech.takeDamage ? g.mech.takeDamage(120, g.mech.pos.clone()) : null; g.shake(1, km.pos); audio.play('stomp'); s.bt = null; } }
+        if (s.t > 8) rWave(g, s, dt, { alive: 2, every: 14 }); // its little monsters come too
+        return;
+      }
+      if (!s.won) { s.won = true; s.wt = 0; g.hud.alert(`THE ${String(KAIJU_MECH.name || 'KAIJU MECH').toUpperCase()} IS DOWN!`, 6, true); audio.play('uiBig'); g.nav.say('kmr1', 'COOPER 2.0: It is over. That one was for Cooper. ... Cooper, we got it. Rest easy.', 3, 0); }
+      s.wt += dt; if (s.wt < 4 && Math.random() < 0.4) g.fx.explosion(km.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 60, 30 + Math.random() * 60, (Math.random() - 0.5) * 60)), 1.5);
+    },
+    goal: (g, s) => (s.km.dead ? 'YOU DID IT!' : `Beat the ${String(KAIJU_MECH.name || 'Kaiju Mech')} (${Math.max(0, Math.round(s.km.hp / s.km.maxHp * 100))}%)`),
+    done: (g, s) => s.km.dead && s.wt > 6 && noneComing(g),
+    failed: () => null,
+    win: 'The Kaiju Mech is gone for good. Camp Cooper is safe, every pilot is awake, and a whole new galaxy is waiting. END OF CHAPTER 9!',
+  },
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
@@ -3627,6 +3667,11 @@ function makeGalaxy(g, at) {
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 7, vertexColors: true, fog: false, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2400, 1600), new THREE.MeshBasicMaterial({ color: '#03030a', fog: false })); sky.position.set(at.x, at.y, at.z - 40); g.scene.add(sky);
   pts.position.copy(at); pts.rotation.x = -0.45; g.scene.add(pts); return pts;
+}
+function ng(m, say) { // a mission in the new galaxy: the alien world, the Planet Ships overhead, no Unkhon in the sky
+  const start = m.start; m.part = 29; m.unkhon = false;
+  m.start = (g, s) => { start(g, s); planetShips(g, s); if (say) g.nav.say('ng' + m.title, say, 3, 0); g.hud.alert(m.title.toUpperCase(), 3, true); };
+  return m;
 }
 function fin(m, o = {}) { // add the Planet Ships to a mission
   const start = m.start, tick = m.tick;
