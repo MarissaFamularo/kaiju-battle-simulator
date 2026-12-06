@@ -519,4 +519,4 @@ Built from the Reality's Calling makers (rHunt/rPercent/rWalk on Hundun with Unk
 - All tested to a win 2026-12-06.
 
 ## Chapter 11: Galaxy Zero Part 3 (Patrick, 2026-12-06)
-- 201 Mechs Down (cut scene, part 31): the pilots have mechs; Skull Stalkers take them down one by one (they fall over, no gore), then come for you (SIGNAL LOST). The Planet Ship crashes. One soldier runs to an escape pod and launches. Numbers: PART3 in patrick.js. Video: docs/pictures/mechs-down.mp4.
+- 201 Mechs Down (cut scene, part 31): the pilots have mechs; Skull Stalkers take them down one by one (they fall over, no gore), then come for you (SIGNAL LOST). The Planet Ship crashes. Jack, Cooper's brother (PART3.soldier), runs to an escape pod and launches. Numbers: PART3 in patrick.js. Video: docs/pictures/mechs-down.mp4.

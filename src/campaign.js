@@ -3744,13 +3744,13 @@ export const MISSIONS = [
           const door = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 0.6), new THREE.MeshBasicMaterial({ color: '#0a1a2a' })); door.position.set(0, 6, 6.6); s.pod.add(door);
           s.pod.position.copy(s.podAt); s.pod.rotation.y = Math.atan2(s.run0.x - s.podAt.x, s.run0.z - s.podAt.z); g.scene.add(s.pod);
           g.debugCam = { pos: new THREE.Vector3(gx + 70, gy + 38, gz + 110), look: new THREE.Vector3(gx - 45, gy + 10, gz + 20) };
-          g.hud.alert('ONE SOLDIER IS STILL ALIVE', 3, true);
-          g.nav.say('m201c', 'COOPER 2.0: Over there! A soldier got out of the crash! Get to the escape pod!', 3, 0);
+          s.jack = String(P.soldier || 'JACK').toUpperCase().slice(0, 20); g.hud.alert(`${s.jack}, COOPER'S BROTHER, IS STILL ALIVE`, 3, true);
+          g.nav.say('m201c', `COOPER 2.0: Over there! It is ${s.jack[0] + s.jack.slice(1).toLowerCase()}, Cooper's brother! He got out of the crash! Get to the escape pod!`, 3, 0);
         }
       } else if (s.act === 4) {
         const k = Math.min(1, (c - s.t5) / 5); // running
         if (k < 1) { s.soldier.position.lerpVectors(s.run0, s.podAt, k * 0.93); s.soldier.position.y = g.city.groundAt(s.soldier.position.x, s.soldier.position.z) + Math.abs(Math.sin(c * 12)) * 1.2; s.man.rotation.x = 0.25; }
-        else if (s.soldier.visible) { s.soldier.visible = false; audio.play('uiBig'); g.hud.alert('THE SOLDIER IS IN THE POD!', 2, true); s.t6 = c; }
+        else if (s.soldier.visible) { s.soldier.visible = false; audio.play('uiBig'); g.hud.alert(`${s.jack} IS IN THE POD!`, 2, true); s.t6 = c; }
         if (s.t6 && c > s.t6 + 1) { // LAUNCH
           const u = c - s.t6 - 1; s.pod.position.y = s.podAt.y + u * u * 40;
           g.fx.glow(s.pod.position.clone().setY(s.pod.position.y - 2), new THREE.Color('#ffb43a'), 26, 0.4); g.fx.dust(s.podAt, 0.6, 3);
@@ -3761,7 +3761,7 @@ export const MISSIONS = [
     },
     goal: () => '...',
     done: (g, s) => s.t6 && s.c > s.t6 + 6,
-    win: 'The pilot mechs are gone. Your mech is gone. The Planet Ship crashed. But one soldier made it into an escape pod... GALAXY ZERO PART 3 BEGINS!',
+    win: 'The pilot mechs are gone. Your mech is gone. The Planet Ship crashed. But Jack, Cooper\'s brother, made it into an escape pod... GALAXY ZERO PART 3 BEGINS!',
   },
 ];
 

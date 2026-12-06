@@ -440,6 +440,7 @@ export const PART3 = {
   stalkers: 6,             // how many Skull Stalkers attack in the cut scene (1 to 12)
   stalkerSize: 1.4,        // how big those Stalkers are
   mechColor: '#4a7ab8',    // the pilots' mechs
+  soldier: 'JACK',         // the soldier in the escape pod: Jack, Cooper's brother (Patrick)
   soldierHelmet: '#3aff7a',// the soldier who runs to the escape pod
   podColor: '#ff8a2a',     // the escape pod's lights
 };
