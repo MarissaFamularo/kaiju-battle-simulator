@@ -1549,7 +1549,7 @@ export class Game {
     if (t >= 19) {
       s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = '';
       if (this.pilot) this.view.yaw = Math.atan2(s.wreckAt.x - this.pilot.pos.x, s.wreckAt.z - this.pilot.pos.z);
-      this.nav.say('manila4', `You made it, ${coop}! Look around, soldier. Other survivors are out here, and some of them are hurt. Go help them! And watch out for the LAVA.`, 3, 0);
+      this.nav.say('manila4', `You made it, ${coop}! Look around, soldier. Other survivors are out here, and some of them are hurt. Go help them! And watch out for the LAVA. You have a JUMP KIT too: jump, then jump again in the air!`, 3, 0);
     }
   }
 

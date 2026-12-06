@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { audio } from '../audio.js';
 import { WORLD } from '../config.js';
+import { PLANET_4547B } from '../patrick.js';
 
 export class Pilot {
   constructor(game, cfg, from) {
@@ -71,7 +72,16 @@ export class Pilot {
       this.vel.x += (want.x - this.vel.x) * Math.min(1, dt * 10);
       this.vel.z += (want.z - this.vel.z) * Math.min(1, dt * 10);
       if (input.pressed('Space') && !this.dead) { this.vel.y = 14; this.onGround = false; }
+      this.boosts = Math.max(0, Math.min(5, Math.round(+PLANET_4547B.jumpKitBoosts) || 0));
     } else {
+      // JUMP KIT (Patrick, Part 5: "and a jump kit"): press jump again in the air for a rocket boost
+      const kit = g.mode === 'campaign' && g.mission && g.mission.p4547;
+      if (kit && input.pressed('Space') && !this.dead && this.boosts > 0) {
+        this.boosts--; this.chuteOpen = false;
+        this.vel.y = Math.max(6, Math.min(60, +PLANET_4547B.jumpKitPower || 24));
+        g.fx.glow(this.pos.clone(), new THREE.Color('#ffb03a'), 8, 0.4); audio.play('stomp', this.pos, 0.4);
+      }
+      if (kit && this.vel.y > 4 && this.boosts < 5) g.fx.glow(this.pos.clone(), new THREE.Color('#ff7a1a'), 3, 0.25); // rocket flame
       this.vel.x += (want.x - this.vel.x) * Math.min(1, dt * 1.5);
       this.vel.z += (want.z - this.vel.z) * Math.min(1, dt * 1.5);
       this.vel.y -= 32 * dt;

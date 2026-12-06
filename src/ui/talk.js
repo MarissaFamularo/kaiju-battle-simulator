@@ -70,6 +70,6 @@ export class TalkMenu {
   }
 
   who() {
-    return `I am ${this.name().toUpperCase()}, the navigator of the ${String(PLANET_4547B.shipName || 'SS Manila')}. I came out of the crash in your helmet. You can talk to me any time: just press T, or tap TALK.`;
+    return `I am ${this.name().toUpperCase()}, the navigator of the ${String(PLANET_4547B.shipName || 'SS Manila')}. I came out of the crash in your helmet. You can talk to me any time: just press T, or tap TALK. Oh, and you have a JUMP KIT from the escape pod: jump, then press jump again in the air to rocket up!`;
   }
 }

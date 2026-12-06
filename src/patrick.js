@@ -236,6 +236,8 @@ export const PLANET_4547B = {
   seaColor: '#2a6ad8',     // the colour of the sea
   lavaColor: '#ff5a1a',    // the colour of the lava
   skyColor: '#6aa8e8',     // the colour of the sky
+  jumpKitBoosts: 2,        // Cooper's JUMP KIT: how many rocket boosts in the air, after a jump (0 to 5)
+  jumpKitPower: 24,        // how strong each boost is (6 to 60)
   lavaPools: 14,           // how many lava pools there are (0 to 40). Do not walk in them!
   lavaHurt: 20,            // how much lava hurts you every second (5 to 100)
   survivors: 8,            // how many survivors from the crash you find (2 to 20)
