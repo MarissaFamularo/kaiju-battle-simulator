@@ -420,3 +420,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - 139 The Old Pilot's Mech (Patrick: "finds a destroyed mech and two dead survivors ... it was the old pilot, the one who stopped the tripods, defeated the Ultra Pod and piloted the Mega Mech" / "He didn't make it"): your own hangar mech lies smashed; two stone markers with helmets, the old pilot's has a gold star. Gentle hero goodbye, nothing sad shown.
 - Patrick: "Part 5 is first person." On Planet 4547B the camera is at Cooper's eyes (updateCamera `fp`), his body hidden; cut scenes still show him.
 - 140 The Hero's Helmet (Patrick: "claiming his helmet"): stand at the gold-star marker; sets `kbs.p5.helmet`, and from then on first person shows a gold visor frame (`showVisor`).
+- Story (Patrick, 2026-12-06): the old pilot is named PATRICK, and at some point in Part 5 he comes back to life in the LIFEBRIDGE 3000 (his spelling "lifebriget 3000"). Mission not picked yet.
