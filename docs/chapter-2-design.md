@@ -437,3 +437,10 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Inside: purple sky with floating pieces of Earth. TITAN X attacks: Patrick said it is "a mech", so it is an evil giant black mech (reuses OutcastMech code, boss mode) with a glowing X on its chest and glowing horns.
 - When Titan X falls, the Zero Point appears (a tiny bright particle holding infinity). The Kree-Lin friends walk into it, it opens, and the screen says KBS INFINITE.
 - Patrick's numbers: LIVE_EVENT in src/patrick.js. Picture: docs/pictures/titan-x.jpg
+
+## KBS Infinite, World 1: mission 151 "The Giant Wall" (Patrick, 2026-12-06)
+"Very great graphics, and a giant wall that keeps the kaiju out. But in the cut scene it shows Knife Head break the wall."
+- First KBS Infinite world uses the detailed city map (shadows, sunset sky, lit windows) via the mission flag `infinite: true`.
+- A giant wall of concrete blocks with lit tops and searchlight towers runs across the north edge. It is solid: you can only pass through the hole.
+- Cut scene: BOOM... BOOM..., then Knife Head charges and the wall blocks fly apart. Then more kaiju come through the hole; stop them all to win.
+- Patrick's numbers: INFINITE_WALL in src/patrick.js. Picture: docs/pictures/knife-head-breaks-the-wall.jpg

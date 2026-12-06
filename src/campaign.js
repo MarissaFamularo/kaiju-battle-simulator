@@ -18,7 +18,8 @@ import { TRIPODS } from './config.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT } from './patrick.js';
+import { Kaiju } from './entities/kaiju.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2473,6 +2474,50 @@ export const MISSIONS = [
     done: (g, s) => !!(s.infinite && s.t > s.tEnd + 5),
     failed: () => null,
     win: 'K B S   I N F I N I T E. The Zero Point opened, and every reality is connected now. New worlds, new stuff... and it never ends. Patrick decides what comes next.',
+  },
+  // 151, KBS INFINITE WORLD 1 (Patrick): "Very great graphics, and a giant wall that keeps the kaiju out. But in the
+  // cut scene it shows Knife Head break the wall."
+  {
+    title: 'The Giant Wall', part: 24, infinite: true, scouts: 0,
+    brief: 'KBS INFINITE, WORLD 1. A whole city in a new reality, safe behind a GIANT WALL that keeps the kaiju out. The people here have never seen a kaiju get in. Until today...',
+    start(g, s) {
+      g.placeGiantWall(-900);
+      s.step = 0; s.t = 0; s.bx = 40 + g.mech.pos.x * 0.2; s.sent = 0; s.next = 0;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      g.debugCam = { pos: new THREE.Vector3(s.bx - 260, 140, -560), look: new THREE.Vector3(s.bx, 120, -900) };
+      g.hud.alert('KBS INFINITE: WORLD 1', 4, true);
+    },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (s.step === 0) {
+        if (!g.debugCam) g.debugCam = { pos: new THREE.Vector3(s.bx - 260, 140, -560), look: new THREE.Vector3(s.bx, 120, -900) };
+        if (!s.k && s.t > 0.3) { s.k = g.spawnKnifeHead(s.bx, -1060); audio.play('roar'); }
+        if (s.t > 2.5 && !s.thud) { s.thud = 1; g.shake(1); audio.play('stomp'); g.hud.alert('BOOM... BOOM...', 2, true); }
+        if (s.t > 4 && !s.thud2) { s.thud2 = 1; g.shake(1.4); audio.play('stomp'); }
+        if (s.t > 5.2 && s.k && !s.k.dead) { // KNIFE HEAD CHARGES THE WALL
+          const k = Math.min(1, (s.t - 5.2) / 1.6); s.k.pos.z = -1060 + k * 220; s.k.pos.x = s.bx; s.k.emerging = false;
+          if (s.k.root) s.k.root.position.set(s.k.pos.x, s.k.pos.y, s.k.pos.z);
+          if (!s.broke && s.k.pos.z > -960) { s.broke = true; g.breakGiantWall(s.bx); audio.play('roar'); g.hud.alert('KNIFE HEAD BROKE THE WALL!', 4, true); }
+        }
+        if (s.t > 6.5) { const c = g.debugCam; c.pos.lerp(new THREE.Vector3(s.bx - 120, 70, -700), dt * 1.5); }
+        if (s.t > 9.5) {
+          s.step = 1; g.debugCam = null; g.input.enabled = true;
+          g.nav.say('wall1', 'Nobody ever got through that wall... until now. Knife Head made a HOLE, and more kaiju are coming through it! Stop them!', 3, 0);
+        }
+      } else if (s.step === 1) {
+        const n = Math.max(0, Math.min(10, Math.round(+INFINITE_WALL.kaijuThrough) || 0));
+        s.next -= dt;
+        if (s.sent < n && s.next <= 0 && s.t > 14) {
+          s.sent++; s.next = 9;
+          const k = new Kaiju(g, { cat: 2, x: s.bx + (Math.random() - 0.5) * 80, z: -1000, from: 'ground' }); g.kaijus.push(k);
+          g.hud.alert('ANOTHER KAIJU THROUGH THE WALL!', 2);
+        }
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? 'Watch the wall...' : 'Stop the kaiju at the hole in the wall!'),
+    done: (g, s) => s.step === 1 && s.sent >= Math.max(0, Math.min(10, Math.round(+INFINITE_WALL.kaijuThrough) || 0)) && !g.kaijus.some((k) => !k.dead && !k.friendly),
+    failed: () => null,
+    win: 'THE WALL HOLDS AGAIN! You stopped every kaiju that came through the hole. But where did Knife Head come from in THIS reality...?',
   },
 ];
 

@@ -266,6 +266,17 @@ export const GIPSY_ORION = {
   glow: '#38d8ff',         // the glow of its spinning reactor
 };
 
+// KBS INFINITE, WORLD 1 (Patrick, 2026-12-06): "Very great graphics, and a giant wall that keeps the kaiju out.
+// But in the cut scene it shows Knife Head break the wall."
+export const INFINITE_WALL = {
+  name: 'THE GIANT WALL',
+  height: 230,           // how tall the wall is (100 to 400)
+  color: '#8d939e',      // the wall's concrete
+  lightColor: '#ffd27a', // the lights along the top
+  searchlights: 6,       // sweeping lights on the towers (0 to 12)
+  kaijuThrough: 4,       // how many more kaiju come through the hole after Knife Head (0 to 10)
+};
+
 // THE LIVE EVENT (Patrick, 2026-12-06): "A portal opens and the Earth was scattered across different realities."
 // "We get sucked in and Titan X fights us, and at the end all the friendly aliens go into the Zero Point, a particle
 // that is an infinite, and then KBS INFINITE."

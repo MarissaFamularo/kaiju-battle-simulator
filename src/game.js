@@ -25,7 +25,7 @@ import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
 import { TalkMenu } from './ui/talk.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -65,7 +65,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -99,7 +99,7 @@ export class Game {
   // ---------------------------------------------------------------- mission flow
   startMission(cfg, mode, missionIdx = 0, grounded = false) {
     const mis0 = MISSIONS[Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0))];
-    const kind = mode === 'campaign' && mis0.p4547 ? 'p4547' : mode === 'campaign' && mis0.ringmoon ? 'ringmoon' : mode === 'campaign' && mis0.hundun ? 'hundun' : mode === 'campaign' && mis0.pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
+    const kind = mode === 'campaign' && mis0.infinite ? 'city' : mode === 'campaign' && mis0.p4547 ? 'p4547' : mode === 'campaign' && mis0.ringmoon ? 'ringmoon' : mode === 'campaign' && mis0.hundun ? 'hundun' : mode === 'campaign' && mis0.pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
     // campaign: which mission, and its scratch state
     this.missionIdx = Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0));
     this.mission = mode === 'campaign' ? MISSIONS[this.missionIdx] : null;
@@ -1705,6 +1705,63 @@ export class Game {
 
   // MISSION 141 (Patrick): "Patrick will come back to life in the Lifebridge 3000." A machine from the SS Manila's
   // medical bay. The hero's helmet remembers him, and the Lifebridge builds him back from that memory.
+  // KBS INFINITE WORLD 1 (Patrick): a GIANT WALL that keeps the kaiju out of the city. Built from many blocks, so a
+  // kaiju can smash a hole in it. Towers along it carry searchlights that sweep the sky.
+  placeGiantWall(z = -900) {
+    const W = INFINITE_WALL, col = (c, d) => { try { return '#' + new THREE.Color(c).getHexString(); } catch (e) { return d; } };
+    const H = Math.max(100, Math.min(400, +W.height || 230)), B = this.city.bound + 200, SEG = 60, T = 36;
+    const conc = new THREE.MeshStandardMaterial({ color: col(W.color, '#8d939e'), roughness: 0.85, metalness: 0.1 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#4a4f58', roughness: 0.9 });
+    const lit = new THREE.MeshStandardMaterial({ color: '#000', emissive: col(W.lightColor, '#ffd27a'), emissiveIntensity: 3 });
+    const g = new THREE.Group(); this.scene.add(g);
+    const segs = [];
+    for (let x = -B; x < B; x += SEG) {
+      const s = new THREE.Group(); s.position.set(x + SEG / 2, 0, z);
+      const gy = Math.min(this.city.groundAt(x + SEG / 2, z), 20);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(SEG, H + 40, T), conc); body.position.y = gy + (H + 40) / 2 - 40; body.castShadow = body.receiveShadow = true; s.add(body);
+      for (let r = 1; r < 5; r++) { const band = new THREE.Mesh(new THREE.BoxGeometry(SEG + 0.5, 3, T + 2), dark); band.position.y = gy + r * H / 5; s.add(band); } // panel lines
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(SEG, 8, T + 10), dark); cap.position.y = gy + H + 4; s.add(cap);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(SEG - 6, 2, 1), lit); strip.position.set(0, gy + H - 6, T / 2 + 0.6); s.add(strip);
+      g.add(s); segs.push({ s, x: x + SEG / 2, gy, broken: false });
+    }
+    // towers with searchlights
+    const beams = [], n = Math.max(0, Math.min(12, Math.round(+W.searchlights) || 0));
+    const beamMat = new THREE.MeshBasicMaterial({ color: col(W.lightColor, '#ffd27a'), transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (let i = 0; i < n; i++) {
+      const x = -B * 0.8 + (i + 0.5) * (B * 1.6 / n), gy = Math.min(this.city.groundAt(x, z), 20);
+      const tw = new THREE.Mesh(new THREE.BoxGeometry(44, H + 90, 50), dark); tw.position.set(x, gy + (H + 90) / 2 - 40, z); tw.castShadow = true; g.add(tw);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 8), lit); lamp.position.set(x, gy + H + 55, z + 20); g.add(lamp);
+      const piv = new THREE.Group(); piv.position.copy(lamp.position); g.add(piv);
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(34, 1400, 20, 1, true), beamMat); beam.position.y = 700; piv.add(beam);
+      beams.push({ piv, ph: i * 1.3 });
+    }
+    this.bigWall = { g, segs, z, T, H, beams, breach: null, chunks: [] };
+  }
+  breakGiantWall(x, half = 95) { // KRAAASH! Every block near x flies apart.
+    const w = this.bigWall; if (!w) return;
+    for (const sg of w.segs) {
+      if (sg.broken || Math.abs(sg.x - x) > half) continue;
+      sg.broken = true; w.g.remove(sg.s);
+      for (let i = 0; i < 10; i++) this.city.spawnChunk(-1, sg.x + (Math.random() - 0.5) * 50, sg.gy + Math.random() * w.H, w.z + (Math.random() - 0.5) * 20,
+        5 + Math.random() * 8, 4 + Math.random() * 6, 5 + Math.random() * 8, new THREE.Vector3((Math.random() - 0.5) * 80, 20 + Math.random() * 60, 60 + Math.random() * 90), 3);
+      const p = new THREE.Vector3(sg.x, sg.gy + w.H * 0.5, w.z);
+      this.fx.explosion(p, 1.6); this.fx.groundDust(p, 120, 60);
+    }
+    w.breach = { x, half };
+    audio.play('explosion', null, 1.6); audio.play('rumble', null, 1); this.shake(2);
+  }
+  updateGiantWall(dt) {
+    const w = this.bigWall; w.t = (w.t || 0) + dt;
+    for (const b of w.beams) { b.piv.rotation.z = Math.sin(w.t * 0.5 + b.ph) * 0.6; b.piv.rotation.x = 0.35 + Math.cos(w.t * 0.37 + b.ph) * 0.3; }
+    // the wall is solid: you cannot walk through it, only through the hole
+    for (const who of [this.mech, this.pilot]) {
+      if (!who || who.dead || !who.pos) continue;
+      if (who === this.mech && this.pilot && !this.mech.piloted) continue;
+      const inHole = w.breach && Math.abs(who.pos.x - w.breach.x) < w.breach.half - 20;
+      if (!inHole && Math.abs(who.pos.z - w.z) < w.T / 2 + 14) who.pos.z = who.pos.z > w.z ? w.z + w.T / 2 + 14 : w.z - w.T / 2 - 14;
+    }
+  }
+
   // THE LIVE EVENT (Patrick): a portal opens over the base, Cooper's mech gets SUCKED IN, and on the other side the
   // Earth is in pieces, floating across different realities. Titan X is waiting. (The mission drives the phases.)
   startLiveEvent() {
@@ -2522,6 +2579,7 @@ enterRift(count = 1, unstable = false) {
       if (this.lifebridge) this.updateLifebridge(rawDt);
       if (this.orionWreck) this.updateOrionWreck(rawDt);
       if (this.liveEvent) this.updateLiveEvent(rawDt);
+      if (this.bigWall) this.updateGiantWall(rawDt);
       if (this.oldMech && Math.random() < 0.3) this.fx.glow(new THREE.Vector3(this.oldMech.x + (Math.random() - 0.5) * 30, this.city.groundAt(this.oldMech.x, this.oldMech.z) + 10 + Math.random() * 60, this.oldMech.z + (Math.random() - 0.5) * 30), new THREE.Color('#5a5a62'), 30, 1.2); // smoke
       if (this.talk && this.mission && this.mission.p4547 && this.input.pressed('KeyT')) this.talk.toggle(); // part 5: the SS Manila crash
       if (this.lava) this.updateLava(rawDt); // part 4: the escape pod crash
