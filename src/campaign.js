@@ -21,7 +21,7 @@ import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3149,6 +3149,50 @@ export const MISSIONS = [
     done: (g, s) => s.step === 1 && s.caught && s.cc > 10,
     failed: () => null,
     win: 'Cooper beat Knife Head and saved KBS Infinite. When the Outcast Blade came with its energy sword, he tried to escape... but it caught him. Cooper is gone. To be continued...',
+  },  // ================= THE FINAL PART: UNKHON'S DEATH (Patrick: "Part 7, 8, 9 all together") =================
+  fin(rPercent({ title: 'The Planet Ships Launch', secs: 45, alive: 2, ships: 0, color: '#7dffea', goalText: 'Load the mechs onto the Planet Ships', doneText: 'ALL MECHS LOADED!',
+    brief: `Cooper is gone, but the fight is not over. ${String(FINAL.pilot || 'PATRICK')}, the old pilot who came back to life in the Lifebridge, is BACK to save KBS Infinite. The Planet Ships are flying to UNKHON to end this forever. Load the mechs!`,
+    win: 'Every mech is on board. The Planet Ships are flying to Unkhon!' }), { say: 'Keep Unkhon\'s monsters away while the mechs load onto the Planet Ships!' }),
+  fin(rHunt({ title: "Unkhon's Galaxy", n: 4, alive: 2, goalText: 'Beat the Gulpers', ships: 2,
+    brief: 'The Planet Ships came out of hyperspace in Unkhon\'s own galaxy, over the world of Hundun. Unkhon is right there in the sky. His Gulpers attack first!',
+    win: 'The landing zone is safe. Unkhon is watching...' }), { say: 'There he is. UNKHON. Clear the landing zone, mechs!' }),
+  fin(rHunt({ title: "Unkhon's Fist", n: 5, alive: 2, fist: true, goalText: 'Beat the Gulpers', ships: 2,
+    brief: 'Unkhon is angry. His giant fist punches down out of the sky! Watch for the red ring and MOVE.',
+    win: 'His fist missed every time. Unkhon is getting tired.' }), { say: 'Red ring on the ground means his fist is coming. Move!' }),
+  fin(rHunt({ title: 'Gulper Storm', n: 8, alive: 3, goalText: 'Beat the Gulper storm', ships: 3, cat: (i) => (i < 4 ? 3 : 4),
+    brief: 'Unkhon spits out a whole STORM of Gulpers. The reality mechs are with you. Fight together!',
+    win: 'The Gulper storm is over. Unkhon is running out of monsters!' }), { say: 'A Gulper storm! Stay close to the other mechs!' }),
+  fin(rWalk({ title: "Unkhon's Weak Spot", sites: [[300, -200], [-300, -250], [0, 380]], color: '#ffd23a', goalText: 'Scan the glowing cracks', ships: 3,
+    arrive: (g) => g.hud.alert('CRACK SCANNED!', 2, true),
+    brief: 'The Planet Ships found glowing cracks in the ground where Unkhon\'s power comes from. Scan them all to find his WEAK SPOT.',
+    win: 'Found it! Unkhon\'s weak spot is his HEAD, where the cracks lead. Now the ships know where to shoot.' }), { say: 'Walk your mech to each yellow light and scan it.' }),
+  fin(rPercent({ title: 'Planet Ships Open Fire', secs: 60, alive: 2, fire: true, ships: 3, color: '#ff5a5a', goalText: 'Protect the targeting beacon', doneText: 'UNKHON IS HURT!',
+    brief: 'The Planet Ships are charging their biggest guns. Protect the targeting beacon so every shot hits Unkhon!',
+    win: 'Boom! Every shot hit. Unkhon is hurt, and he is coming DOWN to fight.' }), { beams: true, say: 'The beacon tells the Planet Ships where to aim. Keep it safe!' }),
+  fin(rHunt({ title: 'Last of the Gulpers', n: 6, alive: 3, fist: true, goalText: 'Beat the last Gulpers', ships: 3, cat: () => 4,
+    brief: 'Unkhon throws everything he has left. Category 4 Gulpers and his fist at the same time!',
+    win: 'There are no Gulpers left. Only Unkhon.' }), { beams: true, say: 'These are his last monsters. Then it is just HIM.' }),
+  // THE LAST BATTLE: Unkhon comes down to fight, and the Planet Ships help you finish him
+  {
+    title: "Unkhon's Death", ...RC({ ships: 3 }), part: 28, endTitle: 'UNKHON IS DEAD!',
+    brief: 'This is it. The last battle. Unkhon comes down out of the sky to fight. Hit him with everything, and the Planet Ships will finish him!',
+    start(g, s) {
+      rCommon(g, s); planetShips(g, s); s.t = 0;
+      s.k = g.spawnUnkhon(); s.k.maxHp = s.k.hp = Math.round(s.k.hp / Math.max(1, Math.min(10, +REALITY.unkhonHealth || 3)) * Math.max(1, Math.min(10, +FINAL.unkhonHealth || 4)));
+      g.nav.say('finU', 'UNKHON IS COMING DOWN! All mechs, this is the last fight. Aim for his head!', 3, 0);
+    },
+    tick(g, s, dt) {
+      const k = s.k;
+      if (!k.dead) { if (!k.emerging) shipBeams(g, s, k.pos.clone().setY(k.pos.y + k.height * 0.8)); return; }
+      s.t += dt; // UNKHON FALLS: the Planet Ships fire one last time and the sky lights up
+      if (!s.boom) { s.boom = true; g.hud.alert('UNKHON IS DEAD!', 6, true); audio.play('uiBig'); g.nav.say('finD', 'He is gone. UNKHON IS DEAD! Patrick, you saved KBS Infinite. Cooper, wherever you are... we did it.', 3, 0); }
+      if (s.t < 5 && Math.random() < 0.5) { const at = k.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 120, Math.random() * 120, (Math.random() - 0.5) * 120)); g.fx.explosion(at, 2); shipBeams(g, s, at); }
+      if (s.t < 5 && Math.random() < 0.1) g.shake(1.2, k.pos);
+    },
+    goal: (g, s) => (s.k.dead ? 'UNKHON IS DEAD!' : 'Beat Unkhon!'),
+    done: (g, s) => s.k.dead && s.t > 7,
+    failed: () => null,
+    win: 'UNKHON IS DEAD! The Planet Ships and the mechs from every reality beat him together, with Patrick leading the way. Cooper would be proud. THE END... for now.',
   },
 ];
 
@@ -3203,6 +3247,28 @@ function p26(o) {
     },
     failed: () => null,
   };
+}
+
+// THE FINAL PART, UNKHON'S DEATH (Patrick: "Part 7, 8, 9 all together. The planet ships go to Unkhon and we fight
+// in mechs"). It reuses the Reality's Calling mission makers (rHunt, rPercent, rWalk: Unkhon in the sky over Hundun,
+// Gulpers, his fist, reality mechs on your side), and adds the Planet Ships high in the sky.
+function planetShips(g, s) {
+  const c = g.city.places.base, n = Math.max(1, Math.min(4, Math.round(+FINAL.planetShips) || 2));
+  s.pships = [];
+  for (let i = 0; i < n; i++) s.pships.push(g.makeSkyShip(c.x - 900 + i * 1200, 1100 + (i % 2) * 200, c.z - 1400 - (i % 2) * 500).g);
+}
+function shipBeams(g, s, at) { // the Planet Ships' giant guns fire down at Unkhon
+  if (!s.pships || Math.random() > 0.25) return;
+  const sh = s.pships[Math.floor(Math.random() * s.pships.length)], from = sh.position.clone().setY(sh.position.y - 120);
+  let col = new THREE.Color('#7dffea'); try { col = new THREE.Color(FINAL.shipBeamColor); } catch (e) { /* keep */ }
+  for (let i = 0; i <= 16; i++) g.fx.glow(from.clone().lerp(at, i / 16), col, 60, 0.15);
+}
+function fin(m, o = {}) { // add the Planet Ships to a mission
+  const start = m.start, tick = m.tick;
+  m.part = 28;
+  m.start = (g, s) => { start(g, s); planetShips(g, s); if (o.say) g.nav.say('fin' + m.title, o.say, 3, 0); };
+  m.tick = (g, s, dt) => { tick(g, s, dt); if (o.beams && g.giant && g.giant.g.visible) shipBeams(g, s, g.giant.g.getWorldPosition(new THREE.Vector3())); };
+  return m;
 }
 
 // Part 5 helpers: every mission after 137 starts on foot next to the SS Manila wreck, with lava all around.

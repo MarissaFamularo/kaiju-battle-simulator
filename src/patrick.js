@@ -305,6 +305,15 @@ export const PRACTICE = {
   dummyColor: '#e0b43a', // the dummy's paint: crash-test-dummy yellow (it is not the real Knife Head!)
 };
 
+// THE FINAL PART: UNKHON'S DEATH (Patrick, 2026-12-06): "Part 7, 8, 9 all together. It's Unkhon's death.
+// The planet ships go to Unkhon and we fight in mechs."
+export const FINAL = {
+  pilot: 'PATRICK',       // who pilots the mech now that Cooper is gone (Patrick: "Patrick is back to save KBS Infinite")
+  planetShips: 2,          // how many Planet Ships fly to Unkhon (1 to 4)
+  unkhonHealth: 4,         // how tough Unkhon is in the last battle (1 to 10)
+  shipBeamColor: '#7dffea',// the colour of the Planet Ships' giant guns
+};
+
 // MISSIONS 160 TO 171 (Patrick, 2026-12-06): "the rest is random", and at the end of the part
 // "Cooper gets killed by an energy sword", swung by "an Outcast mech".
 export const ENERGY_SWORD = {
