@@ -20,8 +20,9 @@ import * as THREE from 'three';
 import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
+import { SkullStalker } from './entities/skullStalker.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3506,6 +3507,51 @@ export const MISSIONS = [
     goal: (g, s) => `Scout the landing spots (${s.found}/${s.sites.length})`,
     done: (g, s) => s.found >= s.sites.length,
     win: 'All three landing spots are safe. But the scanners just picked up something big. Something new...',
+  },
+  // Patrick: "Skull Stalkers. A tail with 2 legs and no arms. Its mouth opens wide to eat mech pilots. Not all will make it home."
+  {
+    title: 'Skull Stalkers', ...GZ(), endTitle: 'SKULL STALKERS', brief: 'The scanners were right. Something lives in the Glow Woods: SKULL STALKERS. They have no arms, a long tail, and a mouth that opens WIDE. They hunt pilots. Our pilots are on foot at the outpost. Get them to the Planet Ship!',
+    start(g, s) {
+      gzStart(g, s); const S = SKULL_STALKERS, c = g.city.places.base;
+      s.pad = safeSpot(g, c.x - 520, c.z - 380); s.padB = g.addBeacon(s.pad.x, s.pad.z, '#7dffea');
+      const n = Math.max(2, Math.min(20, Math.round(+S.pilots) || 8));
+      s.run = [...Array(n)].map((_, i) => { const m = sleeper(['#ff8a2a', '#3a8aff', '#ffd23a', '#7ae07a', '#c07dff', '#e04a4a'][i % 6]); m.scale.setScalar(0.32); const at = safeSpot(g, c.x + 90 + (i % 4) * 14, c.z + 60 + Math.floor(i / 4) * 14); const p = new THREE.Vector3(at.x, g.city.groundAt(at.x, at.z), at.z); m.position.copy(p); g.scene.add(m); return { m, pos: p, gone: false, home: false, wait: i * 0.7, ph: Math.random() * 6 }; });
+      s.left = Math.max(1, Math.min(20, Math.round(+S.howMany) || 6)); s.w = 3; s.list = []; s.saved = 0; s.lost = 0; s.t = 0;
+      g.hud.alert('SKULL STALKERS!', 4, true); audio.play('roar', null, 1);
+      g.nav.say('ss0', 'COOPER 2.0: Skull Stalkers! They eat pilots. Our pilots are running for the Planet Ship. Stay close to them and blast every Stalker that comes near!', 3, 0);
+    },
+    tick(g, s, dt) {
+      const S = SKULL_STALKERS; s.t += dt;
+      for (const r of s.run) { // the pilots run to the Planet Ship
+        if (r.gone || r.home) continue;
+        if ((r.wait -= dt) > 0) continue;
+        const dx = s.pad.x - r.pos.x, dz = s.pad.z - r.pos.z, d = Math.hypot(dx, dz);
+        if (d < 25) { r.home = true; s.saved++; g.scene.remove(r.m); g.hud.alert(`PILOT SAFE! (${s.saved})`, 2); audio.play('uiBig'); continue; }
+        r.pos.x += dx / d * 14 * dt; r.pos.z += dz / d * 14 * dt; r.pos.y = g.city.groundAt(r.pos.x, r.pos.z); r.ph += dt * 12;
+        r.m.position.set(r.pos.x, r.pos.y + Math.abs(Math.sin(r.ph)) * 0.6, r.pos.z); r.m.rotation.y = Math.atan2(dx, dz);
+      }
+      s.w -= dt;
+      const alive = s.list.filter((k) => !k.dead).length;
+      if (s.left > 0 && s.w <= 0 && alive < 3) { // a Stalker runs out of the Glow Woods, hunting the pilots
+        s.left--; s.w = 6;
+        const runners = s.run.filter((r) => !r.gone && !r.home);
+        const near = runners.length ? runners[Math.floor(Math.random() * runners.length)].pos : g.mech.pos;
+        const a = Math.random() * 6.28, at = safeSpot(g, near.x + Math.sin(a) * 260, near.z + Math.cos(a) * 260);
+        const k = new SkullStalker(g, { x: at.x, z: at.z, hp: Math.max(100, +S.health || 700), size: Math.max(0.5, Math.min(3, +S.size || 1)), speed: Math.max(10, Math.min(80, +S.speed || 34)), body: S.bodyColor || '#4a2a7a', bone: S.boneColor || '#e8e2d0', eye: S.eyeColor || '#3affff', name: String(S.name || 'SKULL STALKER').slice(0, 30) });
+        if (runners.length) k.prey = runners[Math.floor(Math.random() * runners.length)];
+        k.onCatch = (st, r) => { // CHOMP. the pilot is gone (no blood: a snap, a puff, and a name on the screen)
+          if (r.gone || r.home) return; r.gone = true; s.lost++; g.scene.remove(r.m); g.fx.dust(r.pos, 0.6, 2);
+          g.hud.alert('A PILOT DID NOT MAKE IT...', 3, true);
+          const next = s.run.filter((q) => !q.gone && !q.home); st.prey = next.length ? next[Math.floor(Math.random() * next.length)] : null;
+        };
+        g.kaijus.push(k); s.list.push(k); g.hud.alert(`${String(S.name || 'SKULL STALKER').toUpperCase()}!`, 2);
+      }
+      if (!s.told && s.run.every((r) => r.gone || r.home)) { s.told = true; g.hud.alert(`${s.saved} OF ${s.run.length} PILOTS MADE IT HOME`, 6, true); g.nav.say('ss1', s.lost ? `COOPER 2.0: ${s.saved} pilots made it. ${s.lost} did not. We will remember them.` : 'COOPER 2.0: Every pilot made it home! That never happens. Great flying, Patrick!', 3, 0); }
+      for (const k of s.list) if (!k.dead && k.prey && (k.prey.gone || k.prey.home)) { const next = s.run.filter((q) => !q.gone && !q.home); k.prey = next.length ? next[0] : null; }
+    },
+    goal: (g, s) => { const out = s.run.filter((r) => !r.gone && !r.home).length; return out ? `Get the pilots to the Planet Ship (${s.saved} safe, ${out} running)` : 'Beat the last Skull Stalkers'; },
+    done: (g, s) => s.run.every((r) => r.gone || r.home) && s.left <= 0 && s.list.every((k) => k.dead),
+    win: 'The pilots who made it are safe on the Planet Ship. Not all of them made it home. The Skull Stalkers are still out there in the Glow Woods...',
   },
 ];
 

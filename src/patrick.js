@@ -414,3 +414,17 @@ export const NEW_GALAXY = {
   seaColor: '#c03aff',     // the glowing sea
   skyColor: '#140a30',     // the sky
 };
+
+// SKULL STALKERS (Patrick, 2026-12-06, chapter 10): "A tail with 2 legs and no arms. It stands short. Its mouth opens wide
+// to eat mech pilots. Not all will make it home."
+export const SKULL_STALKERS = {
+  name: 'SKULL STALKER',   // what they are called
+  howMany: 6,              // how many come in mission 192 (1 to 20)
+  health: 700,             // how tough each one is
+  size: 1,                 // how big (your mech is about 1.3)
+  speed: 34,               // how fast they run
+  pilots: 8,               // how many pilots have to run to the Planet Ship (2 to 20)
+  bodyColor: '#4a2a7a',    // body
+  boneColor: '#e8e2d0',    // the skull
+  eyeColor: '#3affff',     // glowing eyes and crystal spikes
+};
