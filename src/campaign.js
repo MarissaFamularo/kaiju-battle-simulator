@@ -21,7 +21,7 @@ import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3384,6 +3384,29 @@ export const MISSIONS = [
     done: (g, s) => !!s.safe && s.c > 16,
     win: 'Cooper is gone... again. The Kaiju Mech is still out there. You and Cooper 2.0 made it into the bunker. Now what?',
   },
+  // Patrick: "Another cut scene where he is in cryo on the Planet Ship."
+  {
+    title: 'Cryo', ...C9(), endTitle: 'CRYO SLEEP', brief: 'A Planet Ship picks you up from the bunker. Deep inside the ship there is a cold, quiet room full of cryo pods...',
+    start(g, s) {
+      c9Start(g, s); const B = g.city.places.base, who = String(CRYO.who || 'PATRICK').toUpperCase().slice(0, 30);
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      s.room = makeCryoRoom(g, B.x, 2600, B.z); s.who = who; s.c = 0;
+      const R = s.room; g.debugCam = { pos: R.at.clone().add(new THREE.Vector3(0, 14, 70)), look: R.at.clone().add(new THREE.Vector3(0, 8, 0)) };
+      g.hud.alert('THE PLANET SHIP: CRYO BAY', 4, true);
+    },
+    tick(g, s, dt) {
+      const R = s.room, c = (s.c += dt);
+      const mid = R.mid.clone().add(new THREE.Vector3(0, 9, 0));
+      if (c < 9) { const k = Math.min(1, c / 7), e = k * k * (3 - 2 * k); g.debugCam.pos.lerpVectors(R.at.clone().add(new THREE.Vector3(0, 14, 70)), mid.clone().add(new THREE.Vector3(0, 2, 24)), e); g.debugCam.look.lerp(mid, Math.min(1, dt * 2)); }
+      for (const p of R.pods) p.glass.material.opacity = 0.35 + Math.sin(c * 2 + p.i) * 0.08; // frost breathing
+      R.beat.material.color.set(Math.sin(c * 6) > 0.6 ? '#3aff7a' : '#0a3a1a'); // a heartbeat light: he is alive, just asleep
+      if (c > 4 && !s.a) { s.a = true; g.hud.alert(`${s.who} AND ALL THE PILOTS ARE IN CRYO SLEEP`, 5, true); }
+      if (c > 7 && !s.b) { s.b = true; g.nav.say('cryo1', `COOPER 2.0: Sleep well, ${s.who}. Sleep well, every pilot. The cold keeps you safe while we fly. I will wake you all up when it is time.`, 3, 0); }
+    },
+    goal: () => '...',
+    done: (g, s) => s.c > 13,
+    win: 'Deep inside the Planet Ship, the cryo pod hums. Sleep tight. The Kaiju Mech is still out there.',
+  },
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
@@ -3513,6 +3536,41 @@ function makeBunker(g, x, z) {
   const hatch = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 1, 16), new THREE.MeshStandardMaterial({ color: '#4a4a50', metalness: 0.7 })); hatch.position.y = 8; grp.add(hatch);
   const light = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffb43a' })); light.position.set(6, 7.4, 0); grp.add(light);
   g.scene.add(grp); return { x, y: y + 8, z, g: grp, light };
+}
+// the Cryo Bay inside a Planet Ship: a row of cold glowing pods, and somebody asleep in the middle one
+function makeCryoRoom(g, x, y, z) {
+  const grp = new THREE.Group(); grp.position.set(x, y, z); g.scene.add(grp);
+  const n = Math.max(1, Math.min(9, Math.round(+CRYO.pods) || 5));
+  let ice = '#8ae8ff'; try { ice = new THREE.Color(CRYO.iceColor).getStyle(); } catch (e) { /* keep */ }
+  const metal = new THREE.MeshStandardMaterial({ color: '#5a6470', metalness: 0.6, roughness: 0.5, fog: false });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 2, 80), metal); floor.position.y = -1; grp.add(floor);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 50, 2), new THREE.MeshStandardMaterial({ color: '#2a323a', fog: false })); back.position.set(0, 24, -20); grp.add(back);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 2, 80), new THREE.MeshStandardMaterial({ color: '#1a2026', fog: false })); roof.position.y = 48; grp.add(roof);
+  for (let i = 0; i < 4; i++) { const strip = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 0.6, 1), new THREE.MeshBasicMaterial({ color: ice, fog: false })); strip.position.set(0, 46.5, -15 + i * 14); grp.add(strip); }
+  const lamp = new THREE.PointLight(ice, 2.5, 200, 1.2); lamp.position.set(0, 30, 10); grp.add(lamp);
+  const pods = [];
+  for (let i = 0; i < n; i++) {
+    const px = (i - (n - 1) / 2) * 24, pod = new THREE.Group(); pod.position.set(px, 0, -8); pod.rotation.x = -0.25; grp.add(pod);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7, 3, 20), metal); base.position.y = 1.5; pod.add(base);
+    const cap = base.clone(); cap.position.y = 23; pod.add(cap);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 19, 20, 1, true), new THREE.MeshStandardMaterial({ color: ice, emissive: ice, emissiveIntensity: 0.6, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    glass.position.y = 12.5; pod.add(glass); pods.push({ glass, i });
+    pod.add(sleeper(i === Math.floor(n / 2) ? (CRYO.helmetColor || '#3a8aff') : ['#ff8a2a', '#e04a4a', '#ffd23a', '#7ae07a', '#c07dff', '#e8e8e8'][i % 6])); // Patrick in the middle, and all the other pilots (Patrick: "Patrick and all the other pilots")
+  }
+  const mid = new THREE.Vector3(x, y, z - 8);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 0.6), new THREE.MeshStandardMaterial({ color: '#111', fog: false })); panel.position.set(0, 26.5, -1.2); grp.add(panel);
+  const beat = new THREE.Mesh(new THREE.CircleGeometry(0.8, 12), new THREE.MeshBasicMaterial({ color: '#3aff7a', fog: false })); beat.position.set(0, 26.5, -0.85); grp.add(beat);
+  return { g: grp, at: new THREE.Vector3(x, y, z), mid, pods, beat };
+}
+function sleeper(helmetColor) { // a person standing asleep, arms crossed
+  const man = new THREE.Group(), suit = new THREE.MeshStandardMaterial({ color: '#e8e8e0', fog: false });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 8, 2.2), suit); body.position.y = 8; man.add(body);
+  for (const sd of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(1.3, 5, 1.4), suit); leg.position.set(sd * 0.9, 2.5 + 3, 0); man.add(leg); }
+  const arms = new THREE.Mesh(new THREE.BoxGeometry(4, 1.2, 1.2), suit); arms.position.set(0, 9.6, 1.4); man.add(arms);
+  let hc = '#3a8aff'; try { hc = new THREE.Color(helmetColor).getStyle(); } catch (e) { /* keep */ }
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(1.9, 14, 12), new THREE.MeshStandardMaterial({ color: hc, fog: false })); helm.position.y = 14; man.add(helm);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.5), new THREE.MeshStandardMaterial({ color: '#0a1a2a', emissive: '#1a4a7a', fog: false })); visor.position.set(0, 14.2, 1.6); man.add(visor);
+  man.position.y = 1.5; return man;
 }
 function fin(m, o = {}) { // add the Planet Ships to a mission
   const start = m.start, tick = m.tick;

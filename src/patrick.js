@@ -394,3 +394,11 @@ export const KAIJU_MECH = {
   cooperMechColor: '#4a7ab8', // Cooper's mech
   bunkerDistance: 320,     // how far you fly when you eject to the bunker
 };
+
+// CRYO (Patrick, 2026-12-06): "Another cut scene where he is in cryo on the Planet Ship."
+export const CRYO = {
+  who: 'PATRICK',          // who is asleep in the middle cryo pod (Patrick: "Patrick and all the other pilots")
+  pods: 5,                 // how many cryo pods are in the room, one pilot in each (1 to 9)
+  iceColor: '#8ae8ff',     // the cold glow
+  helmetColor: '#3a8aff',  // the sleeper's helmet
+};
