@@ -64,7 +64,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1615,6 +1615,26 @@ export class Game {
     }
   }
 
+  // MISSION 139 (Patrick): "He finds a destroyed mech ... it was the old pilot's, the one who stopped the tripods, defeated
+  // the Ultra Pod and piloted the Mega Mech." It is YOUR old mech from the hangar, lying smashed on its back, smoking.
+  placeOldMech(x, z) {
+    const m = buildMech(this.cfg), y = this.city.groundAt(x, z);
+    m.root.traverse((o) => { if (o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.45); if (o.material.emissive) o.material.emissive.set('#000000'); } }); // burnt and dark
+    m.root.position.set(x, y + 4, z); m.root.rotation.set(-Math.PI / 2.15, 0.5, 0.25); // lying on its back
+    this.scene.add(m.root);
+    // two little stone markers with helmets on them, for the two crew who did not make it
+    const stone = new THREE.MeshStandardMaterial({ color: '#8a8a90', roughness: 0.9 }), helm = new THREE.MeshStandardMaterial({ color: '#e87a2a', roughness: 0.5 });
+    for (const dx of [-28, -18]) {
+      const g = new THREE.Group(), sy = this.city.groundAt(x + dx, z + 30);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(3, 5, 1.2), stone); st.position.y = 2.5; g.add(st);
+      const h = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), helm); h.position.y = 5.8; g.add(h);
+      if (dx === -18) { const star = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), new THREE.MeshBasicMaterial({ color: '#ffd23a' })); star.position.set(0, 3.2, 0.7); g.add(star); } // the old pilot's marker
+      g.position.set(x + dx, sy, z + 30); this.scene.add(g);
+    }
+    this.oldMech = { root: m.root, x, z };
+    return this.oldMech;
+  }
+
   // PLANET 4547B: "a lot of lava". Glowing lava pools on flat ground. Walking in one hurts!
   placeLava(n, avoid) {
     const col = new THREE.Color(PLANET_4547B.lavaColor || '#ff5a1a'), mat = new THREE.MeshBasicMaterial({ color: col });
@@ -2268,6 +2288,7 @@ enterRift(count = 1, unstable = false) {
       if (this.crashScene) this.updateCrashScene(rawDt);
       if (this.manilaScene) this.updateManilaScene(rawDt);
       if (this.fleetFall) this.updateFleetFall(rawDt);
+      if (this.oldMech && Math.random() < 0.3) this.fx.glow(new THREE.Vector3(this.oldMech.x + (Math.random() - 0.5) * 30, this.city.groundAt(this.oldMech.x, this.oldMech.z) + 10 + Math.random() * 60, this.oldMech.z + (Math.random() - 0.5) * 30), new THREE.Color('#5a5a62'), 30, 1.2); // smoke
       if (this.talk && this.mission && this.mission.p4547 && this.input.pressed('KeyT')) this.talk.toggle(); // part 5: the SS Manila crash
       if (this.lava) this.updateLava(rawDt); // part 4: the escape pod crash
       if (this.breakout) this.updateBreakout(rawDt); // mission 97: Starzilla breaks out of the ice

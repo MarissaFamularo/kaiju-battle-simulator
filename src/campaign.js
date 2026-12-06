@@ -2153,7 +2153,45 @@ export const MISSIONS = [
     },
     goal: (g, s) => (!s.sites ? 'Watch the sky' : `Check the crash sites (${s.found}/${s.sites.length})`),
     done: (g, s) => !!(s.sites && s.found >= s.sites.length),
-    win: 'The whole Outcast fleet is down on 4547B. And that red ship is still hanging in the sky above you. What happens next? Patrick decides...',
+    win: 'The whole Outcast fleet is down on 4547B. And that red ship is still hanging in the sky above you.',
+  },
+  // 139, Patrick: "He finds a destroyed mech and finds two dead survivors, then it was the old pilot's, the one who stopped
+  // the tripods and defeated the Ultra Pod and piloted the Mega Mech." "He didn't make it." One of the two stone markers
+  // is the old pilot's, with a gold star: a hero's goodbye, kept gentle. Nothing sad is shown, only the markers.
+  {
+    title: "The Old Pilot's Mech", ...P5(),
+    brief: 'Atles picked up a signal. It is very old and very weak... and it sounds like a mech. Go and find it, Cooper.',
+    start(g, s) {
+      p5Start(g);
+      const p = g.pilot.pos, W = g.manilaScene.wreckAt, R = g.city.bound - 150;
+      let x = p.x, z = p.z;
+      for (let i = 0; i < 200; i++) { // find dry land, away from the Manila wreck and the lava
+        const a = Math.random() * 6.28, dd = 420 + Math.random() * 250, tx = THREE.MathUtils.clamp(p.x + Math.sin(a) * dd, -R, R), tz = THREE.MathUtils.clamp(p.z + Math.cos(a) * dd, -R, R);
+        if (g.city.groundAt(tx, tz) < 4 || Math.hypot(tx - W.x, tz - W.z) < 450) continue;
+        if (g.lava && g.lava.pools.some((q) => Math.hypot(q.x - tx, q.z - tz) < q.r + 60)) continue;
+        if ([[40, 0], [-40, 0], [0, 40], [0, -40]].some(([ox, oz]) => g.city.groundAt(tx + ox, tz + oz) < 4)) continue;
+        x = tx; z = tz; break;
+      }
+      g.placeOldMech(x, z);
+      s.step = 0; s.beacon = g.addBeacon(x, z, '#8ad8ff');
+    },
+    tick(g, s) {
+      const p = g.pilot, M = g.oldMech; if (!p || p.dead || !M) return;
+      const d = Math.hypot(p.pos.x - M.x, p.pos.z - M.z);
+      if (s.step === 0 && d < 70) {
+        s.step = 1; g.hud.alert('A DESTROYED MECH!', 4, true);
+        g.nav.say('old1', 'A mech... smashed flat. And over there, two stone markers. Two of our crew made it this far, but they did not make it any farther. Rest easy, friends. Now go look at the cockpit.', 3, 0);
+      }
+      if (s.step === 1 && d < 25) {
+        s.step = 2; g.scene.remove(s.beacon);
+        const nm = String((g.cfg && g.cfg.name) || 'STORM TITAN').toUpperCase();
+        g.hud.alert(`IT IS ${nm}!`, 6, true);
+        g.nav.say('old2', `Cooper... I know this mech. It is ${nm}! It belonged to the old pilot: the one who stopped the tripods, beat the Ultra Pod, and piloted the MEGA MECH. A real legend. The marker with the gold star is his. He did not make it, Cooper. He was a hero all the way to the end. I think he would want someone to keep fighting.`, 3, 0);
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? 'Follow the old signal' : s.step === 1 ? 'Look at the cockpit' : 'Done'),
+    done: (g, s) => s.step === 2,
+    win: 'Goodbye, old pilot. You stopped the tripods, beat the Ultra Pod and flew the Mega Mech. Cooper will remember you. What happens next? Patrick decides...',
   },
 ];
 
