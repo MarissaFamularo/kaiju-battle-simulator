@@ -2094,7 +2094,7 @@ export const MISSIONS = [
   // "It shows you running in the cut scene." Only mission 137 is built so far.
   {
     title: 'The Manila Falls', part: 22, pandora: true, p4547: true, scouts: 0, startAt: (g) => g.city.places.base,
-    brief: "REALITY'S CALLING, PART 5! You are not a mech pilot any more. You are a soldier on the SS MANILA, a ship in the fleet of THE OUTCAST. The fleet is flying past an Earth-like planet called 4547B... and something is very wrong.",
+    brief: "REALITY'S CALLING, PART 5! You are not a mech pilot any more. You are COOPER, a soldier on the SS MANILA, a ship in the fleet of THE OUTCAST. The fleet is flying past an Earth-like planet called 4547B... and something is very wrong.",
     start(g, s) {
       g.startManilaScene();
       const B = g.city.places.base, W = g.manilaScene.wreckAt;

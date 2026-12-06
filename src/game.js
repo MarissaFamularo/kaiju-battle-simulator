@@ -1448,7 +1448,7 @@ export class Game {
     s.t += dt; const t = s.t, fire = new THREE.Color('#ff7a1a');
     const name = String(PLANET_4547B.shipName || 'SS MANILA');
     if (t < 4) { // two Outcast ships, flying... too close
-      if (!s.intro) { s.intro = true; this.hud.alert(`THE OUTCAST FLEET. YOU ARE A SOLDIER ON THE ${name}.`, 5, true); this.nav.say('manila1', `This is the ${name}, flying with the Outcast fleet. Wait... that other ship is coming straight at us!`, 3, 0); }
+      if (!s.intro) { s.intro = true; this.hud.alert(`THE OUTCAST FLEET. YOU ARE ${String(PLANET_4547B.soldier || 'Cooper').toUpperCase()}, A SOLDIER ON THE ${name}.`, 5, true); this.nav.say('manila1', `This is the ${name}, flying with the Outcast fleet. Wait... that other ship is coming straight at us!`, 3, 0); }
       const k = t / 4; s.ship.position.lerpVectors(s.shipFrom, s.hit, k); s.other.position.lerpVectors(s.otherFrom, s.hit, k);
       this.debugCam.look.lerp(s.hit.clone().lerp(s.ship.position, 0.5), 0.1);
     } else if (!s.bang) { // CRASH in the sky
@@ -1483,7 +1483,7 @@ export class Game {
       const B = this.city.places.base, at = s.wreckAt.clone().lerp(new THREE.Vector3(B.x, 0, B.z), 0.55); at.y = this.city.groundAt(at.x, at.z) + 4;
       this.pilot = new Pilot(this, this.cfg, at); this.pilot.vel.set(0, 8, 0);
       this.pilot.autoRun = Math.atan2(B.x - at.x, B.z - at.z); // run toward the camera, away from the fire
-      this.nav.say('manila3', 'GET OUT! RUN! The ship is going to blow!', 3, 0);
+      this.nav.say('manila3', `${PLANET_4547B.soldier || 'Cooper'}, GET OUT! RUN! The ship is going to blow!`, 3, 0);
       s.snap = true;
     }
     if (t >= 12.5 && !s.boom2) { s.boom2 = true; this.fx.explosion(s.wreckAt.clone().setY(s.wreckAt.y + 60), 3.5); audio.play('explosion', null, 1.3); this.shake(1.2); }
@@ -1496,7 +1496,7 @@ export class Game {
     if (t >= 15) {
       s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = '';
       if (this.pilot) { this.pilot.autoRun = null; this.view.yaw = Math.atan2(s.wreckAt.x - this.pilot.pos.x, s.wreckAt.z - this.pilot.pos.z) + Math.PI; }
-      this.nav.say('manila4', 'You made it! Look around, soldier. Other survivors are out here, and some of them are hurt. Go help them! And watch out for the LAVA.', 3, 0);
+      this.nav.say('manila4', `You made it, ${PLANET_4547B.soldier || 'Cooper'}!` + ' Look around, soldier. Other survivors are out here, and some of them are hurt. Go help them! And watch out for the LAVA.', 3, 0);
     }
   }
 
