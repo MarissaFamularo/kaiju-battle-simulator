@@ -402,3 +402,11 @@ export const CRYO = {
   iceColor: '#8ae8ff',     // the cold glow
   helmetColor: '#3a8aff',  // the sleeper's helmet
 };
+
+// WAKE UP (Patrick, 2026-12-06): "They wake up one by one, and they are at the new galaxy."
+export const NEW_GALAXY = {
+  name: 'THE NEW GALAXY',  // give it a name!
+  wakeEvery: 1.5,          // seconds between each pilot waking up (0.5 to 5)
+  armColors: ['#c07dff', '#7dd8ff', '#ffb0e0'], // the colours of the galaxy's spiral arms
+  stars: 4000,             // how many stars it has (500 to 12000)
+};

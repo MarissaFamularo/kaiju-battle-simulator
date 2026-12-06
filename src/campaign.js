@@ -21,7 +21,7 @@ import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3407,6 +3407,47 @@ export const MISSIONS = [
     done: (g, s) => s.c > 13,
     win: 'Deep inside the Planet Ship, the cryo pod hums. Sleep tight. The Kaiju Mech is still out there.',
   },
+  // Patrick: "They wake up one by one, and they are at the new galaxy."
+  {
+    title: 'Wake Up', ...C9(), endTitle: String(NEW_GALAXY.name || 'THE NEW GALAXY').toUpperCase().slice(0, 30), brief: 'Beep. Beep. The cryo pods are opening. The Planet Ship has stopped flying. Where are we?',
+    start(g, s) {
+      c9Start(g, s); const B = g.city.places.base;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      const R = s.room = makeCryoRoom(g, B.x, 2600, B.z); s.c = 0; s.woke = 0;
+      s.order = R.pods.map((p, i) => i).sort((a, b) => Math.abs(b - (R.pods.length - 1) / 2) - Math.abs(a - (R.pods.length - 1) / 2)); // the outside pods first, Patrick in the middle last
+      s.every = Math.max(0.5, Math.min(5, +NEW_GALAXY.wakeEvery || 1.5));
+      g.debugCam = { pos: R.at.clone().add(new THREE.Vector3(0, 16, 62)), look: R.at.clone().add(new THREE.Vector3(0, 10, 0)) };
+      g.hud.alert('WAKE UP...', 3, true);
+    },
+    tick(g, s, dt) {
+      const R = s.room, c = (s.c += dt);
+      R.beat.material.color.set(Math.sin(c * 6) > 0.6 ? '#3aff7a' : '#0a3a1a');
+      const want = Math.min(R.pods.length, Math.floor((c - 1.5) / s.every) + 1);
+      while (c > 1.5 && s.woke < want) { // the next pod opens
+        const p = R.pods[s.order[s.woke++]]; p.open = 0; audio.play('uiBig');
+        g.hud.alert(s.woke === R.pods.length ? `${String(CRYO.who || 'PATRICK').toUpperCase()} IS AWAKE!` : `PILOT ${s.woke} IS AWAKE`, 2);
+      }
+      for (const p of R.pods) if (p.open != null) { // the glass slides up and the pilot steps out
+        p.open = Math.min(1, p.open + dt * 0.8);
+        p.glass.position.y = 12.5 + p.open * 20; p.glass.material.opacity = 0.38 * (1 - p.open);
+        p.man.position.z = p.open * 7; p.man.rotation.x = 0.25 * p.open; // stand up straight, step forward
+      }
+      const all = s.woke >= R.pods.length && c > 1.5 + R.pods.length * s.every + 1;
+      if (all && !s.win) { // the back wall slides away: a window, and outside... a NEW GALAXY
+        s.win = true; s.w0 = c; s.gal = makeGalaxy(g, R.at.clone().add(new THREE.Vector3(0, 30, -1000)));
+        g.nav.say('wake1', `COOPER 2.0: Good morning, pilots. Look out the window. We made it. Welcome to ${String(NEW_GALAXY.name || 'the new galaxy')}!`, 3, 0);
+      }
+      if (s.win) {
+        const k = Math.min(1, (c - s.w0) / 3); R.back.position.y = 24 + k * 52; s.gal.rotation.z += dt * 0.05;
+        R.panel.visible = R.beat.visible = false; for (const p of R.pods) { p.cap.position.y = 23 + k * 30; p.man.rotation.y += (Math.PI - p.man.rotation.y) * Math.min(1, dt * 2); } // the pilots turn around to look out the window
+        g.debugCam.pos.lerp(R.at.clone().add(new THREE.Vector3(0, 27, 34)), Math.min(1, dt)); g.debugCam.look.lerp(s.gal.position, Math.min(1, dt * 0.8));
+        if (k >= 1 && !s.named) { s.named = true; g.hud.alert(String(NEW_GALAXY.name || 'THE NEW GALAXY').toUpperCase(), 5, true); }
+      }
+    },
+    goal: () => '...',
+    done: (g, s) => !!s.named && s.c - s.w0 > 8,
+    win: `Every pilot is awake, and the Planet Ship has reached ${String(NEW_GALAXY.name || 'the new galaxy')}. Nobody has ever been here before.`,
+  },
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
@@ -3544,7 +3585,7 @@ function makeCryoRoom(g, x, y, z) {
   let ice = '#8ae8ff'; try { ice = new THREE.Color(CRYO.iceColor).getStyle(); } catch (e) { /* keep */ }
   const metal = new THREE.MeshStandardMaterial({ color: '#5a6470', metalness: 0.6, roughness: 0.5, fog: false });
   const floor = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 2, 80), metal); floor.position.y = -1; grp.add(floor);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 50, 2), new THREE.MeshStandardMaterial({ color: '#2a323a', fog: false })); back.position.set(0, 24, -20); grp.add(back);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 50, 2), new THREE.MeshStandardMaterial({ color: '#2a323a', fog: false })); back.position.set(0, 24, -20); grp.add(back); const backWall = back;
   const roof = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 2, 80), new THREE.MeshStandardMaterial({ color: '#1a2026', fog: false })); roof.position.y = 48; grp.add(roof);
   for (let i = 0; i < 4; i++) { const strip = new THREE.Mesh(new THREE.BoxGeometry(40 + n * 24, 0.6, 1), new THREE.MeshBasicMaterial({ color: ice, fog: false })); strip.position.set(0, 46.5, -15 + i * 14); grp.add(strip); }
   const lamp = new THREE.PointLight(ice, 2.5, 200, 1.2); lamp.position.set(0, 30, 10); grp.add(lamp);
@@ -3554,13 +3595,12 @@ function makeCryoRoom(g, x, y, z) {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7, 3, 20), metal); base.position.y = 1.5; pod.add(base);
     const cap = base.clone(); cap.position.y = 23; pod.add(cap);
     const glass = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 19, 20, 1, true), new THREE.MeshStandardMaterial({ color: ice, emissive: ice, emissiveIntensity: 0.6, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false, fog: false }));
-    glass.position.y = 12.5; pod.add(glass); pods.push({ glass, i });
-    pod.add(sleeper(i === Math.floor(n / 2) ? (CRYO.helmetColor || '#3a8aff') : ['#ff8a2a', '#e04a4a', '#ffd23a', '#7ae07a', '#c07dff', '#e8e8e8'][i % 6])); // Patrick in the middle, and all the other pilots (Patrick: "Patrick and all the other pilots")
+    glass.position.y = 12.5; pod.add(glass); const man = sleeper(i === Math.floor(n / 2) ? (CRYO.helmetColor || '#3a8aff') : ['#ff8a2a', '#e04a4a', '#ffd23a', '#7ae07a', '#c07dff', '#e8e8e8'][i % 6]); pod.add(man); pods.push({ glass, i, man, pod, cap }); // Patrick in the middle, and all the other pilots (Patrick: "Patrick and all the other pilots")
   }
   const mid = new THREE.Vector3(x, y, z - 8);
   const panel = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 0.6), new THREE.MeshStandardMaterial({ color: '#111', fog: false })); panel.position.set(0, 26.5, -1.2); grp.add(panel);
   const beat = new THREE.Mesh(new THREE.CircleGeometry(0.8, 12), new THREE.MeshBasicMaterial({ color: '#3aff7a', fog: false })); beat.position.set(0, 26.5, -0.85); grp.add(beat);
-  return { g: grp, at: new THREE.Vector3(x, y, z), mid, pods, beat };
+  return { g: grp, at: new THREE.Vector3(x, y, z), mid, pods, beat, back: backWall, panel };
 }
 function sleeper(helmetColor) { // a person standing asleep, arms crossed
   const man = new THREE.Group(), suit = new THREE.MeshStandardMaterial({ color: '#e8e8e0', fog: false });
@@ -3571,6 +3611,22 @@ function sleeper(helmetColor) { // a person standing asleep, arms crossed
   const helm = new THREE.Mesh(new THREE.SphereGeometry(1.9, 14, 12), new THREE.MeshStandardMaterial({ color: hc, fog: false })); helm.position.y = 14; man.add(helm);
   const visor = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.5), new THREE.MeshStandardMaterial({ color: '#0a1a2a', emissive: '#1a4a7a', fog: false })); visor.position.set(0, 14.2, 1.6); man.add(visor);
   man.position.y = 1.5; return man;
+}
+// a spiral galaxy made of thousands of little dots (THREE.Points)
+function makeGalaxy(g, at) {
+  const n = Math.max(500, Math.min(12000, Math.round(+NEW_GALAXY.stars) || 4000));
+  let cols = ['#c07dff', '#7dd8ff', '#ffb0e0']; if (Array.isArray(NEW_GALAXY.armColors) && NEW_GALAXY.armColors.length) cols = NEW_GALAXY.armColors;
+  const arms = cols.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const arm = i % arms, r = Math.pow(Math.random(), 0.7) * 420, spin = r * 0.012, a = arm * (Math.PI * 2 / arms) + spin + (Math.random() - 0.5) * 0.5;
+    pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = Math.sin(a) * r; pos[i * 3 + 2] = (Math.random() - 0.5) * 20 * (1 - r / 420);
+    try { c.set(cols[arm]); } catch (e) { c.set('#ffffff'); } if (r < 60) c.set('#fff2c8');
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 7, vertexColors: true, fog: false, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(2400, 1600), new THREE.MeshBasicMaterial({ color: '#03030a', fog: false })); sky.position.set(at.x, at.y, at.z - 40); g.scene.add(sky);
+  pts.position.copy(at); pts.rotation.x = -0.45; g.scene.add(pts); return pts;
 }
 function fin(m, o = {}) { // add the Planet Ships to a mission
   const start = m.start, tick = m.tick;
