@@ -37,6 +37,10 @@ export function campaignProgress() {
     // the dragon-head trophy behind, so anyone who has it has beaten 91: open mission 92 for them.
     const have = parseInt(localStorage.getItem(STORE) || '0', 10) || 0;
     if (localStorage.getItem('kbs.trophy.dragonHead') && have < 91) localStorage.setItem(STORE, '91');
+    // Patrick (2026-12-06): "I don't want to start from the start." A link like ?mission=206 opens every mission up to 206.
+    // It only ever moves your progress forward, never back.
+    const want = parseInt(new URLSearchParams(location.search).get('mission') || '0', 10) || 0;
+    if (want > 0 && want - 1 > (parseInt(localStorage.getItem(STORE) || '0', 10) || 0)) localStorage.setItem(STORE, String(want - 1));
   } catch (e) { /* storage blocked */ }
   try { return Math.max(0, Math.min(MISSIONS.length - 1, parseInt(localStorage.getItem(STORE) || '0', 10) || 0)); } catch (e) { return 0; }
 }
