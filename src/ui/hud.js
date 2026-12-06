@@ -77,7 +77,7 @@ export class HUD {
     }
     const pilotOut = g.pilot && !g.pilot.dead;
     // Ring Moon: no mech yet (Patrick: "it shows the mech before you get it"), so no armor bars and no Board button
-    const noMech = !!(m && m.wrecked);
+    const noMech = !!(m && m.wrecked) || !!(g.mode === 'campaign' && g.mission && g.mission.ringmoon && !g.mission.needsMech);
     if (this._noMech !== noMech) {
       this._noMech = noMech;
       $('hud-name').textContent = noMech ? 'ON FOOT' : g.cfg.name;

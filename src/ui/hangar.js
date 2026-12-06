@@ -157,8 +157,19 @@ export class Hangar {
     this.refreshUI();
   }
 
+  // Patrick: "It shows the mech at the start, before the cut scene." On the Ring Moon your mech is destroyed
+  // until you build a new one in mission 133, so the hangar shows an empty bay for those missions.
+  noMechNow() {
+    const st = this.settings, m = st.mode === 'campaign' ? MISSIONS[st.mission || 0] : null;
+    return !!(m && m.ringmoon && !m.needsMech);
+  }
+
   refreshUI() {
     const cfg = this.cfg;
+    { const gone = this.noMechNow();
+      if (this.mech) this.mech.root.visible = !gone;
+      const sub = document.querySelector('.hg-sub');
+      if (sub) sub.textContent = gone ? 'Your mech was destroyed. You are on foot!' : 'Build your Jaeger, pilot'; }
     const set = (k) => (v) => {
       cfg[k] = v;
       saveConfig(cfg);
@@ -273,6 +284,7 @@ export class Hangar {
       if (b) { b.visible = true; b.scale.y = 1; }
     }
     this.scene.add(this.mech.root);
+    if (this.settings) this.mech.root.visible = !this.noMechNow();
     this.rimLight.color.set(this.cfg.glow);
     this.ring.material.emissive.set(this.cfg.glow);
   }
