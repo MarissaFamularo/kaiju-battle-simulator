@@ -7,6 +7,10 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 4000,
+    // Patrick plays from a home-screen app on the iPad. GitHub Pages lets the iPad keep an old index.html for up to 10
+    // minutes, and that old page asked for game files with old names that a new push had deleted, so the app would not load.
+    // Same file names every build: an old page still finds the game files.
+    rollupOptions: { output: { entryFileNames: 'assets/[name].js', chunkFileNames: 'assets/[name].js', assetFileNames: 'assets/[name][extname]' } },
   },
   server: { host: true },
 });

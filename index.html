@@ -168,5 +168,16 @@
   </div>
 
   <script type="module" src="./src/main.js"></script>
+  <script>
+    // If the game has not started after 10 seconds (an old saved copy of the page), reload a fresh copy once.
+    setTimeout(function () {
+      try {
+        if (window.__kbs || document.getElementById('game-error')) return;
+        if (sessionStorage.getItem('kbs.fresh')) return;
+        sessionStorage.setItem('kbs.fresh', '1');
+        location.replace(location.pathname + '?fresh=' + Date.now());
+      } catch (e) { /* keep going */ }
+    }, 10000);
+  </script>
 </body>
 </html>
