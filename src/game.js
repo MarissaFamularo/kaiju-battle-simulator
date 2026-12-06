@@ -65,7 +65,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; { const st = document.getElementById('kbs-static'); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -3242,7 +3242,7 @@ enterRift(count = 1, unstable = false) {
       kills: this.stats.kills,
       tripods: this.stats.tripods,
       saved: this.camps ? this.camps.saved : null,
-      campaign: this.mission ? { n: this.missionIdx + 1, title: this.mission.title, last: this.missionIdx >= MISSIONS.length - 1, ending: this.mission.ending } : null,
+      campaign: this.mission ? { n: this.missionIdx + 1, title: this.mission.title, last: this.missionIdx >= MISSIONS.length - 1, ending: this.mission.ending, endTitle: this.mission.endTitle } : null,
       weak: this.stats.weakHits,
       buildings: this.city.destroyed,
       damage: Math.round(this.stats.damage),

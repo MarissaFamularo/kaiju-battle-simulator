@@ -2476,9 +2476,10 @@ export const MISSIONS = [
     win: 'K B S   I N F I N I T E. The Zero Point opened, and every reality is connected now. New worlds, new stuff... and it never ends. Patrick decides what comes next.',
   },
   // 151, KBS INFINITE WORLD 1 (Patrick): "Very great graphics, and a giant wall that keeps the kaiju out. But in the
-  // cut scene it shows Knife Head break the wall."
+  // cut scene it shows Knife Head break the wall." And: "Knife Head is going to kill Cooper by making the mech fall,
+  // and the knife goes right through the head." So Knife Head cannot be beaten here. Stop the other kaiju, and then...
   {
-    title: 'The Giant Wall', part: 24, infinite: true, scouts: 0,
+    title: 'The Giant Wall', part: 24, infinite: true, scouts: 0, endTitle: 'COOPER...',
     brief: 'KBS INFINITE, WORLD 1. A whole city in a new reality, safe behind a GIANT WALL that keeps the kaiju out. The people here have never seen a kaiju get in. Until today...',
     start(g, s) {
       g.placeGiantWall(-900);
@@ -2489,6 +2490,7 @@ export const MISSIONS = [
     },
     tick(g, s, dt) {
       s.t += dt;
+      if (s.k && !s.k.dead && s.step < 2) s.k.hp = Math.max(s.k.hp, s.k.maxHp * 0.4); // too tough to beat... this time
       if (s.step === 0) {
         if (!g.debugCam) g.debugCam = { pos: new THREE.Vector3(s.bx - 260, 140, -560), look: new THREE.Vector3(s.bx, 120, -900) };
         if (!s.k && s.t > 0.3) { s.k = g.spawnKnifeHead(s.bx, -1060); audio.play('roar'); }
@@ -2502,7 +2504,7 @@ export const MISSIONS = [
         if (s.t > 6.5) { const c = g.debugCam; c.pos.lerp(new THREE.Vector3(s.bx - 120, 70, -700), dt * 1.5); }
         if (s.t > 9.5) {
           s.step = 1; g.debugCam = null; g.input.enabled = true;
-          g.nav.say('wall1', 'Nobody ever got through that wall... until now. Knife Head made a HOLE, and more kaiju are coming through it! Stop them!', 3, 0);
+          g.nav.say('wall1', 'Nobody ever got through that wall... until now. Knife Head made a HOLE, and more kaiju are coming through it! Stop them, Cooper!', 3, 0);
         }
       } else if (s.step === 1) {
         const n = Math.max(0, Math.min(10, Math.round(+INFINITE_WALL.kaijuThrough) || 0));
@@ -2512,12 +2514,64 @@ export const MISSIONS = [
           const k = new Kaiju(g, { cat: 2, x: s.bx + (Math.random() - 0.5) * 80, z: -1000, from: 'ground' }); g.kaijus.push(k);
           g.hud.alert('ANOTHER KAIJU THROUGH THE WALL!', 2);
         }
+        if (s.sent >= n && s.t > 16 && !g.kaijus.some((k) => !k.dead && !k.friendly && k !== s.k)) { s.step = 2; s.c = 0; }
+      } else if (s.step === 2) { // COOPER'S LAST FIGHT (Patrick's cut scene)
+        const m = g.mech, k = s.k; s.c += dt;
+        if (!s.setup) {
+          s.setup = true;
+          g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+          m.update = () => {}; m.root.rotation.order = 'YXZ'; m.vel && m.vel.set(0, 0, 0);
+          k.update = () => {}; k.root.rotation.order = 'YXZ'; k.emerging = false; k.takeDamage = () => {};
+          m.pos.set(s.bx, 0, -830); m.pos.y = g.city.groundAt(m.pos.x, m.pos.z); s.yaw = Math.PI; m.root.rotation.set(0, s.yaw, 0); m.root.position.copy(m.pos); // by the hole in the wall
+          s.fw = new THREE.Vector3(Math.sin(s.yaw), 0, Math.cos(s.yaw));
+          s.kFrom = m.pos.clone().addScaledVector(s.fw, 140); s.kFrom.y = g.city.groundAt(s.kFrom.x, s.kFrom.z);
+          k.pos.copy(s.kFrom); k.yaw = s.yaw + Math.PI; k.root.rotation.set(0, k.yaw, 0); k.root.position.copy(k.pos);
+          const side = new THREE.Vector3(s.fw.z, 0, -s.fw.x);
+          g.debugCam = { pos: m.pos.clone().addScaledVector(s.fw, -150).addScaledVector(side, -110).setY(m.pos.y + 150), look: m.pos.clone().addScaledVector(s.fw, 10).setY(m.pos.y + 20) }; // from the city side
+          g.hud.alert('KNIFE HEAD IS BACK!', 3, true); audio.play('roar');
+          g.nav.say('kh1', 'Cooper, look out! KNIFE HEAD!', 3, 0);
+        }
+        // 0 to 1.2: Knife Head charges
+        const run = Math.min(1, s.c / 1.2);
+        const step2 = THREE.MathUtils.clamp((s.c - 2.6) / 1.6, 0, 1); // steps up over the fallen mech
+        k.pos.copy(s.kFrom).addScaledVector(s.fw, -run * 70 - step2 * 45); k.root.position.copy(k.pos).setY(k.pos.y + Math.abs(Math.sin(s.c * 9)) * 3 * (1 - (run >= 1)));
+        if (s.c > 1.2 && !s.hit) { s.hit = true; g.shake(2); audio.play('explosion', null, 1.2); g.fx.sparks(m.pos.clone().setY(m.pos.y + 40), 40); g.hud.alert('THE MECH IS FALLING!', 3, true); }
+        // 1.2 to 2.4: the mech falls on its back
+        const fall = THREE.MathUtils.clamp((s.c - 1.2) / 1.2, 0, 1), fe = fall * fall;
+        m.root.rotation.x = -1.45 * fe; m.root.position.set(m.pos.x, m.pos.y + Math.sin(fe * 1.45) * 4, m.pos.z);
+        if (fall >= 1 && !s.thump) { s.thump = true; g.shake(1.6); g.fx.groundDust(m.pos.clone(), 90, 40); audio.play('stomp'); }
+        // 2.6 to 4.2: Knife Head leans over and lifts its knife... then STRIKES
+        const lean = THREE.MathUtils.clamp((s.c - 2.6) / 1.6, 0, 1), strike = THREE.MathUtils.clamp((s.c - 4.2) / 0.25, 0, 1);
+        k.root.rotation.x = -0.25 * lean + 0.6 * strike;
+        if (s.c > 4.45 && !s.stab) {
+          s.stab = true;
+          const h = m.model.j.head.getWorldPosition(new THREE.Vector3());
+          g.fx.flash(h, '#ffffff', 40000, 0.6); g.fx.sparks(h, 80); g.fx.explosion(h, 0.8); g.shake(2.2); audio.play('explosion', null, 1.5);
+        }
+        if (s.c > 4.9 && !s.static) { // the cockpit camera cuts out
+          s.static = true;
+          const d = document.createElement('div'); d.id = 'kbs-static';
+          d.style.cssText = 'position:fixed;inset:0;z-index:50;pointer-events:none;background:#111;display:flex;align-items:center;justify-content:center;font:700 34px system-ui;color:#9fe;letter-spacing:6px';
+          const cv = document.createElement('canvas'); cv.width = 160; cv.height = 120; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.55';
+          const t = document.createElement('div'); t.textContent = 'SIGNAL LOST'; t.style.position = 'relative';
+          d.append(cv, t); document.body.append(d); s.cv = cv;
+          g.nav.say('kh2', 'Cooper? Cooper, can you hear me?', 3, 0);
+        }
+        if (s.cv) { const x = s.cv.getContext('2d'), im = x.createImageData(160, 120); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); }
+        if (s.c > 8 && !s.say3) { s.say3 = true; g.nav.say('kh3', 'Cooper... please answer... ... ...', 3, 0); }
+        if (s.c > 11.5 && s.cv) { const d = document.getElementById('kbs-static'); if (d) d.remove(); s.cv = null; s.gone = true; k.root.rotation.x = 0; }
+        if (s.gone) { // Knife Head walks back out through the hole
+          const to = new THREE.Vector3(s.bx - k.pos.x, 0, -1100 - k.pos.z); const dd = to.length();
+          if (dd > 5) { to.normalize(); k.pos.addScaledVector(to, 45 * dt); k.yaw = Math.atan2(to.x, to.z); k.root.rotation.y = k.yaw; }
+          k.root.position.copy(k.pos).setY(k.pos.y + Math.abs(Math.sin(s.c * 5)) * 2);
+          g.debugCam.look.lerp(k.pos.clone().setY(k.pos.y + 50), dt);
+        }
       }
     },
-    goal: (g, s) => (s.step === 0 ? 'Watch the wall...' : 'Stop the kaiju at the hole in the wall!'),
-    done: (g, s) => s.step === 1 && s.sent >= Math.max(0, Math.min(10, Math.round(+INFINITE_WALL.kaijuThrough) || 0)) && !g.kaijus.some((k) => !k.dead && !k.friendly),
+    goal: (g, s) => (s.step === 0 ? 'Watch the wall...' : s.step === 1 ? 'Stop the kaiju coming through the hole!' : '...'),
+    done: (g, s) => s.step === 2 && s.c > 15,
     failed: () => null,
-    win: 'THE WALL HOLDS AGAIN! You stopped every kaiju that came through the hole. But where did Knife Head come from in THIS reality...?',
+    win: 'Cooper fought to the very end. He kept the city safe from every kaiju that came through the wall... except one. Knife Head is still out there. Somebody has to stop it.',
   },
 ];
 

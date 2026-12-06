@@ -285,8 +285,8 @@ class App {
     const end = $('end');
     end.classList.toggle('end-defeat', !win);
     const camp = s.campaign;
-    $('end-title').textContent = win ? (camp ? (camp.last ? 'CAMPAIGN COMPLETE' : 'MISSION COMPLETE') : 'VICTORY') : s.title;
-    $('end-sub').textContent = win ? (camp ? (camp.last ? `You beat the newest mission of Part 5 on Planet 4547B! Part 5 keeps going when Patrick decides what happens next. To be continued...` : `Mission ${camp.n}: ${camp.title}`) : `${this.hangar.cfg.name} saved the city!`) : s.sub;
+    $('end-title').textContent = win ? (camp ? (camp.endTitle || (camp.last ? 'CAMPAIGN COMPLETE' : 'MISSION COMPLETE')) : 'VICTORY') : s.title;
+    $('end-sub').textContent = win ? (camp ? (camp.last ? `You beat the newest mission! The story keeps going when Patrick decides what happens next. To be continued...` : `Mission ${camp.n}: ${camp.title}`) : `${this.hangar.cfg.name} saved the city!`) : s.sub;
     $('end-stats').innerHTML = [
       ['Kaiju defeated', s.kills - (s.tripods || 0)], ['Tripods destroyed', s.tripods || 0], ...(s.saved !== null && s.saved !== undefined ? [['Survivors saved', s.saved]] : []), ['Weak spot hits', s.weak], ['Buildings smashed', s.buildings], ['Damage dealt', s.damage],
       ['Waves reached', s.wave], ['Power plant', `${s.plant}%`], ['Battle time', s.time],
