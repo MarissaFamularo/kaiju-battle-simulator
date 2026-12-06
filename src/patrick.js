@@ -427,4 +427,18 @@ export const SKULL_STALKERS = {
   bodyColor: '#4a2a7a',    // body
   boneColor: '#e8e2d0',    // the skull
   eyeColor: '#3affff',     // glowing eyes and crystal spikes
+  scanSeconds: 45,         // mission 194: how long the galaxy scan takes (10 to 120)
+  nests: 60,               // mission 194: how many red Skull Stalker nests show up on the galaxy map (5 to 300)
+};
+
+// THE STALKER QUEEN: the boss at the end of chapter 10 (mission 200). Missions 195 to 200 are surprise missions
+// (Patrick said "the rest is random"), but these numbers are yours. Try making her HUGE.
+export const STALKER_QUEEN = {
+  name: 'STALKER QUEEN',   // her name
+  size: 3,                 // how big (a normal Skull Stalker is 1, your mech is about 1.3) (1 to 6)
+  health: 8000,            // how tough she is
+  speed: 24,               // how fast she runs (5 to 80)
+  bite: 80,                // how much one bite hurts your mech (a normal Stalker bites for 30)
+  color: '#7a1a4a',        // her body
+  eyeColor: '#ff3aff',     // her eyes and crystal spikes
 };

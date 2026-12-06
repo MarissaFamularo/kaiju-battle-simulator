@@ -22,7 +22,7 @@ import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { SkullStalker } from './entities/skullStalker.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3599,6 +3599,70 @@ export const MISSIONS = [
     done: (g, s) => !!s.told && s.left <= 0 && s.list.every((k) => k.dead),
     win: 'Only two pilots made it back to the Planet Ship. Three got eaten in the dark. The Skull Stalkers are getting bolder...',
   },
+  // Patrick: "They find that there are Skull Stalkers all across the galaxy."
+  {
+    title: 'All Across the Galaxy', ...GZ(), endTitle: 'THEY ARE EVERYWHERE', brief: 'Where did the Skull Stalkers come from? The Planet Ship is scanning all of Galaxy Zero. The scan shows up as a giant hologram over the base. Keep the Stalkers away from the scanner until it is done!',
+    start(g, s) {
+      gzStart(g, s); const c = g.city.places.base, S = SKULL_STALKERS;
+      s.at = new THREE.Vector3(c.x, g.city.groundAt(c.x, c.z) + 140, c.z - 120);
+      s.holo = makeGalaxy(g, s.at.clone(), true); s.holo.scale.setScalar(0.22); s.holo.rotation.x = -0.35; // the galaxy, as a hologram
+      s.beam = new THREE.Mesh(new THREE.CylinderGeometry(2, 30, 130, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#3affff', transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false })); s.beam.position.set(s.at.x, s.at.y - 70, s.at.z); g.scene.add(s.beam);
+      s.n = Math.max(5, Math.min(300, Math.round(+S.nests) || 60)); s.dots = []; s.p = 0; s.w = 4; s.list = []; s.fin = false;
+      s.secs = Math.max(10, Math.min(120, +S.scanSeconds || 45));
+      g.nav.say('sc0', 'COOPER 2.0: The scan is starting. Every red dot on the hologram is a place where Skull Stalkers live. Keep them off the scanner!', 3, 0);
+    },
+    tick(g, s, dt) {
+      const S = SKULL_STALKERS; s.holo.rotation.z += dt * 0.08;
+      for (const d of s.dots) d.material.opacity = 0.6 + Math.sin(g.ms.t * 6 + d.userData.k) * 0.4; // the red dots blink
+      if (s.fin) return;
+      s.p = Math.min(1, s.p + dt / s.secs);
+      while (s.dots.length < Math.floor(s.p * s.n)) { // a new red dot: another Skull Stalker nest, somewhere in Galaxy Zero
+        const r = Math.pow(Math.random(), 0.6) * 420 * 0.22, a = Math.random() * 6.28;
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2a3a', transparent: true }));
+        dot.position.set(Math.cos(a) * r, Math.sin(a) * r, 2); dot.userData.k = Math.random() * 6; s.holo.add(dot); dot.scale.setScalar(2 / 0.22); dot.position.multiplyScalar(1 / 0.22); s.dots.push(dot);
+        if (s.dots.length === 1) g.hud.alert('A SKULL STALKER NEST!', 2);
+        if (s.dots.length === Math.floor(s.n / 2)) g.nav.say('sc1', 'COOPER 2.0: More... and more... They are not just on this planet. They are on HUNDREDS of planets.', 3, 0);
+      }
+      s.w -= dt;
+      if (s.w <= 0 && s.list.filter((k) => !k.dead).length < 3) {
+        s.w = 6; const a = Math.random() * 6.28, at = safeSpot(g, s.at.x + Math.sin(a) * 380, s.at.z + Math.cos(a) * 380);
+        const k = new SkullStalker(g, { x: at.x, z: at.z, hp: Math.max(100, +S.health || 700), size: Math.max(0.5, Math.min(3, +S.size || 1)), speed: Math.max(10, Math.min(80, +S.speed || 34)), body: S.bodyColor || '#4a2a7a', bone: S.boneColor || '#e8e2d0', eye: S.eyeColor || '#3affff', name: String(S.name || 'SKULL STALKER').slice(0, 30) });
+        g.kaijus.push(k); s.list.push(k);
+      }
+      if (s.p >= 1) { s.fin = true; audio.play('uiBig'); g.hud.alert('SKULL STALKERS ARE ALL ACROSS GALAXY ZERO!', 6, true); g.nav.say('sc2', 'COOPER 2.0: The scan is done. Look at all that red. The Skull Stalkers are everywhere in Galaxy Zero. This is going to be a long fight.', 3, 0); }
+    },
+    goal: (g, s) => (s.fin ? 'Beat the last Skull Stalkers' : `Protect the galaxy scan (${Math.floor(s.p * 100)}%)`),
+    done: (g, s) => s.fin && s.list.every((k) => k.dead),
+    win: 'The scan is finished, and the hologram is covered in red dots. Skull Stalkers live all across Galaxy Zero. One planet at a time, we will have to stop them.',
+  },
+  // 195 to 200: surprise missions. Patrick: "and the rest is random"
+  gzMission({ kind: 'walk', title: 'Nest Busters', color: '#ff3a5a', boom: true, pop: 2, goalText: 'Blow up the Skull Stalker nests',
+    sites: [[-420, -300], [380, -520], [0, -950]], arrive: ['NEST 1 DESTROYED!', 'NEST 2 DESTROYED!', 'LAST NEST DESTROYED!'],
+    brief: 'The scan showed three Skull Stalker nests on THIS planet. Walk to each red light and blow it up. Stalkers will come out angry.',
+    say: 'COOPER 2.0: Three nests close to the base. If we blow them up, fewer Stalkers come at night.',
+    win: 'All three nests are gone. This planet is a little bit safer now.' }),
+  gzMission({ kind: 'hunt', title: 'Stalker Stampede', n: 12, alive: 4, every: 3, goalText: 'Stop the stampede',
+    brief: 'The nests were angry. Now twelve Skull Stalkers are running at the base all at once. Stop every one of them!',
+    say: 'COOPER 2.0: I hear feet. LOTS of feet. Aim for the skulls!',
+    win: 'Twelve Skull Stalkers down. The stampede is over.' }),
+  gzMission({ kind: 'walk', title: 'Lost in the Glow Woods', color: '#7dffb0', pop: 1, goalText: 'Find the lost pilots',
+    sites: [[-650, 250], [-850, -150], [-500, -450]], arrive: ['PILOT FOUND! "I KNEW YOU WOULD COME!"', 'PILOT FOUND! "THEY ARE IN THE TREES!"', 'LAST PILOT FOUND!'],
+    brief: 'Three pilots got lost in the Glow Woods. Their radios are glowing green. Find them before the Stalkers do.',
+    say: 'COOPER 2.0: Follow the green lights. The glowing trees hide the Stalkers, so keep your eyes open.',
+    win: 'All three pilots are safe on the Planet Ship. Nobody got eaten this time!' }),
+  gzMission({ kind: 'survive', title: 'The Long Night', secs: 90, alive: 4, every: 4, goalText: 'Hold the base until morning', doneText: 'THE SUN IS COMING UP!',
+    brief: 'Night on this planet lasts a long time, and Skull Stalkers hunt in the dark. Guard the base until the sun comes up.',
+    say: 'COOPER 2.0: Ninety seconds until sunrise. Stay close to the base.',
+    win: 'Morning came, and the base is still standing. The Stalkers ran back into the dark.' }),
+  gzMission({ kind: 'walk', title: 'Tracks to the Hive', color: '#ffb03a', pop: 1, goalText: 'Follow the giant footprints',
+    sites: [[200, -400], [450, -800], [250, -1200], [600, -1550]], arrive: ['BIG FOOTPRINTS...', 'BIGGER FOOTPRINTS...', 'HUGE FOOTPRINTS...', 'THE HIVE! SOMETHING GIANT LIVES HERE.'],
+    brief: 'Someone found footprints three times bigger than a Skull Stalker. Follow them and find out where they go.',
+    say: 'COOPER 2.0: These footprints are way too big for a normal Stalker. I do not like this.',
+    win: 'The footprints led to a giant hive. Something is sleeping inside it... and it is the boss of all the Skull Stalkers.' }),
+  gzMission({ kind: 'boss', title: 'The Stalker Queen', goalText: 'Beat the Stalker Queen', doneText: 'THE STALKER QUEEN IS DOWN!', endTitle: 'CHAPTER 10 COMPLETE!',
+    brief: 'The STALKER QUEEN woke up, and she is coming for the base. She is HUGE. Her bite hurts a lot. Beat her and the Skull Stalkers lose their leader.',
+    say: 'COOPER 2.0: Here she comes. Shoot the skull, and keep moving so she cannot bite you!',
+    win: 'The Stalker Queen is down! Without her, the Skull Stalkers are scattered. END OF CHAPTER 10: GALAXY ZERO PART 2!' }),
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
@@ -3764,7 +3828,7 @@ function sleeper(helmetColor) { // a person standing asleep, arms crossed
   man.position.y = 1.5; return man;
 }
 // a spiral galaxy made of thousands of little dots (THREE.Points)
-function makeGalaxy(g, at) {
+function makeGalaxy(g, at, holo = false) {
   const n = Math.max(500, Math.min(12000, Math.round(+NEW_GALAXY.stars) || 4000));
   let cols = ['#c07dff', '#7dd8ff', '#ffb0e0']; if (Array.isArray(NEW_GALAXY.armColors) && NEW_GALAXY.armColors.length) cols = NEW_GALAXY.armColors;
   const arms = cols.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
@@ -3775,8 +3839,8 @@ function makeGalaxy(g, at) {
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 7, vertexColors: true, fog: false, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(2400, 1600), new THREE.MeshBasicMaterial({ color: '#03030a', fog: false })); sky.position.set(at.x, at.y, at.z - 40); g.scene.add(sky);
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: holo ? 1.2 : 7, vertexColors: true, fog: false, transparent: true, opacity: holo ? 0.45 : 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+  if (!holo) { const sky = new THREE.Mesh(new THREE.PlaneGeometry(2400, 1600), new THREE.MeshBasicMaterial({ color: '#03030a', fog: false })); sky.position.set(at.x, at.y, at.z - 40); g.scene.add(sky); }
   pts.position.copy(at); pts.rotation.x = -0.45; g.scene.add(pts); return pts;
 }
 function ng(m, say) { // a mission in the new galaxy: the alien world, the Planet Ships overhead, no Unkhon in the sky
@@ -3789,6 +3853,61 @@ function GZ() { return { part: 30, pandora: true, gzero: true, scouts: 0, startA
 function gzStart(g, s) {
   planetShips(g, s);
   const c = g.city.places.base; s.sky = makeGalaxy(g, new THREE.Vector3(c.x + 600, 1800, c.z - 3200)); s.sky.scale.setScalar(2.2);
+}
+function makeStalker(g, x, z, o = {}) { // one Skull Stalker, using Patrick's numbers unless o says something else
+  const S = SKULL_STALKERS, at = safeSpot(g, x, z);
+  const k = new SkullStalker(g, { x: at.x, z: at.z, hp: o.hp || Math.max(100, +S.health || 700), size: o.size || Math.max(0.5, Math.min(3, +S.size || 1)), speed: o.speed || Math.max(10, Math.min(80, +S.speed || 34)), body: o.body || S.bodyColor || '#4a2a7a', bone: S.boneColor || '#e8e2d0', eye: o.eye || S.eyeColor || '#3affff', name: String(o.name || S.name || 'SKULL STALKER').slice(0, 30) });
+  g.kaijus.push(k); return k;
+}
+// Chapter 10 surprise missions (Patrick: "the rest is random"). o.kind is 'hunt', 'walk', 'survive' or 'boss'.
+function gzMission(o) {
+  const num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
+  return { title: o.title, ...GZ(), brief: o.brief, win: o.win, endTitle: o.endTitle,
+    start(g, s) {
+      gzStart(g, s); const c = g.city.places.base; s.list = []; s.sent = 0; s.w = 3; s.t = 0; s.fin = false;
+      if (o.kind === 'walk') { s.sites = o.sites.map(([dx, dz]) => ({ x: c.x + dx, z: c.z + dz, beacon: g.addBeacon(c.x + dx, c.z + dz, o.color || '#ff3a5a'), done: false })); s.found = 0; }
+      if (o.kind === 'boss') {
+        const Q = STALKER_QUEEN;
+        s.boss = makeStalker(g, c.x, c.z - 650, { name: String(Q.name || 'STALKER QUEEN').slice(0, 30), size: num(Q.size, 1, 6, 3), hp: num(Q.health, 500, 100000, 8000), speed: num(Q.speed, 5, 80, 24), body: Q.color || '#7a1a4a', eye: Q.eyeColor || '#ff3aff' });
+        s.boss.biteDamage = num(Q.bite, 1, 500, 80); s.boss.cat = 4; s.list.push(s.boss);
+      }
+      if (o.say) g.nav.say('gz' + o.title, o.say, 3, 0);
+      g.hud.alert(o.title.toUpperCase(), 3, true);
+    },
+    tick(g, s, dt) {
+      s.t += dt; s.w -= dt;
+      const me = g.pilot && !g.pilot.dead && !(g.mech && g.mech.piloted) ? g.pilot.pos : g.mech.pos;
+      if (o.kind === 'walk') for (const st of s.sites) if (!st.done && Math.hypot(me.x - st.x, me.z - st.z) < 70) {
+        st.done = true; s.found++; g.scene.remove(st.beacon); audio.play('uiBig');
+        g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 6, 110, 1, o.color || '#ff3a5a', 0.9);
+        if (o.boom) g.fx.explosion(new THREE.Vector3(st.x, g.city.groundAt(st.x, st.z) + 6, st.z), 1.2);
+        g.hud.alert(o.arrive[Math.min(s.found, o.arrive.length) - 1], 3, true);
+        for (let i = 0; i < (o.pop || 2); i++) s.list.push(makeStalker(g, st.x + 150 * Math.sin(i * 3), st.z + 150 * Math.cos(i * 3)));
+      }
+      const alive = s.list.filter((k) => !k.dead).length;
+      const more = o.kind === 'hunt' ? s.sent < o.n : o.kind === 'survive' ? s.t < o.secs : o.kind === 'walk' ? s.found < s.sites.length : !s.boss.dead;
+      if (more && s.w <= 0 && alive < (o.kind === 'boss' ? 2 : o.alive || 3)) { // another Skull Stalker comes running
+        s.w = o.every || 5; s.sent++; const a = Math.random() * 6.28;
+        s.list.push(makeStalker(g, me.x + Math.sin(a) * 380, me.z + Math.cos(a) * 380));
+      }
+      if (o.kind === 'survive' && !s.fin && s.t >= o.secs) { s.fin = true; audio.play('uiBig'); g.hud.alert(o.doneText, 5, true); }
+      if (o.kind === 'boss' && !s.fin && s.boss.dead) { s.fin = true; g.shake(1.6, s.boss.pos); g.hud.alert(o.doneText, 6, true); }
+    },
+    goal: (g, s) => {
+      const dead = s.list.filter((k) => k.dead).length;
+      if (o.kind === 'hunt') return `${o.goalText} (${Math.min(dead, o.n)}/${o.n})`;
+      if (o.kind === 'survive') return s.t < o.secs ? `${o.goalText} (${Math.ceil(o.secs - s.t)} seconds)` : 'Beat the last Skull Stalkers';
+      if (o.kind === 'walk') return s.found < s.sites.length ? `${o.goalText} (${s.found}/${s.sites.length})` : 'Beat the last Skull Stalkers';
+      return s.boss.dead ? 'Beat the last Skull Stalkers' : `${o.goalText} (her weak spot is the SKULL)`;
+    },
+    done: (g, s) => {
+      const clear = s.list.every((k) => k.dead);
+      if (o.kind === 'hunt') return s.sent >= o.n && clear;
+      if (o.kind === 'survive') return s.t >= o.secs && clear;
+      if (o.kind === 'walk') return s.found >= s.sites.length && clear;
+      return s.boss.dead && clear;
+    },
+    failed: () => null };
 }
 function fin(m, o = {}) { // add the Planet Ships to a mission
   const start = m.start, tick = m.tick;

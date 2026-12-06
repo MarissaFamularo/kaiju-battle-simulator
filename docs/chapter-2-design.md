@@ -510,3 +510,10 @@ Built from the Reality's Calling makers (rHunt/rPercent/rWalk on Hundun with Unk
 - 192 Skull Stalkers: pilots on foot run from the outpost to the Planet Ship; Stalkers hunt them (prey); a caught pilot is gone with a snap and a puff (no gore), "A PILOT DID NOT MAKE IT..."; the end says how many made it home. Picture docs/pictures/skull-stalker.jpg.
 - "Only 2 pilots will make it back. 1 pilot gets eaten." 193 Only Two Make It: find 3 lost pilots in the Glow Woods, they follow your mech home; an ambush Stalker jumps out behind the last pilot and cannot be hurt until it bites (snap, puff, "ONE PILOT GOT EATEN..."), then more Stalkers come for your mech; the other two always make it.
 - "Some have to die, make 3 die." 193 changed: 5 lost pilots, three ambushes (one every ~9 s, each Stalker cannot be hurt until it bites), and the last two only run for the ship after the third is eaten. Always 2 home, 3 eaten. Tested at slow and fast speed.
+
+### Missions 194-200 (Patrick: "They find there are Skull Stalkers across the galaxy" and "the rest is random")
+- 194 All Across the Galaxy: a hologram of Galaxy Zero over the base; a `while` loop adds one red nest dot until the count matches the scan percent (SKULL_STALKERS.scanSeconds, nests). Protect the scanner. Picture: docs/pictures/galaxy-scan.jpg.
+- 195-200 are surprise missions built from one recipe, `gzMission({ kind })` with kind hunt / walk / survive / boss:
+  195 Nest Busters, 196 Stalker Stampede, 197 Lost in the Glow Woods, 198 The Long Night, 199 Tracks to the Hive,
+  200 The Stalker Queen (boss, numbers in STALKER_QUEEN; bite uses `biteDamage`), endTitle CHAPTER 10 COMPLETE!. Picture: docs/pictures/stalker-queen.jpg.
+- All tested to a win 2026-12-06.

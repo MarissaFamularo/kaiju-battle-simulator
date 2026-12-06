@@ -97,7 +97,7 @@ export class SkullStalker {
 
   bite(T) { // SNAP. it hurts a mech; a pilot on foot it catches (the mission decides what that means)
     const g = this.game; audio.play('stomp', this.pos, 0.6);
-    if (T === g.mech) { if (g.mech.takeDamage) g.mech.takeDamage(30, this.pos.clone()); }
+    if (T === g.mech) { if (g.mech.takeDamage) g.mech.takeDamage(this.biteDamage || 30, this.pos.clone()); }
     else if (this.onCatch) this.onCatch(this, T);
   }
 
