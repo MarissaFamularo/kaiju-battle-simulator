@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { City } from './city.js';
 import { Wasteland } from './wasteland.js';
 import { makeNoiseTexture } from './textures.js';
-import { KREE_LIN, PANDORA_MAP, HUNDUN_MAP } from '../patrick.js';
+import { KREE_LIN, PANDORA_MAP, HUNDUN_MAP, RING_MOON } from '../patrick.js';
 
 // PANDORA: "a whole new map and structures" (Patrick, 2026-11-28). Chapter 5 of the campaign happens here.
 // This is OUR Pandora, an original planet: no Earth city at all, a blue lake (his), and Claude's calls for the
@@ -36,6 +36,12 @@ const THEMES = {
     lake: pick(HUNDUN_MAP.lakeColor, '#ffb03a'), crystals: ['#fff2a8', '#ffd23a', '#c8ff8a', '#ffb03a'], caps: ['#ffd23a', '#ff8a3a'],
     leaf: '#e8c23a', trunk: '#6a4a2a', boulder: '#a88a5a', far: '#5a7a3a' }; },
 };
+// THE RING MOON (Patrick, 2026-12-06, Part 4 "Survival Rising"): a grey-silver moon with a giant ring across its sky,
+// a sea with a beach where your escape pod crashes, and aliens.
+THEMES.ringmoon = () => { const g = new THREE.Color(pick(RING_MOON.groundColor, '#9aa8b8')); return { id: 'ringmoon', noise: 70, grassA: '#' + g.getHexString(), grassB: '#' + g.clone().multiplyScalar(0.78).getHexString(), rock: '#6a7088', peak: '#f0f4ff', shore: '#e8dcc0', packed: '#a8a8b0',
+  lake: pick(RING_MOON.seaColor, '#2ad8c8'), crystals: ['#8ad8ff', '#c8a8ff', '#ffffff', '#5affc8'], caps: ['#8ad8ff', '#c87aff'],
+  leaf: '#7a8aff', trunk: '#3a3a5a', boulder: '#7a7a8a', far: '#3a4058' }; };
+const RING_PLACES = { base: { name: 'CRASH BEACH', x: -150, z: 250 }, lake: { name: 'THE SILVER SEA', x: -800, z: 750 }, mountain: { name: 'RING PEAK', x: 1500, z: -1000 }, village: { name: 'THE ALIEN HIVE', x: -1300, z: -900 }, forest: { name: 'THE GLASS FOREST', x: 1300, z: 1300 } };
 const HUNDUN_NAMES = { base: 'NEW HOPE TOWN', lake: 'THE GOLDEN LAKE', mountain: 'STRIPE MOUNTAIN', village: 'THE KREE-LIN CAMP', forest: 'THE GOLD WOODS' };
 let THEME = THEMES.pandora(), RIDGE = { x: -1750, z: -1850 };
 export function setPandoraTheme(name) {
@@ -43,6 +49,7 @@ export function setPandoraTheme(name) {
   if (THEME.id === 'hundun') {
     P = {}; for (const [k, v] of Object.entries(PANDORA_PLACES)) P[k] = { name: HUNDUN_NAMES[k], x: -v.x, z: -v.z };
     RIDGE = { x: 1750, z: 1850 };
+  } else if (THEME.id === 'ringmoon') { P = RING_PLACES; RIDGE = { x: -1750, z: -1850 };
   } else { P = PANDORA_PLACES; RIDGE = { x: -1750, z: -1850 }; }
 }
 const WATER_Y = -2.5;
@@ -182,7 +189,8 @@ export class Pandora extends Wasteland {
 
     const r = this.rng;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
-    const clear = (x, z) => Math.hypot(x - P.base.x, z - P.base.z) > 380 && Math.hypot(x - P.village.x, z - P.village.z) > 330;
+    // (the Ring Moon's beach is open sand, so nothing grows near it)
+    const clear = (x, z) => Math.hypot(x - P.base.x, z - P.base.z) > (THEME.id === 'ringmoon' ? 750 : 380) && Math.hypot(x - P.village.x, z - P.village.z) > 330;
 
     // crystal trees, everywhere, and thick in the Crystal Forest
     const cols = THEME.crystals;
@@ -281,6 +289,7 @@ export class Pandora extends Wasteland {
   makeLandmarks() {
     const r = this.rng;
     let kc = '#2a7aff'; try { kc = '#' + new THREE.Color(KREE_LIN.color).getHexString(); } catch (e) { /* keep blue */ }
+    if (THEME.id === 'ringmoon') kc = '#5a2a6a'; // on the Ring Moon the huts are the aliens' hive
     const wall = new THREE.MeshStandardMaterial({ color: kc, roughness: 0.8 });
     const roof = new THREE.MeshBasicMaterial({ color: '#8ad8ff', transparent: true, opacity: 0.9 });
     const gem = new THREE.MeshBasicMaterial({ color: '#c8fff0' });

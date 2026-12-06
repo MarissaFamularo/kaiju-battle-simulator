@@ -23,7 +23,7 @@ import { AlienShip, CoreReactor } from './entities/ship.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -52,8 +52,8 @@ export class Game {
     this.scene = new THREE.Scene();
     this.physics = new Physics();
     this.fx = new Particles(this.scene);
-    if (kind === 'pandora' || kind === 'hundun') setPandoraTheme(kind); // the same map-maker builds both planets
-    this.city = kind === 'pandora' || kind === 'hundun' ? new Pandora(this.scene, this.physics, this.fx) : kind === 'wasteland' ? new Wasteland(this.scene, this.physics, this.fx) : new City(this.scene, this.physics, this.fx);
+    if (kind === 'pandora' || kind === 'hundun' || kind === 'ringmoon') setPandoraTheme(kind); // the same map-maker builds both planets
+    this.city = kind === 'pandora' || kind === 'hundun' || kind === 'ringmoon' ? new Pandora(this.scene, this.physics, this.fx) : kind === 'wasteland' ? new Wasteland(this.scene, this.physics, this.fx) : new City(this.scene, this.physics, this.fx);
     this.city.onPlantDamaged = (b, amt, src) => this.onPlantDamaged(b, amt, src);
     this.city.onBuildingDestroyed = (b, src) => this.onBuildingDestroyed(b, src);
     this.projectiles = new Projectiles(this);
@@ -63,7 +63,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -97,7 +97,7 @@ export class Game {
   // ---------------------------------------------------------------- mission flow
   startMission(cfg, mode, missionIdx = 0, grounded = false) {
     const mis0 = MISSIONS[Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0))];
-    const kind = mode === 'campaign' && mis0.hundun ? 'hundun' : mode === 'campaign' && mis0.pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
+    const kind = mode === 'campaign' && mis0.ringmoon ? 'ringmoon' : mode === 'campaign' && mis0.hundun ? 'hundun' : mode === 'campaign' && mis0.pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
     // campaign: which mission, and its scratch state
     this.missionIdx = Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0));
     this.mission = mode === 'campaign' ? MISSIONS[this.missionIdx] : null;
@@ -1117,7 +1117,7 @@ export class Game {
   // Patrick, 2026-12-05: "Make the head on every map next to spawn." Once you have won mission 91 (Rip!), the God
   // Dragon's ripped-off head sits on the ground next to where you start, on every map, like a trophy.
   placeDragonHead() {
-    if (!this.mech) return;
+    if (!this.mech || (this.mission && this.mission.ringmoon)) return; // the trophies stayed home on Earth
     let won91 = false, progress = 0;
     try { won91 = !!localStorage.getItem('kbs.trophy.dragonHead'); progress = parseInt(localStorage.getItem('kbs.campaign.v1') || '0', 10) || 0; } catch (e) { return; }
     // Patrick: "mech head on every map before you beat 91, it gets here at 81": after you win mission 81, the smashed
@@ -1364,6 +1364,92 @@ export class Game {
     return spots;
   }
 
+  // PART 4 OPENING (Patrick, 2026-12-06): "it shows you in an escape pod when the capital ship is crashing, and your escape
+  // pod crashes on the beach, and you can see your capital ship crashed" ... "the ship is very far away". Your mech was
+  // inside the ship, so it is smashed: from now on you are on foot. Survival Rising!
+  startCrashScene() {
+    const m = this.mech, B = this.city.places.base;
+    // the mech is gone (it was in the ship): hide it, and nothing can hurt it or use it
+    if (this.nav.clear) this.nav.clear(); // no 'touchdown' talk: there was no touchdown
+    for (const t of [this.mechHeadTrophy, this.dragonHeadTrophy]) if (t && t.visible) t.visible = false; // trophies stayed on Earth
+    m.root.visible = false; m.piloted = false; m.wrecked = true; m.takeDamage = () => {}; m.vel.set(0, 0, 0);
+    const S = this.city.places.lake, toSea = new THREE.Vector3(S.x - B.x, 0, S.z - B.z).normalize();
+    const podAt = new THREE.Vector3(S.x, 0, S.z).addScaledVector(toSea, -560); podAt.y = this.city.groundAt(podAt.x, podAt.z); // on the beach, right by the sea
+    const wreckAt = new THREE.Vector3(1900, 0, 1500); wreckAt.y = this.city.groundAt(wreckAt.x, wreckAt.z); // VERY far away
+    m.setPosition(wreckAt.x, wreckAt.y, wreckAt.z);
+    // the capital ship
+    const ship = new THREE.Group();
+    const hull = new THREE.MeshStandardMaterial({ color: '#8a96aa', roughness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: '#3a3f4a', roughness: 0.8 }), lit = new THREE.MeshBasicMaterial({ color: '#38d8ff' });
+    const mk = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); ship.add(o); return o; };
+    mk(new THREE.BoxGeometry(120, 50, 520), hull, 0, 0, 0); mk(new THREE.ConeGeometry(60, 160, 4), hull, 0, 0, 340).rotation.x = Math.PI / 2;
+    mk(new THREE.BoxGeometry(60, 70, 90), dark, 0, 55, -150); mk(new THREE.BoxGeometry(300, 14, 120), dark, 0, -10, -120);
+    for (let w = 0; w < 6; w++) mk(new THREE.BoxGeometry(124, 6, 14), lit, 0, 8, -200 + w * 80);
+    ship.scale.setScalar(1.5); this.scene.add(ship);
+    const shipFrom = new THREE.Vector3(wreckAt.x - 1800, wreckAt.y + 2200, wreckAt.z - 2600);
+    ship.position.copy(shipFrom); ship.lookAt(wreckAt);
+    // the escape pod: a little capsule with a window
+    const pod = new THREE.Group();
+    pod.add(new THREE.Mesh(new THREE.CapsuleGeometry(4, 6, 6, 12), new THREE.MeshStandardMaterial({ color: '#e8ecf0', roughness: 0.4, metalness: 0.4 })));
+    const win = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ color: '#38d8ff' })); win.position.set(0, 2, 3.2); pod.add(win);
+    pod.scale.setScalar(1.6); pod.visible = false; this.scene.add(pod);
+    const podFrom = podAt.clone().add(new THREE.Vector3(-500, 900, -700));
+    this.input.enabled = false; this.input.keys.clear(); if (this.input.buttons) this.input.buttons.clear();
+    if (this.hud.cross) this.hud.cross.style.visibility = 'hidden';
+    const watch = podAt.clone().addScaledVector(toSea, 130).add(new THREE.Vector3(toSea.z, 0, -toSea.x).multiplyScalar(60)); watch.y = Math.max(this.city.groundAt(watch.x, watch.z), 0) + 45; // out over the water, looking back at the beach
+    this.debugCam = { pos: watch.clone(), look: ship.position.clone() };
+    this.hud.alert('CUT SCENE', 3);
+    this.crashScene = { t: 0, ship, shipFrom, wreckAt, pod, podFrom, podAt, watch, done: false };
+  }
+
+  updateCrashScene(dt) {
+    const s = this.crashScene; if (!s || s.done) return;
+    s.t += dt;
+    // first: Unkhon, defeated (Patrick: "at the start of the cut scene"). He is a dead planet in the sky now.
+    if (s.t < 4) {
+      if (this.unkhonPlanet) this.debugCam.look.copy(this.unkhonPlanet.getWorldPosition(new THREE.Vector3()));
+      if (!s.intro) { s.intro = true; this.hud.alert('UNKHON IS DEFEATED!', 4, true); this.nav.say('unkhonDead', 'Look. That dark planet is UNKHON. We beat him! Earth is a TYPE 100 CIVILIZATION now. Now we explore his Ring Moon...', 3, 0); }
+      return;
+    }
+    const t = s.t - 4;
+    const fire = new THREE.Color('#ff7a1a');
+    if (t < 5) { // the ship falls, on fire
+      if (!s.mayday) { s.mayday = true; this.nav.say('crash1', 'MAYDAY! MAYDAY! The capital ship is going down! Get to the escape pods!', 3, 0); }
+      const k = t / 5; s.ship.position.lerpVectors(s.shipFrom, s.wreckAt.clone().setY(s.wreckAt.y + 30), k * k);
+      s.ship.rotation.z += dt * 0.3;
+      for (let i = 0; i < 3; i++) this.fx.glow(s.ship.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 200, (Math.random() - 0.5) * 80, (Math.random() - 0.5) * 300)), fire, 120, 0.6);
+      this.debugCam.look.lerp(s.ship.position, 0.2);
+    } else if (!s.crashed) { // BOOM, far far away
+      s.crashed = true;
+      s.ship.position.copy(s.wreckAt).setY(s.wreckAt.y + 10); s.ship.rotation.set(0.25, s.ship.rotation.y, 0.4); // lying broken on the ground
+      for (let i = 0; i < 4; i++) this.fx.ring(s.wreckAt.clone().setY(s.wreckAt.y + 5), 20, 600 + i * 200, 1.5 + i * 0.3, '#ff9a3a', 0.9);
+      this.fx.flash(s.wreckAt.clone().setY(s.wreckAt.y + 100), '#ffb03a', 80000, 1.5); this.fx.explosion(s.wreckAt.clone().setY(s.wreckAt.y + 60), 4);
+      audio.play('explosion', null, 1.5); this.shake(1.5);
+      this.hud.alert('THE CAPITAL SHIP CRASHED!', 4, true);
+      this.nav.say('crash2', 'The ship crashed... way, way over there. Your mech was still inside it!', 3, 0);
+      s.pod.visible = true;
+    }
+    if (s.crashed) { // smoke from the wreck, forever
+      if (Math.random() < 0.4) this.fx.glow(s.wreckAt.clone().add(new THREE.Vector3((Math.random() - 0.5) * 300, 60 + Math.random() * 200, (Math.random() - 0.5) * 300)), new THREE.Color('#ff8a3a'), 140, 1);
+    }
+    if (t >= 5.5 && t < 9) { // the escape pod comes down toward the beach
+      const k = (t - 5.5) / 3.5; s.pod.position.lerpVectors(s.podFrom, s.podAt, k); s.pod.rotation.x += dt * 3;
+      this.fx.glow(s.pod.position.clone(), fire, 30, 0.4);
+      this.debugCam.look.lerp(s.pod.position, 0.25);
+    } else if (t >= 9 && !s.landed) {
+      s.landed = true; s.pod.position.copy(s.podAt).setY(s.podAt.y + 4); s.pod.rotation.set(1.2, 0.4, 0);
+      this.fx.ring(s.podAt.clone().setY(s.podAt.y + 2), 6, 120, 1, '#e8dcc0', 0.9); this.fx.dust(s.podAt, 1.5, 12); audio.play('stomp', s.podAt, 1.2); this.shake(1);
+      this.hud.alert('YOUR ESCAPE POD CRASHED ON THE BEACH!', 4, true);
+    }
+    if (t >= 10.5 && !s.out) { // you climb out
+      s.out = true;
+      this.pilot = new Pilot(this, this.cfg, s.podAt.clone().setY(s.podAt.y + 6));
+      this.pilot.vel.set(6, 12, 6);
+      this.nav.say('crash3', `You made it! You are on ${String(RING_MOON.name || 'the Ring Moon')}. No mech. Just you. SURVIVAL RISING!`, 3, 0);
+    }
+    if (s.out && this.pilot) this.debugCam.look.lerp(this.pilot.pos.clone().setY(this.pilot.pos.y + 2), 0.2);
+    if (t >= 13.5) { s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = ''; }
+  }
+
   // the very end of part 2 (Patrick: "his head gets ripped off"): a capital ship's tractor beam grabs one of the God
   // Dragon's heads and yanks it off. It flies up into the ship. Cartoon style: a pop, sparks, and no more head.
   ripHead(k) {
@@ -1441,6 +1527,19 @@ export class Game {
     giant.add(new THREE.Mesh(new THREE.SphereGeometry(900, 28, 20), new THREE.MeshBasicMaterial({ color: '#7a5ad8', ...noFog })));
     const rg = new THREE.Mesh(new THREE.RingGeometry(1150, 1800, 48), new THREE.MeshBasicMaterial({ color: '#d8c8ff', side: THREE.DoubleSide, transparent: true, opacity: 0.7, ...noFog })); rg.rotation.x = 1.2; giant.add(rg);
     sky.add(giant);
+    if (this.city.theme === 'ringmoon') { // the Ring Moon: a huge ring across the whole sky, and the big planet it goes round
+      let rc = '#f0d8a8'; try { rc = '#' + new THREE.Color(RING_MOON.ringColor).getHexString(); } catch (e) { /* sand */ }
+      sun2.visible = false;
+      for (const [r0, r1, op] of [[5200, 5900, 0.75], [6000, 6500, 0.5], [6600, 6800, 0.35]]) {
+        const band = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 96), new THREE.MeshBasicMaterial({ color: rc, side: THREE.DoubleSide, transparent: true, opacity: op, ...noFog }));
+        band.rotation.x = -1.25; band.rotation.y = 0.3; band.position.y = -1200; sky.add(band);
+      }
+      giant.position.set(2600, 2200, -3800); giant.scale.setScalar(1.6);
+      // Patrick: "Unkhon is a planet, he was defeated." The big planet in the sky is Unkhon: dark, cracked and dead now.
+      giant.children[0].material.color.set('#2a2630'); giant.children[1].visible = false; this.unkhonPlanet = giant;
+      const crack = new THREE.MeshBasicMaterial({ color: '#ff5a1a', ...noFog });
+      for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(18, 18, 520 + Math.random() * 500), crack); const a = Math.random() * 6.28, b = (Math.random() - 0.5) * 2; c.position.set(Math.cos(a) * Math.cos(b) * 905, Math.sin(b) * 905, Math.sin(a) * Math.cos(b) * 905); c.lookAt(0, 0, 0); c.rotateY(Math.PI / 2); giant.add(c); }
+    }
     if (this.city.theme === 'hundun') { // Hundun has one sun and its own moons, and no ringed giant
       sun2.visible = false; giant.visible = false;
       const nM = Math.max(0, Math.min(6, Math.round(Number.isFinite(+HUNDUN.moons) ? +HUNDUN.moons : 2)));
@@ -1880,6 +1979,7 @@ enterRift(count = 1, unstable = false) {
       for (const k of this.kaijus) if (k.growAt !== undefined && !k.dead) this.growHeads(k, rawDt); // King Storm grows its heads
       if (this.iceScene) this.updateIceScene(rawDt);
       if (this.eyeScene) this.updateEyeScene(rawDt); // mission 96: Starzilla opens an eye
+      if (this.crashScene) this.updateCrashScene(rawDt); // part 4: the escape pod crash
       if (this.breakout) this.updateBreakout(rawDt); // mission 97: Starzilla breaks out of the ice
       for (const k of this.kaijus) if (k.spider && !k.dead) this.walkSpider(k, rawDt); // the alien spider's legs // the ice mech movie at the end of mission 91
       if (this.flyingHead) { const h = this.flyingHead; h.t += rawDt; const k = Math.min(1, h.t / 4); h.g.position.lerpVectors(h.from, h.to, k * k); h.g.rotation.x += rawDt * 6; for (let i = 0; i <= 10; i++) this.fx.glow(h.g.position.clone().lerp(h.to, i / 10), new THREE.Color('#7dffea'), 40, 0.08); if (k >= 1) { this.scene.remove(h.g); this.flyingHead = null; } }
@@ -1979,6 +2079,7 @@ enterRift(count = 1, unstable = false) {
       this.nav.say('eject', 'You ejected?! Your blaster will barely tickle a kaiju. Walk back to the Jaeger and press F to climb in.', 3, 0);
       this.hud.alert('PILOT EJECTED', 2);
     } else if (this.pilot) {
+      if (m.wrecked) { this.nav.say('wrecked', 'Your mech was smashed in the crash. You have to survive on foot!', 2, 5); return; }
       const d = Math.hypot(this.pilot.pos.x - m.pos.x, this.pilot.pos.z - m.pos.z);
       if (d < 32 * m.scale && this.pilot.pos.y < 40) {
         this.pilot.remove();
@@ -2093,7 +2194,7 @@ enterRift(count = 1, unstable = false) {
     if (this.mission && this.mission.corrupt) this.enterCorruption();
     if (this.mission && this.mission.rift) this.enterRift(this.mission.rift === true ? 1 : this.mission.rift, !!this.mission.storm);
     if (this.megaOn && this.scene.fog) { this.scene.fog.near = 1100; this.scene.fog.far = 7000; } // you are 5 times bigger, so you see 5 times farther
-    if (this.mission && this.mission.pandora) this.enterPandora(this.mission.hundun ? HUNDUN_MAP.skyColor : GALAXY.pandoraColor, true);
+    if (this.mission && this.mission.pandora) this.enterPandora(this.mission.ringmoon ? (RING_MOON.skyColor || '#2a3a5a') : this.mission.hundun ? HUNDUN_MAP.skyColor : GALAXY.pandoraColor, true);
     if (this.mission && this.mission.hole) this.showBlackHole(this.mission.hole);
     if (this.mission && this.mission.unkhon) this.unkhonSky(); // chapter 8: Unkhon and the new Earth are in the sky
     if (this.mission && this.mission.ships) this.capitalShips(this.mission.ships, true); // chapter 6: it is in Pandora's sky, bigger every mission

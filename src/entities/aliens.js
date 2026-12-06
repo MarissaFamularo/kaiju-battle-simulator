@@ -101,7 +101,8 @@ export class Aliens {
     al.vel.copy(out.normalize().multiplyScalar(9)).setY(8);
     audio.play('bonk', al.center, 1);
     const left = this.count();
-    if (left === 0) {
+    if (left === 0 && g.mech && g.mech.wrecked) g.nav.say('huntersClear', 'Splat! That was the last alien!', 2, 3);
+    else if (left === 0) {
       g.nav.say('aliensClear', 'That was the last one! Your Jaeger is clean. Walk back and press F to climb in.', 3, 0);
       g.hud.alert('ALL ALIENS CLEARED', 2.5);
     } else g.nav.say('alienHit', ['Got one!', 'Splat! Nice shot!', 'One down!'][Math.floor(Math.random() * 3)], 1, 3);
@@ -142,7 +143,17 @@ export class Aliens {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const a = this.list[i];
       a.t += dt;
-      if (a.state === 'run') {
+      if (a.state === 'run' && a.hunter) { // RING MOON aliens (Patrick, part 4): no mech to climb, so they chase YOU and bite
+        const p = g.pilot; a.bite = (a.bite || 0) - dt;
+        if (p && !p.dead) {
+          const dx = p.pos.x - a.pos.x, dz = p.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1;
+          a.yaw = Math.atan2(dx, dz);
+          if (d > 3) { a.pos.x += dx / d * 15 * dt; a.pos.z += dz / d * 15 * dt; }
+          else if (a.bite <= 0) { a.bite = 1.2; p.takeDamage(6); audio.play('bonk', a.pos, 0.8); }
+        }
+        a.pos.y = g.city.groundAt(a.pos.x, a.pos.z) + Math.abs(Math.sin(a.t * 9)) * 1.6;
+        a.g.position.copy(a.pos); a.g.rotation.set(0, a.yaw, 0);
+      } else if (a.state === 'run') {
         if (!m || m.dead) { a.vel.set(0, 0, 0); }
         else {
           const dx = m.pos.x - a.pos.x, dz = m.pos.z - a.pos.z;
@@ -217,7 +228,7 @@ export class Aliens {
         g.nav.say('aliensOn', 'Aliens are climbing your Jaeger and pulling off armor! Press F to get out, then shoot them off with your blaster!', 3, 25);
       }
     }
-    const want = this.count() > 0 && g.state === 'play';
+    const want = this.count() > 0 && g.state === 'play' && !(g.mech && g.mech.wrecked); // no 'aliens on your Jaeger' hint when there is no Jaeger
     if (want) g.hud.hint(g.pilot ? 'Shoot the aliens off your Jaeger!' : (draining ? 'Aliens on your Jaeger!  Press F to get out and shoot them' : ''));
     else if (this.hinting) g.hud.hint('');
     this.hinting = want;

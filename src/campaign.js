@@ -17,7 +17,7 @@ import { CoreReactor } from './entities/ship.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -1980,6 +1980,35 @@ export const MISSIONS = [
     brief: 'THE FINAL BATTLE! Unkhon sends everything he has. But look who came to help: STARZILLA, on your side! Beat 10 Gulpers and Unkhon will have to run away!',
     end(g) { if (g.giant) g.giant.leave = true; g.nav.say('p3end', 'Unkhon is running away AGAIN! Part 3 is complete!', 3, 0); },
     win: 'YOU WON PART 3! Unkhon ran away again, and Starzilla is your friend now. What happens in Part 4? Patrick decides...' }),
+  // ---------------- REALITY'S CALLING PART 4: SURVIVAL RISING (Patrick, 2026-12-06). 20 missions on the Ring Moon.
+  // "We upgrade to a type 100 civilization and our mech gets destroyed, so the next part is Survival Rising."
+  // "The map is a ring moon with aliens and new mechs. You could make mechs. Crash sites."
+  // "At the start it shows you in an escape pod when the capital ship is crashing, and your escape pod crashes on the beach,
+  // and you could see your capital ship crashed." "The ship is very far away." Only mission 117 is built so far.
+  {
+    title: 'Crash Landing', part: 21, pandora: true, ringmoon: true, scouts: 0,
+    startAt: (g) => g.city.places.base,
+    brief: "REALITY'S CALLING, PART 4: SURVIVAL RISING. Earth is now a TYPE 100 CIVILIZATION, the most powerful there is! UNKHON IS DEFEATED. He was a living planet, and now he is just a dark, dead planet. Your capital ship flies out to explore the Ring Moon that goes round him... and something shoots it down. GET TO THE ESCAPE POD!",
+    start(g, s) { s.t = 0; s.sent = 0; s.hunters = []; g.startCrashScene(); },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (!g.crashScene || !g.crashScene.done || !g.pilot) return;
+      const n = Math.max(0, Math.min(20, Math.round(+RING_MOON.aliens) || 0));
+      s.w = (s.w == null ? 3 : s.w) - dt;
+      if (s.sent < n && s.w <= 0) { // aliens come crawling over the sand, two at a time
+        s.w = 6; const p = g.pilot.pos;
+        for (let i = 0; i < 2 && s.sent < n; i++, s.sent++) {
+          const a = Math.random() * 6.28, at = new THREE.Vector3(p.x + Math.sin(a) * 70, 0, p.z + Math.cos(a) * 70);
+          g.aliens.spawnAlien(at); const al = g.aliens.list[g.aliens.list.length - 1]; al.hunter = true; s.hunters.push(al);
+        }
+        if (s.sent <= 2) g.nav.say('ringAliens', 'ALIENS! They live here, and they do not like visitors. Shoot them with your blaster!', 3, 0);
+      }
+    },
+    goal: (g, s) => { if (!g.crashScene || !g.crashScene.done) return 'Survive the crash...'; const n = Math.max(0, Math.min(20, Math.round(+RING_MOON.aliens) || 0)); const k = s.hunters.filter((a) => a.state !== 'run').length; return `Survive on foot: beat the aliens (${k}/${n})`; },
+    done: (g, s) => { const n = Math.max(0, Math.min(20, Math.round(+RING_MOON.aliens) || 0)); return !!(g.crashScene && g.crashScene.done && g.pilot && s.sent >= n && s.hunters.every((a) => a.state !== 'run')); },
+    failed: () => null,
+    win: 'You survived the crash! Far, far away you can see your capital ship, smoking. Your mech is in there somewhere. What happens next? Patrick decides...',
+  },
 ];
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.

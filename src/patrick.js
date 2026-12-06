@@ -207,3 +207,15 @@ export const STAR_MAP = {
   dotColor: '#ffe14a',   // the colour of the colonized stars
   lineColor: '#5ac8ff',  // the colour of the lines that connect them
 };
+
+// THE RING MOON (Patrick, 2026-12-06): Part 4 "SURVIVAL RISING". Earth became a TYPE 100 civilization, flew out to the
+// Ring Moon, and the capital ship crashed. Your escape pod lands on the beach; your mech is smashed. 20 missions.
+// Plain starter values. You decide!
+export const RING_MOON = {
+  name: 'THE RING MOON',   // the moon's name
+  groundColor: '#9aa8b8',  // the colour of the ground
+  seaColor: '#2ad8c8',     // the colour of the sea
+  ringColor: '#f0d8a8',    // the colour of the giant ring in the sky
+  skyColor: '#2a3a5a',     // the colour of the sky
+  aliens: 6,               // how many aliens attack in the first mission (0 to 20)
+};
