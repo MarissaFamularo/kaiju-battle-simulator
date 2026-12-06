@@ -245,4 +245,5 @@ export const PLANET_4547B = {
   fleetShips: 6,           // how many other Outcast ships crash in mission 138 (1 to 8)
   survivors: 8,            // how many survivors from the crash you find (2 to 20)
   hurt: 4,                 // how many of them are hurt and need your help (1 to 20)
+  mechFixSeconds: 45,      // mission 147: how many seconds it takes to fix the hurt mech (10 to 180)
 };

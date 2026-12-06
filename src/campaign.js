@@ -2277,6 +2277,70 @@ export const MISSIONS = [
     done: (g, s) => !!s.talked,
     win: 'The old pilot is ALIVE again, thanks to the Lifebridge 3000! Cooper and the hero, together. What happens next? Patrick decides...',
   },
+  // 142, Patrick: "Random. He gets a signal for the mech." So 142 is the signal, 143-146 are surprise missions on the
+  // way to it, and in 147 Cooper finds the hurt mech and claims it.
+  p5Foot({ title: 'A Signal!', kind: 'walk', sites: 3, per: 1, color: '#5affc8', goalText: 'Climb to high spots to hear the signal',
+    brief: 'BEEP... BEEP... Atles hears something! A signal, very weak. Climb to three high spots so Atles can hear it better.',
+    reveal: 'Got it! The signal is a MECH, Cooper! It is hurt, but it is still alive and calling for a pilot. It is far away, past Fire Mountain. Patrick says: "That is not my old mech. That one is new. Go get it, soldier!"',
+    win: 'A hurt mech is calling for a pilot. Cooper is going to find it!' }),
+  p5Foot({ title: 'Lava Jump', kind: 'walk', sites: 4, per: 1, color: '#ff8a3a', far: true, goalText: 'Jump across the lava fields',
+    brief: 'The way to the signal goes right through the lava fields. Use your JUMP KIT: press Space in the air to boost!',
+    win: 'You made it over the lava. The signal is getting louder!' }),
+  p5Foot({ title: 'Crawler Night', kind: 'survive', secs: 60, every: 6, per: 2, goalText: 'Survive the night',
+    brief: 'Night falls on 4547B, and the lava crawlers come out. Stay alive until morning!',
+    win: 'Morning! The crawlers went back into the rocks.' }),
+  p5Foot({ title: 'The Red Ship Attacks', kind: 'survive', secs: 50, every: 9, per: 1, bombs: true, goalText: 'Survive the red ship',
+    brief: 'The red Outcast ship in the sky has spotted you! It is dropping bombs. Keep running and stay alive!',
+    win: 'The red ship flew away. For now...' }),
+  p5Foot({ title: 'Clear the Path', kind: 'hunt', n: 8, alive: 3, goalText: 'Clear the path to the signal',
+    brief: 'The signal is RIGHT past these rocks. But a crawler nest is in the way. Beat them!',
+    win: 'The path is clear. The hurt mech is just ahead...' }),
+  // 147, Patrick: "Cooper goes from a soldier to a pilot." "After he finds a hurt mech, he claims it."
+  {
+    title: 'Claim the Hurt Mech', ...P5(),
+    brief: 'This is it, Cooper. The signal is coming from right over there. Find the hurt mech, fix it up, and make it YOURS.',
+    start(g, s) {
+      p5Start(g);
+      const p = g.pilot.pos, W = g.manilaScene.wreckAt, R = g.city.bound - 150;
+      let x = p.x + 300, z = p.z + 300;
+      for (let i = 0; i < 200; i++) {
+        const a = Math.random() * 6.28, dd = 350 + Math.random() * 200, tx = THREE.MathUtils.clamp(p.x + Math.sin(a) * dd, -R, R), tz = THREE.MathUtils.clamp(p.z + Math.cos(a) * dd, -R, R);
+        if (g.city.groundAt(tx, tz) < 4 || Math.hypot(tx - W.x, tz - W.z) < 450) continue;
+        if (g.lava && g.lava.pools.some((q) => Math.hypot(q.x - tx, q.z - tz) < q.r + 80)) continue;
+        if ([[50, 0], [-50, 0], [0, 50], [0, -50]].some(([ox, oz]) => g.city.groundAt(tx + ox, tz + oz) < 4)) continue;
+        x = tx; z = tz; break;
+      }
+      const m = g.mech; m.setPosition(x, g.city.groundAt(x, z), z); m.root.visible = true;
+      s.at = { x, z }; s.beacon = g.addBeacon(x, z, '#5affc8'); s.step = 0; s.p = 0; s.w = 4; s.list = [];
+    },
+    tick(g, s, dt) {
+      const p = g.pilot, m = g.mech;
+      if (s.step < 2 && Math.random() < 0.5) g.fx.glow(new THREE.Vector3(s.at.x + (Math.random() - 0.5) * 20, m.pos.y + 20 + Math.random() * 40, s.at.z + (Math.random() - 0.5) * 20), new THREE.Color(Math.random() < 0.3 ? '#ffb03a' : '#5a5a6a'), 30, 1); // it is hurt: smoke and sparks
+      if (!p || p.dead) return;
+      const d = Math.hypot(p.pos.x - s.at.x, p.pos.z - s.at.z);
+      if (s.step === 0 && d < 70) {
+        s.step = 1; g.scene.remove(s.beacon);
+        g.hud.alert('THE HURT MECH!', 4, true);
+        g.nav.say('hm1', 'There it is! Its armor is cracked and it is smoking, but it is ALIVE. Stay close to it so you can fix it. Watch out for crawlers!', 3, 0);
+      }
+      if (s.step === 1) {
+        const secs = Math.max(10, Math.min(180, +PLANET_4547B.mechFixSeconds || 45));
+        if (d < 60) s.p = Math.min(1, s.p + dt / secs);
+        s.w -= dt; if (s.w <= 0) { s.w = 8; g.spawnHunters(2, p.pos, s.list); }
+        if (s.p >= 1) {
+          s.step = 2; audio.play('uiBig');
+          try { localStorage.setItem('kbs.p5.mech', '1'); } catch (e) { /* storage blocked */ }
+          delete m.takeDamage; m.wrecked = false; m.dead = false; m.hp = Math.round(m.maxHp * 0.6); // still a little hurt
+          g.fx.flash(m.pos.clone().setY(m.pos.y + 40), '#5affc8', 30000, 1); g.fx.ring(m.pos.clone().setY(m.pos.y + 2), 10, 200, 1, '#5affc8', 0.9);
+          g.hud.alert('THE MECH IS FIXED! PRESS F TO CLIMB IN!', 6, true);
+          g.nav.say('hm2', 'It is working! It is calling you, Cooper. Climb in. From now on you are not just a soldier... you are a PILOT!', 3, 0);
+        }
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? 'Follow the signal to the hurt mech' : s.step === 1 ? `Stay close and fix the mech (${Math.floor(s.p * 100)}%)` : 'Press F to climb in!'),
+    done: (g, s) => s.step === 2 && !!g.mech.piloted,
+    win: 'COOPER IS A PILOT NOW! The hurt mech is his, and it is getting stronger. Part 5 keeps going...',
+  },
 ];
 
 // Part 5 helpers: every mission after 137 starts on foot next to the SS Manila wreck, with lava all around.
@@ -2285,6 +2349,51 @@ function p5Start(g) {
   g.placeManilaWreck(); g.goOnFoot();
   const B = g.city.places.base, W = g.manilaScene.wreckAt;
   g.placeLava(Math.max(0, Math.min(40, Math.round(+PLANET_4547B.lavaPools) || 0)), [{ x: B.x, z: B.z, r: 200 }, { x: W.x, z: W.z, r: 260 }]);
+}
+
+// on-foot Part 5 missions. kind: walk (glowing spots), hunt (beat n crawlers), survive (a number climbs to 100%).
+// bombs: the red Outcast ship drops bombs near you. far: the glowing spots are farther away.
+function p5Foot(o) {
+  const hunters = (s) => s.list.filter((a) => a.state === 'run').length;
+  return { title: o.title, brief: o.brief, win: o.win, ...P5(),
+    start(g, s) {
+      p5Start(g);
+      s.list = []; s.p = 0; s.w = 3; s.found = 0; s.fin = false;
+      const p = g.pilot.pos, lava = (g.lava && g.lava.pools) || [];
+      if (o.kind === 'walk') s.sites = [...Array(o.sites)].map((_, i) => {
+        const a = i * (Math.PI * 2 / o.sites) + 0.4, d = (o.far ? 220 : 120) + i * 50; let x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
+        for (const q of lava) if (Math.hypot(q.x - x, q.z - z) < q.r + 10) { x += q.r + 25; } // never put a spot inside the lava
+        return { x, z, beacon: g.addBeacon(x, z, o.color), done: false };
+      });
+    },
+    tick(g, s, dt) {
+      const p = g.pilot; if (!p || p.dead) return;
+      s.w -= dt;
+      if (o.kind === 'hunt' && s.w <= 0 && s.list.length < o.n && hunters(s) < (o.alive || 3)) { s.w = 2; g.spawnHunters(1, p.pos, s.list); }
+      if (o.kind === 'survive' && !s.fin) {
+        if (s.w <= 0) { s.w = o.every || 6; g.spawnHunters(o.per || 2, p.pos, s.list); }
+        if (o.bombs) { s.bt = (s.bt || 3) - dt; if (s.bt <= 0) { s.bt = 2.5; const a = Math.random() * 6.28, d = 25 + Math.random() * 140; g.moonStrike(p.pos.x + Math.sin(a) * d, p.pos.z + Math.cos(a) * d); } }
+        s.p = Math.min(1, s.p + dt / (o.secs || 60));
+        if (s.p >= 1) { s.fin = true; audio.play('uiBig'); g.hud.alert(`${o.goalText.toUpperCase()}: DONE!`, 4, true); }
+      }
+      if (s.sites) for (const st of s.sites) if (!st.done && Math.hypot(p.pos.x - st.x, p.pos.z - st.z) < 22) {
+        st.done = true; s.found++; g.scene.remove(st.beacon); audio.play('uiBig');
+        g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 4, 60, 0.8, '#fff2a8', 0.9);
+        g.spawnHunters(o.per || 1, p.pos, s.list);
+        if (s.found === s.sites.length && o.reveal) { g.hud.alert('SIGNAL FOUND!', 4, true); g.nav.say('p5reveal', o.reveal, 3, 0); }
+      }
+    },
+    goal: (g, s) => {
+      if (o.kind === 'hunt') return `${o.goalText} (${s.list.length - hunters(s)}/${o.n})`;
+      if (o.kind === 'survive') return s.fin ? 'Beat the crawlers that are left' : `${o.goalText} (${Math.floor(s.p * 100)}%)`;
+      return s.found < s.sites.length ? `${o.goalText} (${s.found}/${s.sites.length})` : 'Beat the crawlers that are left';
+    },
+    done: (g, s) => {
+      const clear = hunters(s) === 0;
+      if (o.kind === 'hunt') return s.list.length >= o.n && clear;
+      if (o.kind === 'survive') return s.fin && clear;
+      return s.found >= s.sites.length && clear;
+    } };
 }
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.

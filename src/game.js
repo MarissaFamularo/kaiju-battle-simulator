@@ -2445,7 +2445,7 @@ enterRift(count = 1, unstable = false) {
     } else if (this.pilot) {
       if (m.wrecked) { this.nav.say('wrecked', 'Your mech was smashed in the crash. You have to survive on foot!', 2, 5); return; }
       const d = Math.hypot(this.pilot.pos.x - m.pos.x, this.pilot.pos.z - m.pos.z);
-      if (d < 32 * m.scale && this.pilot.pos.y < 40) {
+      if (d < 32 * m.scale && this.pilot.pos.y < m.pos.y + 40) {
         this.pilot.remove();
         this.pilot = null;
         m.piloted = true;

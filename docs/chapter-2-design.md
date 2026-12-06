@@ -423,3 +423,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Story (Patrick, 2026-12-06): the old pilot is named PATRICK, and at some point in Part 5 he comes back to life in the LIFEBRIDGE 3000 (his spelling "lifebriget 3000"). Mission not picked yet.
 
 - Mission 141 "The Lifebridge 3000" (Patrick picked 141): find the Lifebridge near the Manila wreck, carry `powerCells` (3) power cells to it, stand by it, and the old pilot Patrick steps out alive. Talk to him to win.
+- Missions 142-147 (Patrick: "Random. He gets a signal for the mech."): 142 A Signal! (Atles hears a hurt mech), 143-146 surprise missions on the way (Lava Jump, Crawler Night, The Red Ship Attacks, Clear the Path; made with p5Foot), 147 Claim the Hurt Mech: stand near it to fix it (PLANET_4547B.mechFixSeconds), then press F. Cooper is a pilot now (kbs.p5.mech).
