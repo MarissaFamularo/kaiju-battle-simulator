@@ -468,3 +468,4 @@ Patrick: "rider is on a pelican, he drops and he runs to the escape pod to get a
 - The pod blasts off and lands on THE PLANET SHIP, a ship as big as a planet built to fight Unkhon, because Unkhon woke up.
 - The scan says HARDIN WALKER... ERROR... REAL NAME: COOPER. No more Hardin: from here on the player is Cooper again.
 - Numbers: PELICAN in src/patrick.js (podDistance, kaijuSpeed vs your sprint of 22, fallingPieces, bigShipName, colors).
+- PLAN for the end of this part (mission 171), Patrick 2026-12-06: "at the end of the part Cooper gets killed by an energy sword." Keep it gentle like 151 (a flash of light, static, SIGNAL LOST, no blood). Still to ask: who holds the energy sword?
