@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
+import { Pilot } from './entities/pilot.js';
 import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
@@ -3078,10 +3079,9 @@ export const MISSIONS = [
         const b = s.b, j = b.model.j;
         s.sword.scale.y = Math.min(1, s.sword.scale.y + dt * 2);
         const run = THREE.MathUtils.clamp((s.c - 1.5) / 1.5, 0, 1); // it runs at Cooper
-        b.pos.copy(m.pos).addScaledVector(s.fw, 170 - run * 120); b.pos.y = g.city.groundAt(b.pos.x, b.pos.z);
-        b.vel.copy(s.fw).multiplyScalar(run > 0 && run < 1 ? -26 : 0); b.animate(dt); b.place();
+        if (!s.out) { b.pos.copy(m.pos).addScaledVector(s.fw, 170 - run * 120); b.pos.y = g.city.groundAt(b.pos.x, b.pos.z); b.vel.copy(s.fw).multiplyScalar(run > 0 && run < 1 ? -26 : 0); b.animate(dt); b.place(); }
         const lift = THREE.MathUtils.clamp((s.c - 2.2) / 0.6, 0, 1), swing = THREE.MathUtils.clamp((s.c - 3.1) / 0.18, 0, 1);
-        j.shoulderR.rotation.x = -2.8 * lift + 3.6 * swing; j.elbowR.rotation.x = -0.2;
+        if (!s.caught) j.shoulderR.rotation.x = s.out ? 0.6 : -2.8 * lift + 3.6 * swing; j.elbowR.rotation.x = -0.2;
         if (s.c > 3.2 && !s.hit) { // THE SWING
           s.hit = true; const at = m.pos.clone().setY(m.pos.y + 40);
           g.fx.flash(at, E.swordColor || '#ff2a4a', 20000, 0.5); g.fx.sparks(at, 90); g.shake(2.2); audio.play('explosion', null, 1.3);
@@ -3090,24 +3090,53 @@ export const MISSIONS = [
         const fall = THREE.MathUtils.clamp((s.c - 3.4) / 1.3, 0, 1), fe = fall * fall;
         m.root.rotation.x = -1.45 * fe; m.root.position.set(m.pos.x, m.pos.y + Math.sin(fe * 1.45) * 4, m.pos.z);
         if (fall >= 1 && !s.thump) { s.thump = true; g.shake(1.4); g.fx.groundDust(m.pos.clone(), 90, 40); audio.play('stomp'); }
-        if (s.c > 6 && !s.static) { // the cockpit camera cuts out
-          s.static = true;
-          const d = document.createElement('div'); d.id = 'kbs-static';
-          d.style.cssText = 'position:fixed;inset:0;z-index:50;pointer-events:none;background:#111;display:flex;align-items:center;justify-content:center;font:700 34px system-ui;color:#9fe;letter-spacing:6px';
-          const cv = document.createElement('canvas'); cv.width = 160; cv.height = 120; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.55';
-          const t = document.createElement('div'); t.textContent = 'SIGNAL LOST'; t.style.position = 'relative';
-          d.append(cv, t); document.body.append(d); s.cv = cv;
-          g.nav.say('es3', 'Cooper? Cooper! Answer me!', 3, 0);
+        // Patrick: "make the last part a cut scene while Cooper is trying to escape, then it shows Cooper dead"
+        if (s.c > 5.2 && !s.out) { // COOPER EJECTS AND RUNS
+          s.out = true; m.piloted = false;
+          const from = m.model.j.cockpit ? m.model.j.cockpit.getWorldPosition(new THREE.Vector3()) : m.pos.clone().setY(m.pos.y + 20);
+          const p = new Pilot(g, g.cfg, from); g.pilot = p; s.p = p; p.takeDamage = () => {}; p.vel.set(0, 18, 0);
+          p.autoRun = s.yaw + Math.PI; // he runs back toward the city, away from the Blade
+          g.hud.alert('COOPER EJECTS!', 2, true);
+          g.nav.say('es5', 'Cooper, get out of there! RUN!', 3, 0);
         }
-        if (s.cv) { const x = s.cv.getContext('2d'), im = x.createImageData(160, 120); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); }
-        if (s.c > 9 && !s.say4) { s.say4 = true; g.nav.say('es4', 'Cooper... ... ...', 3, 0); }
-        if (s.c > 11.5 && s.cv) { const d = document.getElementById('kbs-static'); if (d) d.remove(); s.cv = null; } // clear the static before the end screen
+        const p = s.p;
+        if (p && !s.caught) {
+          p.autoRun = s.yaw + Math.PI;
+          const cam = g.debugCam; // the camera is in front of Cooper, looking back at him and the Blade behind him
+          cam.pos.lerp(p.pos.clone().addScaledVector(s.fw, -32).addScaledVector(s.side, 7).setY(p.pos.y + 9), Math.min(1, dt * 3));
+          cam.look.lerp(p.pos.clone().addScaledVector(s.fw, 30).setY(p.pos.y + 16), Math.min(1, dt * 3));
+          if (s.c > 6.2) { // the Blade steps past the fallen mech and chases him
+            const to = new THREE.Vector3(p.pos.x - b.pos.x, 0, p.pos.z - b.pos.z), d = to.length();
+            if (d > 26) { to.normalize(); b.pos.addScaledVector(to, 48 * dt); b.vel.copy(to).multiplyScalar(48); b.yaw = Math.atan2(to.x, to.z); }
+            else { s.caught = true; s.cc = 0; p.autoRun = null; p.update = () => {}; p.vel.set(0, 0, 0); b.vel.set(0, 0, 0); g.hud.alert('THE BLADE CAUGHT HIM!', 2, true); }
+            b.pos.y = g.city.groundAt(b.pos.x, b.pos.z); b.animate(dt); b.place();
+          }
+        }
+        if (s.caught) {
+          s.cc += dt;
+          const up2 = THREE.MathUtils.clamp(s.cc / 0.5, 0, 1), down = THREE.MathUtils.clamp((s.cc - 0.8) / 0.15, 0, 1);
+          j.shoulderR.rotation.x = -2.8 * up2 + 3.0 * down;
+          if (s.cc > 0.9 && !s.hit2) { // the last swing: a bright flash
+            s.hit2 = true; const at = p.pos.clone().setY(p.pos.y + 3);
+            g.fx.flash(at, E.swordColor || '#ff2a4a', 20000, 0.6); g.fx.ring(at, 2, 60, 0.7, E.swordColor || '#ff2a4a', 0.9); g.shake(1.6); audio.play('explosion', null, 1);
+          }
+          if (s.hit2) { // Cooper lies still on the road
+            const k2 = Math.min(1, (s.cc - 0.9) / 0.6); p.root.rotation.set(-1.5 * k2, p.root.rotation.y, 0); p.root.position.set(p.pos.x, p.pos.y + 0.6 * k2, p.pos.z);
+            s.sword.scale.y = Math.max(0.01, 1 - (s.cc - 2.5) * 0.8); // the sword switches off
+            const cam = g.debugCam; cam.pos.lerp(p.pos.clone().addScaledVector(s.side, 9).addScaledVector(s.fw, -6).setY(p.pos.y + 9), Math.min(1, dt * 1.2)); cam.look.lerp(p.pos.clone(), Math.min(1, dt * 2));
+          }
+          if (s.cc > 3.5) { // the Blade walks away into the city
+            b.yaw = s.yaw; b.vel.copy(s.fw).multiplyScalar(30); b.pos.addScaledVector(s.fw, 30 * dt); b.pos.y = g.city.groundAt(b.pos.x, b.pos.z); b.animate(dt); b.place();
+          }
+          if (s.cc > 3 && !s.say6) { s.say6 = true; g.nav.say('es6', 'Cooper? ... Cooper, please answer...', 3, 0); }
+          if (s.cc > 6 && !s.gone) { s.gone = true; g.hud.alert('COOPER IS GONE', 5, true); g.nav.say('es7', 'He saved KBS Infinite. We will never forget you, Cooper.', 3, 0); }
+        }
       }
     },
     goal: (g, s) => (s.step === 0 ? `Beat the last Outcast mechs (${s.foes.filter((f) => f.dead).length}/2)` : '...'),
-    done: (g, s) => s.step === 1 && s.c > 12,
+    done: (g, s) => s.step === 1 && s.caught && s.cc > 10,
     failed: () => null,
-    win: 'Cooper beat Knife Head and saved KBS Infinite... but the Outcast Blade and its energy sword were waiting. The Planet Ship lost his signal. To be continued...',
+    win: 'Cooper beat Knife Head and saved KBS Infinite. When the Outcast Blade came with its energy sword, he tried to escape... but it caught him. Cooper is gone. To be continued...',
   },
 ];
 
