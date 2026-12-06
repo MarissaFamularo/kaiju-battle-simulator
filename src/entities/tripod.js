@@ -755,7 +755,7 @@ export class Tripod {
       }
     }
     // the Emperor Pod also stomps a Jaeger that gets under its legs
-    if (this.spec.stomp && T.kind === 'mech' && dist < this.footR * 1.5 && this.stompCd <= 0 && !this.feet.some((f) => f.t >= 0)) this.startStomp(T.ent.pos);
+    if (this.spec.stomp && (T.kind === 'mech' || T.kind === 'pilot') && dist < this.footR * 1.5 && this.stompCd <= 0 && !this.feet.some((f) => f.t >= 0)) this.startStomp(T.ent.pos);
     // Ultra Pod: fire bombs on top of everything else
     if (this.spec.lob && this.los && dist < 720) {
       this.lobCd = (this.lobCd ?? 4) - dt;
@@ -872,6 +872,9 @@ export class Tripod {
     audio.play('explosion', p, 0.9);
     g.shake(1.4, p);
     if (m && !m.dead && Math.hypot(m.pos.x - p.x, m.pos.z - p.z) < 21 + m.radius && m.pos.y < p.y + 30) m.takeDamage(this.spec.stomp, p);
+    // Patrick: "they could step on you" (the pilot on foot gets squished too)
+    const pl = g.pilot;
+    if (pl && !pl.dead && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < 18 && pl.pos.y < p.y + 20) pl.takeDamage(this.spec.stomp);
   }
 
   fireLaser(tp, T) {

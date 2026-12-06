@@ -313,6 +313,13 @@ Object.assign(TRIPODS, {
     hp: 4200, speed: 8, laser: 5, minigun: 4, fireEvery: 3.2, stomp: 60, range: 460, cone: 0.28, lose: 12,
     intro: 'The Colossus Pod! The biggest walking machine there has ever been. Stay out from under its feet, and hit it with everything!',
   },
+  // Patrick, 2026-12-06: "And some tripods are giant, bigger than a mech." They search the Ring Moon for you.
+  // Its size comes from RING_MOON.giantSize in patrick.js (the campaign sets it before it spawns one).
+  searcher: {
+    id: 'searcher', name: 'Giant Searcher', short: 'Giant', size: 3, hull: 2.6, tint: '#3a2a4a', radar: 4,
+    hp: 5000, speed: 7, laser: 6, fireEvery: 3.4, stomp: 60, range: 560, cone: 0.3,
+    intro: 'A GIANT SEARCHER! It is way bigger than a mech. Its light can see very far. Hide from it!',
+  },
   // "Humans made their own tripods, looks very different": this one is on YOUR side.
   guardian: {
     id: 'guardian', name: 'Guardian Walker', short: 'Guardian', size: 1, hull: 1, human: true,

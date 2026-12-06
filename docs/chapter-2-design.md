@@ -397,3 +397,10 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Missions 118-136 not built. Ideas from Patrick still to use: make new mechs, crash sites, aliens.
 - Patrick (2026-12-06): "Still missions, just you don't need to follow them, and the goal is to get off the ring." So: once you reach Part 4, every Part 4 mission (part: 21) is open in any order (missionOpen in src/campaign.js). The big goal of Part 4 is to GET OFF THE RING MOON (the last mission, 136, is the escape); making a new mech is part of that.
 - Patrick (2026-12-06): "Where is the capital ship, it should be in the cut scene" / "and landing where you see it explode and stay there". The ship is now 2.5x bigger and has no fog, the camera holds on the crash, a giant fireball goes up, and the wreck stays with its nose in the ground and its tail sticking up high, with a column of fire and smoke over it for the whole mission. Picture: docs/pictures/capital-ship-crash.jpg.
+
+### Part 4 missions 118-136 (built 2026-12-06)
+- 118 is Patrick's: "Find who shot the ship" (it was the Hive Cannon). The rest are Claude's surprise picks, as he asked ("rest random").
+- 118-133 are on foot. Every on-foot mission spawns `RING_MOON.tripods` evil tripods (Patrick: "evil tripods are searching for you even not in the mech") and `RING_MOON.giants` Giant Searchers.
+- Giant Searcher (config `searcher`): Patrick, "some tripods are giant, bigger than a mech... they could step on you". Size from `RING_MOON.giantSize`. Stomps now hurt the pilot on foot too.
+- 133 Build Your Mech ("making the mech is far from the first mission"). 134-136 stay locked until it is built (`needsMech`, flag `kbs.p4.mech`).
+- 136 Escape the Ring Moon ends Part 4. All 20 tested to MISSION COMPLETE in the browser; not playtested at full speed.

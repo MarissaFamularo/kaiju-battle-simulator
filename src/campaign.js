@@ -13,6 +13,7 @@
 //   win              what the navigator says when you win
 
 import { CoreReactor } from './entities/ship.js';
+import { TRIPODS } from './config.js';
 
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
@@ -36,11 +37,14 @@ export function campaignProgress() {
 }
 // PART 4 (Patrick, 2026-12-06): "Still missions, just you don't need to follow them, and the goal is to get off the ring."
 // Once you reach Part 4, every Part 4 mission is open, in any order.
+// "Making the mech is far from the first mission": the last missions need your new mech, so they open once it is built.
 export function missionOpen(i) {
   const open = campaignProgress();
   if (i <= open) return true;
-  const first = MISSIONS.findIndex((m) => m.part === 21);
-  return !!(MISSIONS[i] && MISSIONS[i].part === 21 && first >= 0 && open >= first);
+  const first = MISSIONS.findIndex((m) => m.part === 21), m = MISSIONS[i];
+  if (!m || m.part !== 21 || first < 0 || open < first) return false;
+  if (m.needsMech) { try { return !!localStorage.getItem('kbs.p4.mech'); } catch (e) { return false; } }
+  return true;
 }
 // the saved number can be one past the last mission, so when new missions are added the next one is already open
 export function unlockMission(i) {
@@ -2017,6 +2021,67 @@ export const MISSIONS = [
     failed: () => null,
     win: 'You survived the crash! Far, far away you can see your capital ship, smoking. Your mech is in there somewhere. What happens next? Patrick decides...',
   },
+  // Patrick: "Find who shot the ship, and the rest random." "Making the mech is far from the first mission."
+  // So 118 is his, 119-136 are surprise missions. On foot until you BUILD YOUR MECH in 133; 134-136 need the mech.
+  p4Foot({ title: 'Who Shot the Ship?', kind: 'walk', sites: 3, per: 2, color: '#ff5a5a', goalText: 'Follow the clues',
+    brief: 'Somebody SHOT DOWN your capital ship. Who? Follow the glowing clues: burnt marks, alien footprints, a smoking crater...',
+    reveal: 'The last clue is a giant burn mark pointing at the ALIEN HIVE. The aliens have a huge CANNON. THEY shot down the ship!',
+    win: 'Now you know: the ALIENS shot down your ship with their giant hive cannon. You need to get off this moon!' }),
+  p4Foot({ title: 'Alien Night', kind: 'survive', secs: 60, every: 6, per: 2, goalText: 'Survive the night',
+    brief: 'It is night on the Ring Moon. The aliens come out in the dark. Stay alive until the sun comes up!',
+    win: 'The sun is up. The aliens hide from the light. You made it through your first night.' }),
+  p4Foot({ title: 'Scrap Hunt', kind: 'walk', sites: 4, per: 1, color: '#ffe14a', goalText: 'Collect scrap metal',
+    brief: 'Bits of the capital ship fell all over the beach. Collect the scrap metal. One day you will build something with it...',
+    win: 'You have a big pile of scrap. Not enough for a mech yet, but it is a start!' }),
+  p4Foot({ title: 'Beach Camp', kind: 'survive', secs: 70, every: 7, per: 2, goalText: 'Build your camp',
+    brief: 'You need a safe place to sleep. Build a camp on the beach while you keep the aliens away from it.',
+    win: 'Your camp is built: a tent, a fire, and your escape pod as a wall.' }),
+  p4Foot({ title: 'Hive Scouts', kind: 'hunt', n: 10, alive: 3, goalText: 'Beat the alien scouts',
+    brief: 'The hive sent scouts to find your camp. Beat all TEN of them before they tell the others!',
+    win: 'The scouts are gone. Your camp is still a secret... for now.' }),
+  p4Foot({ title: 'The Glass Forest', kind: 'walk', sites: 3, per: 2, color: '#8ad8ff', goalText: 'Explore the Glass Forest',
+    brief: 'The Glass Forest is full of crystal trees. Explore it. Maybe there is something useful in there!',
+    win: 'Inside the forest you found glowing crystals. They are full of ENERGY. A mech could run on these!' }),
+  p4Foot({ title: 'Egg Nest', kind: 'walk', sites: 4, per: 2, color: '#7aff5a', goalText: 'Smash the alien eggs',
+    brief: 'You found an alien NEST full of eggs. If they hatch, there will be hundreds of aliens. Smash the eggs!',
+    win: 'Every egg is smashed. That was close.' }),
+  p4Foot({ title: 'Rocks From the Ring', kind: 'survive', secs: 60, every: 9, per: 1, meteors: true, goalText: 'Survive the rock rain',
+    brief: 'Rocks from the giant ring are falling out of the sky! Dodge them and stay alive!',
+    win: 'The rock rain is over. One rock broke open, and inside is shiny METAL. Mech armor!' }),
+  p4Foot({ title: 'The Hive Cannon', kind: 'walk', sites: 3, per: 3, color: '#ff3a3a', goalText: 'Sneak up on the cannon',
+    brief: 'The giant hive cannon shot down your ship. Sneak close and break its 3 power crystals, so it can never shoot again!',
+    win: 'The hive cannon is broken! Now a rescue ship could land here one day.' }),
+  p4Foot({ title: 'Starzilla Arrives', kind: 'survive', secs: 60, every: 5, per: 3, friendZilla: true, goalText: 'Fight next to Starzilla',
+    brief: 'A HUGE roar! STARZILLA followed you all the way to the Ring Moon! He is your friend now. Fight the aliens with him!',
+    win: 'Starzilla stomped half of the aliens flat. Then he lay down next to your camp, like a giant guard dog.' }),
+  p4Foot({ title: 'Engine Parts', kind: 'walk', sites: 4, per: 1, color: '#ffb03a', goalText: 'Find engine parts',
+    brief: 'Your new mech will need an engine. Engine parts are lying around the little crash sites. Go get them!',
+    win: 'You have all the engine parts!' }),
+  p4Foot({ title: 'Alien Swarm', kind: 'hunt', n: 14, alive: 4, goalText: 'Beat the swarm',
+    brief: 'The hive is ANGRY about its cannon. Here comes a whole swarm of aliens! 14 of them!',
+    win: 'The swarm is beaten! The aliens are scared of you now.' }),
+  p4Foot({ title: 'Crash Site', kind: 'trek', per: 2, color: '#ffffff', goalText: 'Walk to the capital ship',
+    brief: 'It is time. Walk ALL the way to the crashed capital ship. It is very far away. Follow the smoke!',
+    win: 'You made it to the capital ship! Inside, under all the smoke, are the mech factory parts.' }),
+  p4Foot({ title: 'Fix the Radio', kind: 'survive', secs: 60, every: 6, per: 2, goalText: 'Fix the radio',
+    brief: 'The capital ship radio is broken. Fix it so you can call home, while the aliens try to stop you!',
+    win: 'The radio works! "This is Earth. We hear you. Build a mech and get to the launch pad!"' }),
+  p4Foot({ title: 'The Mech Brain', kind: 'walk', sites: 3, per: 2, color: '#c07dff', goalText: 'Find the mech brain chips',
+    brief: 'A mech needs a BRAIN: the computer for the neural link. Find the 3 brain chips in the wreck.',
+    win: 'You have the brain chips. You have EVERYTHING. Time to build!' }),
+  p4Foot({ title: 'Build Your Mech', kind: 'survive', secs: () => Math.max(20, Math.min(180, +RING_MOON.buildSeconds || 60)), every: 6, per: 2, build: true, goalText: 'Building your new mech',
+    brief: 'Scrap, crystals, armor, engine, brain chips. BUILD YOUR NEW MECH! Keep the aliens away while it gets built. Then press F to climb in!',
+    win: 'YOUR NEW MECH IS BUILT! The neural link turns on. You are a mech pilot again!' }),
+  { ...p3Hunt({ title: 'First Steps', n: 4, alive: 1, goalText: 'Beat the moon kaiju',
+    brief: 'Your NEW MECH! Take it for a walk. Uh oh: the Ring Moon has kaiju too. Show them what your mech can do!',
+    win: 'Your new mech is AWESOME. Now get to the launch pad!' }), ...P4(true) },
+  { ...p3Boss({ title: 'The Alien Queen', make: (g) => { const k = g.spawnStarKaiju(5, '#9a3aff', 'Queen'); k.name = 'ALIEN QUEEN'; return k; },
+    brief: 'The ALIEN QUEEN herself climbs out of the hive. She is as big as a kaiju, and she is very, very angry. Beat her!',
+    bossLine: 'THE ALIEN QUEEN! Beat her!',
+    win: 'The Alien Queen is beaten! The aliens run back into their hive. The way to the launch pad is open!' }), ...P4(true) },
+  { ...p3Survive({ title: 'Escape the Ring Moon', secs: 60, goalText: 'Launch countdown', doneText: 'LIFT OFF! WE ARE OFF THE RING MOON!',
+    brief: 'THE LAST MISSION OF PART 4! Earth sent a rescue rocket to the launch pad. The countdown is 60 seconds. Protect the rocket until it launches!',
+    win: 'LIFT OFF! You, your mech and Starzilla blast off the Ring Moon and fly home. YOU BEAT PART 4: SURVIVAL RISING!' }), ...P4(true) },
 ];
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.
@@ -2099,4 +2164,78 @@ function p3Boss(o) {
     },
     goal: (g, s) => { const b = s.boss; if (!b) return 'Something is coming...'; if (s.over) return 'Beat what is left'; if (b.unstoppable && b.spider) return `It is UNSTOPPABLE! Survive (${Math.max(0, Math.ceil((o.survive || 60) - (s.t - 4)))})`; return `Fight ${b.name}`; },
     done: (g, s) => !!s.over && noneComing(g) };
+}
+
+// ---------------- PART 4 mission makers (the Ring Moon)
+const P4_MECH = 'kbs.p4.mech';
+const p4Built = () => { try { return !!localStorage.getItem(P4_MECH); } catch (e) { return false; } };
+// what every Part 4 mission sets up. needsMech: only open after you build your mech (mission 133)
+function P4(needsMech) {
+  return { part: 21, pandora: true, ringmoon: true, scouts: 0, reality: null, needsMech: !!needsMech, startAt: (g) => g.city.places.base };
+}
+function p4Wrap(m) { // every Part 4 mission: the crashed ship is still there
+  const st = m.start; m.start = (g, s) => { g.placeWreck(); st(g, s); }; return m;
+}
+// on-foot missions. kind: walk (glowing spots), hunt (beat n aliens), survive (a number climbs to 100%), trek (walk to the wreck)
+function p4Foot(o) {
+  const secs = () => (typeof o.secs === 'function' ? o.secs() : o.secs || 60);
+  const hunters = (s) => s.list.filter((a) => a.state === 'run').length;
+  return { title: o.title, brief: o.brief, win: o.win, ...P4(false), failed: () => null,
+    start(g, s) {
+      g.placeWreck(); g.goOnFoot();
+      s.list = []; s.p = 0; s.w = 3; s.found = 0; s.fin = false;
+      const p = g.pilot.pos;
+      if (o.friendZilla) { const z = g.spawnStarzilla(true); z.picky = false; g.hud.alert('STARZILLA IS HERE TO HELP!', 5, true); }
+      // Patrick: "And evil tripods are searching for you, even not in the mech." Stay out of their search lights!
+      const nT = Math.max(0, Math.min(5, Math.round(+RING_MOON.tripods) || 0));
+      for (let i = 0; i < nT; i++) { const a = Math.random() * 6.28, d = 450 + i * 120; g.spawnAwake('attacker', p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); }
+      // Patrick: "And some tripods are giant, bigger than a mech."
+      const nG = Math.max(0, Math.min(3, Math.round(+RING_MOON.giants) || 0));
+      const gs = Math.max(1.5, Math.min(5, +RING_MOON.giantSize || 3));
+      TRIPODS.searcher.size = gs; TRIPODS.searcher.hull = gs * 0.85;
+      for (let i = 0; i < nG; i++) { const a = Math.random() * 6.28, d = 750 + i * 150; g.spawnAwake('searcher', p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); }
+      if (nG) setTimeout(() => g.nav.say('p4giant', 'Oh no. That is a GIANT tripod, way bigger than a mech. Its light can see really far. Stay hidden!', 3, 0), 9000);
+      if (nT) setTimeout(() => g.nav.say('p4tripod', 'Careful! EVIL TRIPODS are searching for you with their lights. Do not let the light find you!', 3, 0), 4000);
+      if (o.kind === 'walk') s.sites = [...Array(o.sites)].map((_, i) => { const a = i * (Math.PI * 2 / o.sites) + 0.4, d = 110 + i * 45; const x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; return { x, z, beacon: g.addBeacon(x, z, o.color), done: false }; });
+      if (o.kind === 'trek') { const w = g.crashScene.wreckAt; s.sites = [{ x: w.x - 300, z: w.z - 300, beacon: g.addBeacon(w.x - 300, w.z - 300, o.color), done: false }]; }
+    },
+    tick(g, s, dt) {
+      const p = g.pilot; if (!p || p.dead) return;
+      s.w -= dt;
+      if (o.kind === 'hunt') { if (s.w <= 0 && s.list.length < o.n && hunters(s) < (o.alive || 3)) { s.w = 2; g.spawnHunters(1, p.pos, s.list); } }
+      if (o.kind === 'survive' && !s.fin) {
+        if (s.w <= 0) { s.w = o.every || 6; g.spawnHunters(o.per || 2, p.pos, s.list); }
+        if (o.meteors) { s.mt = (s.mt || 3) - dt; if (s.mt <= 0) { s.mt = 3; const a = Math.random() * 6.28, d = 30 + Math.random() * 200; g.moonStrike(p.pos.x + Math.sin(a) * d, p.pos.z + Math.cos(a) * d); } }
+        s.p = Math.min(1, s.p + dt / secs());
+        if (s.p >= 1) {
+          s.fin = true; audio.play('uiBig');
+          if (o.build) { // YOUR NEW MECH (Patrick: "eventually you need to make a mech")
+            try { localStorage.setItem(P4_MECH, '1'); } catch (e) { /* storage blocked */ }
+            const m = g.mech; delete m.takeDamage; m.wrecked = false; m.root.visible = true; m.hp = m.maxHp;
+            m.setPosition(p.pos.x + 40, g.city.groundAt(p.pos.x + 40, p.pos.z), p.pos.z);
+            g.fx.flash(m.pos.clone().setY(m.pos.y + 40), '#8ad8ff', 30000, 1); g.fx.ring(m.pos.clone().setY(m.pos.y + 2), 10, 200, 1, '#8ad8ff', 0.9);
+            g.hud.alert('YOUR NEW MECH IS READY! PRESS F TO CLIMB IN!', 6, true);
+          } else g.hud.alert(`${o.goalText.toUpperCase()}: DONE!`, 4, true);
+        }
+      }
+      if (s.sites) for (const st of s.sites) if (!st.done && Math.hypot(p.pos.x - st.x, p.pos.z - st.z) < (o.kind === 'trek' ? 120 : 22)) {
+        st.done = true; s.found++; g.scene.remove(st.beacon); audio.play('uiBig');
+        g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 4, 60, 0.8, '#fff2a8', 0.9);
+        g.spawnHunters(o.per || 1, p.pos, s.list);
+        if (s.found === s.sites.length && o.reveal) { g.hud.alert('NOW WE KNOW!', 4, true); g.nav.say('p4reveal', o.reveal, 3, 0); }
+      }
+      if (o.kind === 'trek') { s.w2 = (s.w2 || 8) - dt; if (s.w2 <= 0 && !s.found) { s.w2 = 10; g.spawnHunters(o.per || 2, p.pos, s.list); } }
+    },
+    goal: (g, s) => {
+      if (o.kind === 'hunt') return `${o.goalText} (${s.list.length - hunters(s)}/${o.n})`;
+      if (o.kind === 'survive') return s.fin ? (o.build && !g.mech.piloted ? 'Press F to climb in!' : 'Beat the aliens that are left') : `${o.goalText} (${Math.floor(s.p * 100)}%)`;
+      if (s.found < s.sites.length) return o.kind === 'trek' ? `${o.goalText} (follow the smoke!)` : `${o.goalText} (${s.found}/${s.sites.length})`;
+      return 'Beat the aliens that are left';
+    },
+    done: (g, s) => {
+      const clear = hunters(s) === 0;
+      if (o.kind === 'hunt') return s.list.length >= o.n && clear;
+      if (o.kind === 'survive') return s.fin && clear && (!o.build || g.mech.piloted);
+      return s.found >= s.sites.length && clear;
+    } };
 }

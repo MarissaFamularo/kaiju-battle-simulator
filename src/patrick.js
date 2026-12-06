@@ -218,4 +218,8 @@ export const RING_MOON = {
   ringColor: '#f0d8a8',    // the colour of the giant ring in the sky
   skyColor: '#2a3a5a',     // the colour of the sky
   aliens: 6,               // how many aliens attack in the first mission (0 to 20)
+  tripods: 1,              // how many evil tripods search for you when you are on foot (0 to 5). Patrick: "evil tripods are searching for you"
+  giants: 1,               // how many GIANT tripods (bigger than a mech!) search for you on foot (0 to 3). Patrick: "some tripods are giant"
+  giantSize: 3,            // how big the giants are. A normal tripod is 1, your mech is about 1 (1.5 to 5)
+  buildSeconds: 60,        // how long your new mech takes to build in mission 133 (20 to 180)
 };

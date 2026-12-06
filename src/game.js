@@ -1377,14 +1377,7 @@ export class Game {
     const podAt = new THREE.Vector3(S.x, 0, S.z).addScaledVector(toSea, -560); podAt.y = this.city.groundAt(podAt.x, podAt.z); // on the beach, right by the sea
     const wreckAt = new THREE.Vector3(1900, 0, 1500); wreckAt.y = this.city.groundAt(wreckAt.x, wreckAt.z); // VERY far away
     m.setPosition(wreckAt.x, wreckAt.y, wreckAt.z);
-    // the capital ship
-    const ship = new THREE.Group();
-    const hull = new THREE.MeshBasicMaterial({ color: '#b8c4d8', fog: false }), dark = new THREE.MeshBasicMaterial({ color: '#4a505e', fog: false }), lit = new THREE.MeshBasicMaterial({ color: '#38d8ff', fog: false }); // no fog: you can see it from very far away
-    const mk = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); ship.add(o); return o; };
-    mk(new THREE.BoxGeometry(120, 50, 520), hull, 0, 0, 0); mk(new THREE.ConeGeometry(60, 160, 4), hull, 0, 0, 340).rotation.x = Math.PI / 2;
-    mk(new THREE.BoxGeometry(60, 70, 90), dark, 0, 55, -150); mk(new THREE.BoxGeometry(300, 14, 120), dark, 0, -10, -120);
-    for (let w = 0; w < 6; w++) mk(new THREE.BoxGeometry(124, 6, 14), lit, 0, 8, -200 + w * 80);
-    ship.scale.setScalar(2.5); this.scene.add(ship);
+    const ship = this.makeCapShip();
     const shipFrom = new THREE.Vector3(wreckAt.x - 1800, wreckAt.y + 2200, wreckAt.z - 2600);
     ship.position.copy(shipFrom); ship.lookAt(wreckAt);
     // the escape pod: a little capsule with a window
@@ -1399,6 +1392,46 @@ export class Game {
     this.debugCam = { pos: watch.clone(), look: ship.position.clone() };
     this.hud.alert('CUT SCENE', 3);
     this.crashScene = { t: 0, ship, shipFrom, wreckAt, pod, podFrom, podAt, watch, done: false };
+  }
+
+  // the capital ship (also used for the wreck that stays on the Ring Moon in every Part 4 mission)
+  makeCapShip() {
+    const ship = new THREE.Group();
+    const hull = new THREE.MeshBasicMaterial({ color: '#b8c4d8', fog: false }), dark = new THREE.MeshBasicMaterial({ color: '#4a505e', fog: false }), lit = new THREE.MeshBasicMaterial({ color: '#38d8ff', fog: false }); // no fog: you can see it from very far away
+    const mk = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); ship.add(o); return o; };
+    mk(new THREE.BoxGeometry(120, 50, 520), hull, 0, 0, 0); mk(new THREE.ConeGeometry(60, 160, 4), hull, 0, 0, 340).rotation.x = Math.PI / 2;
+    mk(new THREE.BoxGeometry(60, 70, 90), dark, 0, 55, -150); mk(new THREE.BoxGeometry(300, 14, 120), dark, 0, -10, -120);
+    for (let w = 0; w < 6; w++) mk(new THREE.BoxGeometry(124, 6, 14), lit, 0, 8, -200 + w * 80);
+    ship.scale.setScalar(2.5); this.scene.add(ship);
+    return ship;
+  }
+
+  // PART 4 missions after 117: the wreck is still there (Patrick: "explode and stay there"), smoking far away
+  placeWreck() {
+    const wreckAt = new THREE.Vector3(1900, 0, 1500); wreckAt.y = this.city.groundAt(wreckAt.x, wreckAt.z);
+    const ship = this.makeCapShip();
+    ship.position.copy(wreckAt).setY(wreckAt.y + 350); ship.lookAt(wreckAt.x - 250, wreckAt.y - 300, wreckAt.z - 250); ship.rotateZ(0.5);
+    this.crashScene = { t: 99, ship, wreckAt, crashed: true, done: true };
+    for (const t of [this.mechHeadTrophy, this.dragonHeadTrophy]) if (t && t.visible) t.visible = false;
+  }
+
+  // PART 4, before you have built a new mech: you are on foot. The old mech is smashed and hidden.
+  goOnFoot() {
+    const m = this.mech; if (!m || this.pilot) return;
+    if (this.nav.clear) this.nav.clear();
+    const at = m.pos.clone();
+    m.root.visible = false; m.piloted = false; m.wrecked = true; m.takeDamage = () => {}; m.vel.set(0, 0, 0);
+    m.setPosition(1900, this.city.groundAt(1900, 1500), 1500);
+    this.pilot = new Pilot(this, this.cfg, at.setY(at.y + 4));
+  }
+
+  // Ring Moon aliens that chase the pilot. Returns the list, so a mission can count them.
+  spawnHunters(n, near, list = []) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28, at = new THREE.Vector3(near.x + Math.sin(a) * 75, 0, near.z + Math.cos(a) * 75);
+      this.aliens.spawnAlien(at); const al = this.aliens.list[this.aliens.list.length - 1]; al.hunter = true; list.push(al);
+    }
+    return list;
   }
 
   updateCrashScene(dt) {
