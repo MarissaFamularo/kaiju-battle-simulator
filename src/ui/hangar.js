@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FRAMES, WEAPONS, HEADS, CHESTS, PALETTE, GLOWS, DEFAULT_JAEGER, rateBuild } from '../config.js';
 import { buildMech, poseBay } from '../entities/mechModel.js';
 import { audio } from '../audio.js';
-import { MISSIONS, campaignProgress } from '../campaign.js';
+import { MISSIONS, campaignProgress, missionOpen } from '../campaign.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'kbs.jaeger.v1';
@@ -204,11 +204,11 @@ export class Hangar {
     ], st.mode, (v) => { st.mode = v; saveSettings(st); this.refreshUI(); if (v === 'campaign') this.briefMission(); });
     // campaign: pick a mission (later ones unlock as you win)
     const open = campaignProgress();
-    st.mission = Math.max(0, Math.min(open, st.mission ?? open));
+    st.mission = missionOpen(st.mission ?? open) ? Math.max(0, st.mission ?? open) : open;
     $('hg-mission').style.display = st.mode === 'campaign' ? '' : 'none';
     if (st.mode === 'campaign') {
-      this.opt('hg-mission', MISSIONS.map((m, i) => ({ id: i, label: i <= open ? `${i + 1}` : '🔒', sub: i <= open ? m.title : 'locked', title: i <= open ? m.brief : 'Win the mission before this one to unlock it.' })).filter((o) => o.id <= open + 1), st.mission, (i) => {
-        if (i > campaignProgress()) return;
+      this.opt('hg-mission', MISSIONS.map((m, i) => ({ id: i, label: missionOpen(i) ? `${i + 1}` : '🔒', sub: missionOpen(i) ? m.title : 'locked', title: missionOpen(i) ? m.brief : 'Win the mission before this one to unlock it.' })).filter((o) => o.id <= open + 1 || missionOpen(o.id)), st.mission, (i) => {
+        if (!missionOpen(i)) return;
         st.mission = i; saveSettings(st); this.refreshUI(); this.briefMission();
       });
     }

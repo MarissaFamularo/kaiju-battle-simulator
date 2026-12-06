@@ -34,6 +34,14 @@ export function campaignProgress() {
   } catch (e) { /* storage blocked */ }
   try { return Math.max(0, Math.min(MISSIONS.length - 1, parseInt(localStorage.getItem(STORE) || '0', 10) || 0)); } catch (e) { return 0; }
 }
+// PART 4 (Patrick, 2026-12-06): "Still missions, just you don't need to follow them, and the goal is to get off the ring."
+// Once you reach Part 4, every Part 4 mission is open, in any order.
+export function missionOpen(i) {
+  const open = campaignProgress();
+  if (i <= open) return true;
+  const first = MISSIONS.findIndex((m) => m.part === 21);
+  return !!(MISSIONS[i] && MISSIONS[i].part === 21 && first >= 0 && open >= first);
+}
 // the saved number can be one past the last mission, so when new missions are added the next one is already open
 export function unlockMission(i) {
   try { if (i > campaignProgress()) localStorage.setItem(STORE, String(Math.min(MISSIONS.length, i))); } catch (e) { /* storage blocked */ }
