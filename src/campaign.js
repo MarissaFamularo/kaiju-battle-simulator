@@ -3341,12 +3341,22 @@ export const MISSIONS = [
         s.bits = []; for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(7, 9, 3), new THREE.MeshStandardMaterial({ color: K.cooperMechColor || '#4a7ab8', metalness: 0.6, roughness: 0.4 })); b.position.copy(cm.hitCache[0].p); g.scene.add(b); s.bits.push({ b, v: new THREE.Vector3((Math.random() - 0.5) * 50, 30 + Math.random() * 30, (Math.random() - 0.5) * 50).addScaledVector(s.dir, -30) }); }
         for (let i = 0; i < 4; i++) g.fx.sparks(cm.hitCache[0].p, 16);
         const face = cm.model.j.head; if (face) { g.scene.attach(face); s.bits.push({ b: face, v: new THREE.Vector3(0, 45, 0).addScaledVector(s.dir, -40) }); } // it rips the FACE off Cooper's mech
+        // and there is COOPER, sitting in the open cockpit (Patrick: "it should show Cooper")
+        const man = new THREE.Group(), suit = new THREE.MeshStandardMaterial({ color: '#e8e8e0' }), vis = new THREE.MeshStandardMaterial({ color: '#111', emissive: '#3a8aff', emissiveIntensity: 0.8 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 1.8), suit); body.position.y = 1.6; man.add(body);
+        const helm = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), new THREE.MeshStandardMaterial({ color: '#ff8a2a' })); helm.position.y = 4.1; man.add(helm);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 0.4), vis); visor.position.set(0, 4.2, 1.1); man.add(visor);
+        s.arms = [-1, 1].map((sd) => { const arm = new THREE.Group(); arm.position.set(sd * 1.6, 3, 0); const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.8, 0.7).translate(0, 1.2, 0), suit); arm.add(m2); man.add(arm); return arm; });
+        man.position.set(0, 12.5, 1); man.scale.setScalar(1.7); cm.model.j.chest.add(man); man.updateMatrixWorld(true); s.cooper = man;
+        g.debugCam.pos.copy(cm.pos).addScaledVector(s.dir, 38).add(new THREE.Vector3(s.dir.z * 16, 66, -s.dir.x * 16)); g.debugCam.look.copy(man.getWorldPosition(new THREE.Vector3())); man.lookAt(g.debugCam.pos.x, man.getWorldPosition(new THREE.Vector3()).y, g.debugCam.pos.z); // Cooper looks at us // close up on Cooper
         g.hud.alert("IT RIPPED THE FACE OFF COOPER'S MECH!", 3, true);
       }
       if (km.model.j.shoulderL) { const up = c > 1.6 && c < 7 ? -1.3 : 0.1; for (const k of ['L', 'R']) km.model.j['shoulder' + k].rotation.x += (up - km.model.j['shoulder' + k].rotation.x) * Math.min(1, dt * 6); }
       if (s.bits) for (const q of s.bits) { q.v.y -= 60 * dt; q.b.position.addScaledVector(q.v, dt); q.b.rotation.x += dt * 4; const gy = g.city.groundAt(q.b.position.x, q.b.position.z) + 1; if (q.b.position.y < gy) { q.b.position.y = gy; q.v.set(0, 0, 0); } }
       if (c > 2.2 && c < 6 && Math.random() < 0.3) g.fx.sparks(cm.hitCache[0].p, 6);
       if (s.bits && c > 2 && c < 4) g.fx.glow(s.bits[s.bits.length - 1].b.getWorldPosition(new THREE.Vector3()), new THREE.Color('#ffd23a'), 10, 0.2);
+      if (s.arms) s.arms.forEach((arm, k) => { arm.rotation.z = (k ? -1 : 1) * (2.4 + Math.sin(c * 12 + k) * 0.5); }); // Cooper waves for help
+      if (c > 4.8 && !s.wide) { s.wide = true; const side = new THREE.Vector3(s.dir.z, 0, -s.dir.x); g.debugCam.pos.copy(cm.pos).addScaledVector(side, 230).addScaledVector(s.dir, 40).setY(cm.pos.y + 95); g.debugCam.look.copy(cm.pos).addScaledVector(s.dir, -20).setY(cm.pos.y + 75); }
       if (c > 3.2 && !s.jam) { s.jam = true; g.hud.alert('EJECT IS JAMMED!', 3, true); g.nav.say('km2', 'COOPER: My eject is stuck! It will not open! HELP ME AND NOVA! Somebody HELP!', 3, 0); }
       if (c > 5 && c < 6.6) { km.jaw.rotation.x = Math.min(1.1, km.jaw.rotation.x + dt * 2); km.model.j.torso.rotation.x = Math.min(0.85, km.model.j.torso.rotation.x + dt * 0.8); } // the mouth opens wide
       if (c > 6.6 && !s.snap) { // CHOMP. the jaws snap shut, the screen goes dark, and Cooper is gone
