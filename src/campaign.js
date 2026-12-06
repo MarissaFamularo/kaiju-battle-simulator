@@ -2793,6 +2793,26 @@ export const MISSIONS = [
     failed: () => null,
     win: 'TRAINING COMPLETE! Hardin Walker passed every test: the neural link, running on walls, weapons, movement and battling kaiju. Hardin is a real PILOT now.',
   },
+  // 157, HARDIN'S FIRST REAL MISSION (Patrick: "He fights a category 1 kaiju to assist Infinite")
+  // No more simulator. A real Category 1 kaiju comes through the hole Knife Head made in the Giant Wall.
+  {
+    title: 'First Real Fight', part: 26, infinite: true, scouts: 0, startAt: () => new THREE.Vector3(0, 0, -660), // on the road near the wall
+    brief: 'No more simulator, Hardin. This is REAL. A small Category 1 kaiju just came through the hole Knife Head made in the Giant Wall. Help protect the city of KBS Infinite!',
+    start(g, s) {
+      g.placeGiantWall(-900); s.bx = 40; g.breakGiantWall(s.bx); // the hole is still there
+      const k = new Kaiju(g, { cat: 1, x: s.bx, z: -960, from: 'ground' }); g.kaijus.push(k); s.k = k; s.step = 0;
+      g.hud.alert('REAL KAIJU! CATEGORY 1', 4, true);
+      g.nav.say('h157a', 'Hardin, this is not a simulation. A real Category 1 kaiju is coming through the hole in the wall. It is small... but it is real. You can do this.', 3, 0);
+    },
+    tick(g, s, dt) {
+      if (s.step === 0 && s.k.dead) { s.step = 1; s.t2 = 0; g.nav.say('h157b', 'Kaiju down! Your first real win, Hardin. The people of KBS Infinite are cheering for you!', 3, 0); }
+      if (s.step === 1) s.t2 += dt;
+    },
+    goal: (g, s) => (s.step === 0 ? 'Beat the Category 1 kaiju!' : 'You did it!'),
+    done: (g, s) => s.step === 1 && s.t2 > 3,
+    failed: () => null,
+    win: 'FIRST REAL WIN! Hardin Walker beat a real Category 1 kaiju and helped protect KBS Infinite. The city has a new pilot.',
+  },
 ];
 
 // Part 5 helpers: every mission after 137 starts on foot next to the SS Manila wreck, with lava all around.

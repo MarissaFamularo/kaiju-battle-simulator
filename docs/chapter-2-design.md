@@ -458,3 +458,4 @@ Patrick's training list: 1 neural link, 2 "wall tuning" (asking what it means), 
 - 155 "Training 4: Movement": run through glowing gates in order; red barriers on the road push you back unless you jump (Space). A clock shows your time. HARDIN.gates.
 - 156 "Training 5: Battling Kaiju": hologram kaiju (g.holoKaiju), one at a time, getting bigger. Win = "HARDIN IS A PILOT!". HARDIN.holoKaiju. Picture: docs/pictures/hologram-kaiju-training.jpg
 - Rebuilt (smashed) buildings stay hologram in the sim. Missions 157-171 (rest of the Hardin arc) still to come from Patrick.
+- 157 "First Real Fight" (Patrick: "He fights a category 1 kaiju to assist Infinite"): no simulator; a real Category 1 kaiju comes through the hole in the Giant Wall; Hardin starts on the road near the wall. Picture: docs/pictures/hardin-first-real-fight.jpg
