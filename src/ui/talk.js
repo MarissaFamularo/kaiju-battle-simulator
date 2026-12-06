@@ -41,7 +41,7 @@ export class TalkMenu {
       const b = document.createElement('button');
       b.textContent = q;
       b.style.cssText = 'text-align:left;padding:9px 14px;font:600 14px sans-serif;color:#fff;background:rgba(20,40,60,0.9);border:1px solid #38d8ff;border-radius:8px;cursor:pointer;';
-      b.onclick = (e) => { e.stopPropagation(); this.close(); g.nav.start({ key: 'talk', text: answer(), priority: 5, at: performance.now() / 1000 }); // answer right away, even if Atles was talking };
+      b.onclick = (e) => { e.stopPropagation(); this.close(); g.nav.start({ key: 'talk', text: answer(), priority: 5, at: performance.now() / 1000 }); };
       this.el.appendChild(b);
     }
     this.el.style.display = 'flex';
