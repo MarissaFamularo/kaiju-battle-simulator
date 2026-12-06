@@ -451,3 +451,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 Patrick's training list: 1 neural link, 2 "wall tuning" (asking what it means), 3 weapons, 4 movement, 5 battling kaiju.
 - 152 "Training 1: The Neural Link": a NEURAL LINK bar. Stay calm (touch nothing) until it fills to 100%, then it fades as you move; walk through blue sync rings to refill it. If it hits 0 the mech freezes for a few seconds. Numbers: HARDIN in src/patrick.js. Picture: docs/pictures/neural-link-training.jpg
 - KBS Infinite missions (`infinite: true`) now start on the ground (no drop) and skip the old "Touchdown" line.
+- Patrick, later: "He rips the head off." After the knife strike, Knife Head rears up and rips the mech's head off and throws it; it flies (with a closer camera) and lands, sparks at the neck, then SIGNAL LOST. Picture: docs/pictures/knife-head-rips-the-head-off.jpg

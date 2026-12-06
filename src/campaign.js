@@ -2542,13 +2542,29 @@ export const MISSIONS = [
         if (fall >= 1 && !s.thump) { s.thump = true; g.shake(1.6); g.fx.groundDust(m.pos.clone(), 90, 40); audio.play('stomp'); }
         // 2.6 to 4.2: Knife Head leans over and lifts its knife... then STRIKES
         const lean = THREE.MathUtils.clamp((s.c - 2.6) / 1.6, 0, 1), strike = THREE.MathUtils.clamp((s.c - 4.2) / 0.25, 0, 1);
-        k.root.rotation.x = -0.25 * lean + 0.6 * strike;
+        const rip = THREE.MathUtils.clamp((s.c - 5.0) / 0.5, 0, 1); // Patrick: "He rips the head off"
+        k.root.rotation.x = -0.25 * lean + 0.6 * strike - 0.75 * rip;
         if (s.c > 4.45 && !s.stab) {
           s.stab = true;
           const h = m.model.j.head.getWorldPosition(new THREE.Vector3());
-          g.fx.flash(h, '#ffffff', 40000, 0.6); g.fx.sparks(h, 80); g.fx.explosion(h, 0.8); g.shake(2.2); audio.play('explosion', null, 1.5);
+          g.fx.flash(h, '#ffffff', 15000, 0.3); g.fx.sparks(h, 60); g.shake(1.6); audio.play('explosion', null, 1.2);
         }
-        if (s.c > 4.9 && !s.static) { // the cockpit camera cuts out
+        if (s.c > 5.05 && !s.ripped) { // KNIFE HEAD RIPS THE MECH'S HEAD OFF
+          s.ripped = true;
+          const hd = m.model.j.head; s.neck = hd.getWorldPosition(new THREE.Vector3());
+          g.scene.attach(hd); s.hd = hd; s.hv = new THREE.Vector3(s.fw.z, 0, -s.fw.x).multiplyScalar(60).addScaledVector(s.fw, -20).setY(140); s.hs = new THREE.Vector3(4, 2, 3); // the head is thrown to the side, high in the air
+          g.fx.sparks(s.neck, 120); g.fx.explosion(s.neck, 1); g.shake(2.4); audio.play('explosion', null, 1.6); audio.play('roar');
+          g.hud.alert('KNIFE HEAD RIPPED OFF THE HEAD!', 3, true);
+          const sd = new THREE.Vector3(s.fw.z, 0, -s.fw.x); g.debugCam = { pos: s.neck.clone().addScaledVector(sd, -90).addScaledVector(s.fw, -90).setY(s.neck.y + 80), look: s.neck.clone().addScaledVector(sd, 40).setY(s.neck.y + 40) }; // a closer look
+        }
+        if (s.hd && !s.hdDown) { // the head flies through the air and lands
+          s.hv.y -= 160 * dt; s.hd.position.addScaledVector(s.hv, dt); s.hd.rotation.x += s.hs.x * dt; s.hd.rotation.z += s.hs.z * dt;
+          if (Math.random() < 0.5) g.fx.fire(s.hd.position.clone(), 0.4);
+          const gy = g.city.groundAt(s.hd.position.x, s.hd.position.z) + 3;
+          if (s.hd.position.y < gy && s.hv.y < 0) { s.hd.position.y = gy; s.hdDown = true; g.fx.dust(s.hd.position, 1.5, 3); audio.play('stomp'); }
+        }
+        if (s.neck && s.c < 9 && Math.random() < 0.4) g.fx.sparks(s.neck, 4);
+        if (s.c > 6.6 && !s.static) { // the cockpit camera cuts out
           s.static = true;
           const d = document.createElement('div'); d.id = 'kbs-static';
           d.style.cssText = 'position:fixed;inset:0;z-index:50;pointer-events:none;background:#111;display:flex;align-items:center;justify-content:center;font:700 34px system-ui;color:#9fe;letter-spacing:6px';
@@ -2558,8 +2574,8 @@ export const MISSIONS = [
           g.nav.say('kh2', 'Cooper? Cooper, can you hear me?', 3, 0);
         }
         if (s.cv) { const x = s.cv.getContext('2d'), im = x.createImageData(160, 120); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); }
-        if (s.c > 8 && !s.say3) { s.say3 = true; g.nav.say('kh3', 'Cooper... please answer... ... ...', 3, 0); }
-        if (s.c > 11.5 && s.cv) { const d = document.getElementById('kbs-static'); if (d) d.remove(); s.cv = null; s.gone = true; k.root.rotation.x = 0; }
+        if (s.c > 9.2 && !s.say3) { s.say3 = true; g.nav.say('kh3', 'Cooper... please answer... ... ...', 3, 0); }
+        if (s.c > 12.2 && s.cv) { const d = document.getElementById('kbs-static'); if (d) d.remove(); s.cv = null; s.gone = true; k.root.rotation.x = 0; }
         if (s.gone) { // Knife Head walks back out through the hole
           const to = new THREE.Vector3(s.bx - k.pos.x, 0, -1100 - k.pos.z); const dd = to.length();
           if (dd > 5) { to.normalize(); k.pos.addScaledVector(to, 45 * dt); k.yaw = Math.atan2(to.x, to.z); k.root.rotation.y = k.yaw; }
@@ -2569,7 +2585,7 @@ export const MISSIONS = [
       }
     },
     goal: (g, s) => (s.step === 0 ? 'Watch the wall...' : s.step === 1 ? 'Stop the kaiju coming through the hole!' : '...'),
-    done: (g, s) => s.step === 2 && s.c > 15,
+    done: (g, s) => s.step === 2 && s.c > 15.5,
     failed: () => null,
     win: 'Cooper fought to the very end. He kept the city safe from every kaiju that came through the wall... except one. Knife Head is still out there. Somebody has to stop it.',
   },
