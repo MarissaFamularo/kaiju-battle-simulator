@@ -305,6 +305,17 @@ export const PRACTICE = {
   dummyColor: '#e0b43a', // the dummy's paint: crash-test-dummy yellow (it is not the real Knife Head!)
 };
 
+// MISSIONS 160 TO 171 (Patrick, 2026-12-06): "the rest is random", and at the end of the part
+// "Cooper gets killed by an energy sword", swung by "an Outcast mech".
+export const ENERGY_SWORD = {
+  swordColor: '#ff2a4a',   // the energy sword's glow
+  swordLength: 34,         // how long the blade is (10 to 60)
+  bladeMechName: 'THE OUTCAST BLADE', // the Outcast mech that carries it
+  bladeMechColor: '#2a0a12',
+  captainHealth: 2500,     // mission 169's Outcast Captain (500 to 10000)
+  knifeHeadHealth: 1,      // mission 170: the real Knife Head is this many times tougher (1 to 5)
+};
+
 // KBS INFINITE, WORLD 1 (Patrick, 2026-12-06): "Very great graphics, and a giant wall that keeps the kaiju out.
 // But in the cut scene it shows Knife Head break the wall."
 export const INFINITE_WALL = {

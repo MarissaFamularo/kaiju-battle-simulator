@@ -19,7 +19,8 @@ const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE } from './patrick.js';
+import { OutcastMech } from './entities/outcastMech.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2994,8 +2995,174 @@ export const MISSIONS = [
     done: (g, s) => s.step === 2 && s.t2 > 4,
     failed: () => null,
     win: 'TARGET PRACTICE COMPLETE! Cooper hit every target and smashed the Knife Head dummy. He is ready for the real Knife Head.',
+  },  p26({ title: 'Back Through the Wall', kaiju: [1, 1, 2],
+    brief: 'Knife Head left a hole in the Giant Wall, and kaiju keep sneaking through it. Cooper is back in a mech. Stop them!',
+    say: 'Three kaiju are heading for the hole, Cooper. Stop every one of them!', win: 'The hole is quiet again. The city knows Cooper is back!' }),
+  p26({ title: 'Outcast Drop', outcast: 2, goalText: 'Beat the Outcast mechs',
+    brief: 'The Outcast found out Cooper is alive. They are dropping mechs into KBS Infinite to get him!',
+    say: 'Outcast mechs are falling out of the sky! Aim for the head, that is the cockpit.', win: 'Two Outcast mechs, gone. The Outcast will not stop looking for Cooper...' }),
+  p26({ title: 'Night Patrol', secs: 60, streamCat: 1, gap: 7, kaiju: [1],
+    brief: 'Night patrol on the wall. Small kaiju keep coming through the hole. Hold on until the sun comes up!',
+    say: 'Night patrol, Cooper. Hold the hole for 60 seconds!', win: 'The sun is up and the city is safe. Good patrol, Cooper.' }),
+  p26({ title: 'Planet Ship Supply Run', sites: [[0, -110], [220, -440], [-220, -660]], siteName: 'SUPPLIES', goalText: 'Grab the supply drops', kaiju: [1, 1], gap: 10,
+    brief: 'The Planet Ship dropped supply boxes into the city. Grab them all before the kaiju smash them!',
+    say: 'Three supply drops from the Planet Ship. Walk your mech to each yellow light!', win: 'All the supplies are safe. The Planet Ship sends its thanks!' }),
+  p26({ title: 'Double Trouble', kaiju: [2, 2], gap: 1,
+    brief: 'TWO Category 2 kaiju came through the hole at the same time. Double trouble!',
+    say: 'Two at once, Cooper! Keep moving so they cannot both hit you.', win: 'Double trouble, double win!' }),
+  p26({ title: 'Outcast Ambush', outcast: 3, kaiju: [2], mixUp: true, alive: 3, gap: 4,
+    brief: 'It is a trap! The Outcast and a kaiju are coming from every side!',
+    say: 'Ambush! Outcast mechs AND a kaiju! Find cover behind the buildings.', win: 'The ambush failed. The Outcast are running out of mechs!' }),
+  p26({ title: 'Hold the Hole', secs: 75, streamCat: 2, gap: 9, kaiju: [1, 2],
+    brief: 'The builders are fixing the Giant Wall. Keep the kaiju away from them until the job is done!',
+    say: 'The builders need 75 seconds. Do not let anything through!', win: 'The builders made the hole smaller. The wall is getting stronger!' }),
+  p26({ title: "Unkhon's Signal", sites: [[-330, -220], [330, -220], [330, 220], [-330, 220]], siteName: 'SIGNAL', goalText: 'Find the strange signals', kaiju: [2], outcast: 1, gap: 12,
+    brief: 'The Planet Ship picked up strange signals in the city. They might be from Unkhon. Find them!',
+    say: 'Four signals, Cooper. The Planet Ship thinks they come from UNKHON. Be careful.', win: 'The signals were Unkhon, waking up and looking for the city. The Planet Ship is getting ready.' }),
+  p26({ title: 'Category 3', kaiju: [3],
+    brief: 'The biggest kaiju yet to come through the hole: a CATEGORY 3!',
+    say: 'Category 3! It is big and strong. Hit it, then back away. Hit it, then back away.', win: 'A Category 3, beaten! Cooper is getting stronger.' }),
+  p26({ title: 'The Outcast Captain', outcast: 1, captain: true, gap: 4,
+    brief: 'The leader of the Outcast mechs in KBS Infinite is here: the OUTCAST CAPTAIN. It is bigger, tougher, and angry.',
+    say: 'That is the Outcast Captain! Beat its guard first, then go for the big one.', win: 'The Outcast Captain is down! Only one thing left to face: Knife Head.' }),
+  // 170, KNIFE HEAD REMATCH: this time Cooper is ready (that is what all the practice was for)
+  {
+    title: 'Knife Head Rematch', part: 27, infinite: true, scouts: 0, startAt: () => new THREE.Vector3(0, 0, -300),
+    brief: 'Knife Head is back at the Giant Wall. Last time it beat Cooper. This time Cooper has practiced. REMATCH!',
+    start(g, s) {
+      g.placeGiantWall(-900); s.bx = 40; g.breakGiantWall(s.bx);
+      s.k = g.spawnKnifeHead(s.bx, -760); s.k.maxHp = s.k.hp = Math.round(s.k.hp * Math.max(1, Math.min(5, +ENERGY_SWORD.knifeHeadHealth || 1))); s.t = 0;
+      audio.play('roar'); g.hud.alert('KNIFE HEAD IS BACK!', 4, true);
+      g.nav.say('kh170', 'Knife Head. You know how to beat it now, Cooper: hit it in the head, then get out of the way!', 3, 0);
+    },
+    tick(g, s, dt) { if (s.k.dead) s.t += dt; },
+    goal: () => 'Beat Knife Head!',
+    done: (g, s) => s.k.dead && s.t > 4,
+    failed: () => null,
+    win: 'KNIFE HEAD IS BEATEN! The kaiju that broke the Giant Wall is gone for good. KBS Infinite is cheering for Cooper!',
+  },
+  // 171, THE ENERGY SWORD (Patrick): "at the end of the part Cooper gets killed by an energy sword", swung by "an Outcast mech".
+  // Kept gentle, like Cooper's fight with Knife Head: a bright flash, the mech falls, and the screen turns to static.
+  {
+    title: 'The Energy Sword', part: 27, infinite: true, scouts: 0, endTitle: 'COOPER...', startAt: () => new THREE.Vector3(0, 0, -300),
+    brief: 'Knife Head is gone and the city is celebrating. But the Outcast have one more mech hiding in the city, and it carries something new...',
+    start(g, s) {
+      g.placeGiantWall(-900); s.bx = 40; g.breakGiantWall(s.bx);
+      s.step = 0; s.foes = []; s.w = 2; s.t = 0;
+      g.nav.say('es1', 'Two Outcast mechs, Cooper! Probably the last ones in the city. Then we can all go home.', 3, 0);
+    },
+    tick(g, s, dt) {
+      s.t += dt;
+      if (s.step === 0) {
+        s.w -= dt;
+        if (s.foes.length < 2 && s.w <= 0) { s.w = 4; s.foes.push(g.spawnOutcastMech(900, OUTCAST.mechColor || '#b8202a')); g.hud.alert('OUTCAST MECH!', 2); }
+        if (s.foes.length === 2 && s.foes.every((f) => f.dead)) { s.step = 1; s.c = 0; }
+      } else if (s.step === 1) { // THE OUTCAST BLADE (cut scene)
+        const m = g.mech, E = ENERGY_SWORD; s.c += dt;
+        if (!s.setup) {
+          s.setup = true; g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+          m.update = () => {}; m.vel && m.vel.set(0, 0, 0); m.root.rotation.order = 'YXZ';
+          m.pos.set(0, g.city.groundAt(0, -380), -380); s.yaw = Math.PI; m.root.rotation.set(0, s.yaw, 0); m.root.position.copy(m.pos); // on the big road, facing the wall
+          s.fw = new THREE.Vector3(Math.sin(s.yaw), 0, Math.cos(s.yaw));
+          const from = m.pos.clone().addScaledVector(s.fw, 170);
+          const b = new OutcastMech(g, { x: from.x, z: from.z, hp: 99999, fall: false, frame: 'ranger', size: 1, boss: true, glow: E.swordColor || '#ff2a4a', color: E.bladeMechColor || '#2a0a12', name: String(E.bladeMechName || 'THE OUTCAST BLADE').slice(0, 30) });
+          b.update = () => {}; b.takeDamage = () => {}; b.yaw = s.yaw + Math.PI; b.place(); g.scene.add(b.root); s.b = b;
+          const len = Math.max(10, Math.min(60, +E.swordLength || 34));
+          const sw = new THREE.Mesh(new THREE.BoxGeometry(1.6, len, 3.2).translate(0, -len / 2, 0), new THREE.MeshStandardMaterial({ color: '#000', emissive: E.swordColor || '#ff2a4a', emissiveIntensity: 4 }));
+          sw.position.set(0, -15, 1); b.model.j.elbowR.add(sw); s.sword = sw; sw.scale.y = 0.01; // the blade switches on
+          s.side = new THREE.Vector3(s.fw.z, 0, -s.fw.x);
+          g.debugCam = { pos: m.pos.clone().addScaledVector(s.fw, -120).addScaledVector(s.side, 8).setY(m.pos.y + 75), look: m.pos.clone().addScaledVector(s.fw, 90).setY(m.pos.y + 35) }; // behind Cooper, down the road
+          g.hud.alert(`${b.name}!`, 3, true); audio.play('laser');
+          g.nav.say('es2', 'Wait... one more Outcast mech? Cooper, it has a SWORD made of energy!', 3, 0);
+        }
+        const b = s.b, j = b.model.j;
+        s.sword.scale.y = Math.min(1, s.sword.scale.y + dt * 2);
+        const run = THREE.MathUtils.clamp((s.c - 1.5) / 1.5, 0, 1); // it runs at Cooper
+        b.pos.copy(m.pos).addScaledVector(s.fw, 170 - run * 120); b.pos.y = g.city.groundAt(b.pos.x, b.pos.z);
+        b.vel.copy(s.fw).multiplyScalar(run > 0 && run < 1 ? -26 : 0); b.animate(dt); b.place();
+        const lift = THREE.MathUtils.clamp((s.c - 2.2) / 0.6, 0, 1), swing = THREE.MathUtils.clamp((s.c - 3.1) / 0.18, 0, 1);
+        j.shoulderR.rotation.x = -2.8 * lift + 3.6 * swing; j.elbowR.rotation.x = -0.2;
+        if (s.c > 3.2 && !s.hit) { // THE SWING
+          s.hit = true; const at = m.pos.clone().setY(m.pos.y + 40);
+          g.fx.flash(at, E.swordColor || '#ff2a4a', 20000, 0.5); g.fx.sparks(at, 90); g.shake(2.2); audio.play('explosion', null, 1.3);
+          g.hud.alert('THE ENERGY SWORD!', 3, true);
+        }
+        const fall = THREE.MathUtils.clamp((s.c - 3.4) / 1.3, 0, 1), fe = fall * fall;
+        m.root.rotation.x = -1.45 * fe; m.root.position.set(m.pos.x, m.pos.y + Math.sin(fe * 1.45) * 4, m.pos.z);
+        if (fall >= 1 && !s.thump) { s.thump = true; g.shake(1.4); g.fx.groundDust(m.pos.clone(), 90, 40); audio.play('stomp'); }
+        if (s.c > 6 && !s.static) { // the cockpit camera cuts out
+          s.static = true;
+          const d = document.createElement('div'); d.id = 'kbs-static';
+          d.style.cssText = 'position:fixed;inset:0;z-index:50;pointer-events:none;background:#111;display:flex;align-items:center;justify-content:center;font:700 34px system-ui;color:#9fe;letter-spacing:6px';
+          const cv = document.createElement('canvas'); cv.width = 160; cv.height = 120; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.55';
+          const t = document.createElement('div'); t.textContent = 'SIGNAL LOST'; t.style.position = 'relative';
+          d.append(cv, t); document.body.append(d); s.cv = cv;
+          g.nav.say('es3', 'Cooper? Cooper! Answer me!', 3, 0);
+        }
+        if (s.cv) { const x = s.cv.getContext('2d'), im = x.createImageData(160, 120); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); }
+        if (s.c > 9 && !s.say4) { s.say4 = true; g.nav.say('es4', 'Cooper... ... ...', 3, 0); }
+        if (s.c > 11.5 && s.cv) { const d = document.getElementById('kbs-static'); if (d) d.remove(); s.cv = null; } // clear the static before the end screen
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? `Beat the last Outcast mechs (${s.foes.filter((f) => f.dead).length}/2)` : '...'),
+    done: (g, s) => s.step === 1 && s.c > 12,
+    failed: () => null,
+    win: 'Cooper beat Knife Head and saved KBS Infinite... but the Outcast Blade and its energy sword were waiting. The Planet Ship lost his signal. To be continued...',
   },
 ];
+
+// MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
+// is still out there. One recipe makes them all: o.kaiju (a list of categories, they come through the hole in the wall),
+// o.outcast (how many Outcast mechs drop in), o.captain (a big Outcast boss), o.secs (hold on that many seconds),
+// o.sites (glowing spots to reach). Same recipe, different numbers: that is how game makers build lots of levels fast.
+function p26(o) {
+  return {
+    title: o.title, brief: o.brief, win: o.win, part: 27, infinite: true, scouts: 0, startAt: () => new THREE.Vector3(0, 0, -300),
+    start(g, s) {
+      g.placeGiantWall(-900); s.bx = 40; g.breakGiantWall(s.bx);
+      s.queue = [...(o.kaiju || []).map((c) => ['k', c]), ...[...Array(o.outcast || 0)].map(() => ['o', 0])];
+      if (o.mixUp) s.queue.sort(() => Math.random() - 0.5);
+      if (o.captain) s.queue.push(['c', 0]);
+      s.foes = []; s.w = 3; s.t = 0; s.fin = false; s.got = 0;
+      if (o.sites) s.sites = o.sites.map(([x, z]) => ({ x, z, b: g.addBeacon(x, z, '#ffd23a'), done: false }));
+      if (o.say) g.nav.say('p26' + o.title, o.say, 3, 0);
+      g.hud.alert(o.title.toUpperCase(), 3, true);
+    },
+    tick(g, s, dt) {
+      s.t += dt; s.w -= dt;
+      const alive = s.foes.filter((f) => !f.dead).length;
+      if (s.queue.length && s.w <= 0 && alive < (o.alive || 2)) {
+        const [kind, c] = s.queue.shift(); s.w = o.gap || 6;
+        if (kind === 'k') { const k = new Kaiju(g, { cat: c, x: s.bx + (Math.random() - 0.5) * 80, z: -1000, from: 'ground' }); g.kaijus.push(k); s.foes.push(k); g.hud.alert(`CATEGORY ${c} THROUGH THE WALL!`, 2); }
+        else if (kind === 'o') { s.foes.push(g.spawnOutcastMech(o.outcastHp || 900, OUTCAST.mechColor || '#b8202a')); g.hud.alert('OUTCAST MECH DROPPING IN!', 2); }
+        else { // the Outcast Captain: a bigger, tougher Outcast mech
+          const m = g.spawnOutcastMech(1000, '#3a3a44'); m.name = 'OUTCAST CAPTAIN'; m.boss = true;
+          m.maxHp = m.hp = Math.round(Math.max(500, Math.min(10000, +ENERGY_SWORD.captainHealth || 2500)));
+          m.sc *= 1.5; m.root.scale.setScalar(m.sc); m.radius *= 1.5; m.height *= 1.5; for (const h of m.hitCache) h.r *= 1.5;
+          s.foes.push(m); g.hud.alert('THE OUTCAST CAPTAIN!', 4, true);
+        }
+        if (o.secs && !s.queue.length && !s.fin) s.queue.push(['k', o.streamCat || 1]); // keep them coming until the clock runs out
+      }
+      if (o.secs && !s.fin && s.t >= o.secs) { s.fin = true; s.queue = []; audio.play('uiBig'); g.hud.alert('YOU HELD ON!', 3, true); }
+      if (s.sites) for (const st of s.sites) if (!st.done && Math.hypot(g.mech.pos.x - st.x, g.mech.pos.z - st.z) < 45) {
+        st.done = true; s.got++; g.scene.remove(st.b); audio.play('uiBig'); g.hud.alert(`${o.siteName || 'SPOT'} ${s.got}/${s.sites.length}`, 2, true);
+      }
+    },
+    goal: (g, s) => {
+      const left = s.foes.filter((f) => !f.dead).length + s.queue.length;
+      if (s.sites) return `${o.goalText || 'Reach the yellow lights'} (${s.got}/${s.sites.length})`;
+      if (o.secs && !s.fin) return `Hold on! ${Math.ceil(o.secs - s.t)} seconds`;
+      return `${o.goalText || 'Beat them all'} (${left} left)`;
+    },
+    done: (g, s) => {
+      const clear = !s.queue.length && s.foes.every((f) => f.dead);
+      if (s.sites) return s.got >= s.sites.length && (o.secs ? s.fin : true);
+      if (o.secs) return s.fin && s.foes.every((f) => f.dead || f.cat <= 1);
+      return clear && s.t > 3;
+    },
+    failed: () => null,
+  };
+}
 
 // Part 5 helpers: every mission after 137 starts on foot next to the SS Manila wreck, with lava all around.
 function P5() { return { part: 22, pandora: true, p4547: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null }; }

@@ -473,3 +473,6 @@ Patrick: "rider is on a pelican, he drops and he runs to the escape pod to get a
 
 ### Mission 159 "Target Practice" (Patrick, 2026-12-06)
 "Cooper preps for Knife Head." "Target practice." The Planet Ship floats over the city and gives Cooper a new mech. Hit the targets (every moveEvery-th one slides side to side; the % sign checks that), then smash a crash-test-yellow KNIFE HEAD DUMMY on the big road by the wall. Numbers: PRACTICE in src/patrick.js.
+
+### Missions 160-171 (Patrick, 2026-12-06: "the rest is random", ending with the energy sword)
+Built with one recipe, p26() in src/campaign.js (part 27): 160 Back Through the Wall, 161 Outcast Drop, 162 Night Patrol (hold 60 s), 163 Planet Ship Supply Run, 164 Double Trouble, 165 Outcast Ambush, 166 Hold the Hole (75 s), 167 Unkhon's Signal, 168 Category 3, 169 The Outcast Captain, then 170 Knife Head Rematch (Cooper beats Knife Head) and 171 The Energy Sword: after the last two Outcast mechs, THE OUTCAST BLADE switches on a red energy sword and swings; a bright flash, Cooper's mech falls, static, SIGNAL LOST, "To be continued". Gentle, no blood. Numbers: ENERGY_SWORD in src/patrick.js.
