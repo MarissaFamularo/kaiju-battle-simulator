@@ -256,7 +256,6 @@ export const KNIFE_HEAD = {
   size: 1.3,               // extra size on top of its category (1 to 3)
   health: 2,               // how tough it is (1 to 10)
   color: '#4a3a5a',        // its skin color
-  bladeColor: '#e0e4ec',   // the color of the giant knife on its head
   eyeColor: '#ffd23a',     // the color of its 4 eyes
   claws: 4,                // claws on each hand (2 to 6)
 };

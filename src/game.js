@@ -1739,12 +1739,13 @@ export class Game {
     const K = KNIFE_HEAD, mm = k.model.mats, j = k.model.j, col = (c, d) => { try { return '#' + new THREE.Color(c).getHexString(); } catch (e) { return d; } };
     const skin = col(K.color, '#4a3a5a');
     mm.skin.color.set(skin); mm.skin.emissive.set(skin); mm.skin.emissiveIntensity = 0.15;
-    const blade = new THREE.MeshStandardMaterial({ color: col(K.bladeColor, '#e0e4ec'), metalness: 0.3, roughness: 0.3, emissive: '#9aa0ae', emissiveIntensity: 0.45 });
+    const blade = mm.tooth; // the claws
     const eye = new THREE.MeshStandardMaterial({ color: '#000', emissive: col(K.eyeColor, '#ffd23a'), emissiveIntensity: 3.5 });
     const h = j.head;
-    // the KNIFE: a long flat blade sweeping up and back from the snout, with a sharp edge
-    const kn = new THREE.Mesh(new THREE.ConeGeometry(8, 44, 4), blade); kn.scale.x = 0.16; kn.position.set(0, 12, 0); kn.rotation.x = -0.9; h.add(kn);
-    const kn2 = new THREE.Mesh(new THREE.ConeGeometry(4, 18, 4), blade); kn2.scale.x = 0.16; kn2.position.set(0, 5, 13); kn2.rotation.x = 0.6; h.add(kn2);
+    // the KNIFE (Patrick: "the same color as the skin, and the face forward, and blend in"): a long flat blade made of
+    // its own skin, growing out of the top of the head and pointing FORWARD past the snout
+    const kn = new THREE.Mesh(new THREE.ConeGeometry(7, 40, 4), mm.skin); kn.scale.x = 0.22; kn.position.set(0, 3.8, 13); kn.rotation.x = 1.6; kn.castShadow = true; h.add(kn);
+    const ridge = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mm.skin); ridge.scale.set(3, 3.2, 9); ridge.position.set(0, 4, 4); h.add(ridge); // blends the knife into the head
     // 4 eyes, two on each side
     for (const s of [-1, 1]) for (const [ey, ez] of [[3.2, 9.5], [1.6, 11.5]]) {
       const e = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), eye); e.position.set(s * 4.3, ey, ez); h.add(e);
