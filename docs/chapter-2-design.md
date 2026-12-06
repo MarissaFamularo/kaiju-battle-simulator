@@ -482,3 +482,10 @@ Built with one recipe, p26() in src/campaign.js (part 27): 160 Back Through the 
 ### THE FINAL PART: UNKHON'S DEATH, missions 172-179 (Patrick, 2026-12-06)
 "Part 7, 8, 9 all together. It's Unkhon's death. The planet ships go to Unkhon and we fight in mech." "Patrick is back to save KBS Infinite" (the old pilot revived in the Lifebridge in 141 is the pilot now).
 Built from the Reality's Calling makers (rHunt/rPercent/rWalk on Hundun with Unkhon in the sky) plus fin(): the Planet Ships hang overhead and fire beams. 172 The Planet Ships Launch, 173 Unkhon's Galaxy, 174 Unkhon's Fist, 175 Gulper Storm, 176 Unkhon's Weak Spot, 177 Planet Ships Open Fire, 178 Last of the Gulpers, 179 Unkhon's Death (spawnUnkhon boss; when he falls the ships fire and the sky explodes; end title UNKHON IS DEAD!). Numbers: FINAL in src/patrick.js. Parts 7-9 of the old chapter-8 plan are replaced by this one part.
+
+### The Ultra Mech and Cooper 2.0 (Patrick, 2026-12-06): the chapter 8 finale
+
+- "Back in the ultra mech as big as Unkhon, they destroyed a planet for the ultra mech." New mission 179 "Building the Ultra Mech": an empty dead planet in the sky shrinks as its pieces fly to the Planet Ship; protect the builders for `FINAL.buildSeconds`.
+- 180 "Unkhon's Death" is now a `mega: true` mission with a new `megaName` (the Mega Mech code, reused with a new name): Patrick pilots the ULTRA MECH, as big as Unkhon.
+- "Cooper 2.0 is here, it's a duplicate of Cooper, and he is the co-pilot." Cooper 2.0 is a copy of Cooper made from his memories. He calls out lines from `FINAL.coPilotLines` every `FINAL.coPilotTalkEvery` seconds, going round the list with `%`.
+- "A chapter finale": the end screen says CHAPTER 8 COMPLETE! and the win line ends "END OF CHAPTER 8: REALITY'S CALLING!" Picture: docs/pictures/ultra-mech-vs-unkhon.jpg.

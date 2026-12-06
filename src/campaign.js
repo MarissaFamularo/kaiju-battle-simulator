@@ -3172,27 +3172,51 @@ export const MISSIONS = [
   fin(rHunt({ title: 'Last of the Gulpers', n: 6, alive: 3, fist: true, goalText: 'Beat the last Gulpers', ships: 3, cat: () => 4,
     brief: 'Unkhon throws everything he has left. Category 4 Gulpers and his fist at the same time!',
     win: 'There are no Gulpers left. Only Unkhon.' }), { beams: true, say: 'These are his last monsters. Then it is just HIM.' }),
+  // Patrick: "back in the ULTRA MECH, as big as Unkhon. They destroyed a planet for the ultra mech."
+  // An empty dead planet in the sky is broken into pieces, and the pieces fly up to the Planet Ships to build it.
+  fin(rPercent({ title: 'Building the Ultra Mech', secs: Math.max(10, Math.min(120, +FINAL.buildSeconds || 40)), alive: 2, ships: 3, color: '#ffd23a',
+    goalText: 'Protect the builders', doneText: `THE ${String(FINAL.ultraMechName || 'ULTRA MECH').toUpperCase()} IS READY!`,
+    begin(g, s) {
+      const c = g.city.places.base;
+      s.dead = new THREE.Mesh(new THREE.IcosahedronGeometry(420, 2), new THREE.MeshStandardMaterial({ color: '#6a5a50', emissive: '#2a1a12', roughness: 1, flatShading: true, fog: false }));
+      s.dead.position.set(c.x + 1600, 1900, c.z - 2600); g.scene.add(s.dead);
+    },
+    each(g, s, p) { // the planet gets smaller as its pieces fly away to build the Ultra Mech
+      s.dead.scale.setScalar(Math.max(0.05, 1 - p * 0.95)); s.dead.rotation.y += 0.01;
+      if (s.pships && Math.random() < 0.5) {
+        const from = s.dead.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 500, (Math.random() - 0.5) * 500, 0).multiplyScalar(s.dead.scale.x));
+        const to = s.pships[0].position; for (let i = 0; i <= 10; i++) g.fx.glow(from.clone().lerp(to, i / 10), new THREE.Color(i % 2 ? '#ffb43a' : '#c9a07a'), 40, 0.25);
+      }
+      if (p > 0.5 && !s.half) { s.half = true; g.hud.alert('HALF THE PLANET IS GONE!', 3, true); }
+    },
+    end(g, s) { g.scene.remove(s.dead); g.hud.alert(`${String(FINAL.coPilot || 'COOPER 2.0').toUpperCase()} IS HERE!`, 5, true); g.nav.say('ultraReady', `The ${String(FINAL.ultraMechName || 'Ultra Mech')} is built from a whole planet! And look who is in the second seat: ${String(FINAL.coPilot || 'COOPER 2.0')}, a copy of Cooper made from his memories. He is your co-pilot, Patrick.`, 3, 0); },
+    brief: `To beat something as big as Unkhon, you need a mech as big as Unkhon. The Planet Ships are breaking up an empty, dead planet to build the ${String(FINAL.ultraMechName || 'ULTRA MECH').toUpperCase()}! Keep the Gulpers away from the builders.`,
+    win: 'The Ultra Mech is finished. It is as tall as Unkhon. Time to end this.' }), { say: 'Look up! They are breaking that dead planet into pieces to build the Ultra Mech!' }),
   // THE LAST BATTLE: Unkhon comes down to fight, and the Planet Ships help you finish him
   {
-    title: "Unkhon's Death", ...RC({ ships: 3 }), part: 28, endTitle: 'UNKHON IS DEAD!',
-    brief: 'This is it. The last battle. Unkhon comes down out of the sky to fight. Hit him with everything, and the Planet Ships will finish him!',
+    title: "Unkhon's Death", ...RC({ ships: 3 }), part: 28, endTitle: 'CHAPTER 8 COMPLETE!', mega: true, megaName: String(FINAL.ultraMechName || 'ULTRA MECH').toUpperCase(), // Patrick pilots the ULTRA MECH, as big as Unkhon
+    brief: 'This is it. The last battle. Patrick climbs into the ULTRA MECH, as big as Unkhon himself, with COOPER 2.0, a copy of Cooper, as his co-pilot. Unkhon comes down out of the sky to fight. Hit him with everything, and the Planet Ships will finish him!',
     start(g, s) {
       rCommon(g, s); planetShips(g, s); s.t = 0;
       s.k = g.spawnUnkhon(); s.k.maxHp = s.k.hp = Math.round(s.k.hp / Math.max(1, Math.min(10, +REALITY.unkhonHealth || 3)) * Math.max(1, Math.min(10, +FINAL.unkhonHealth || 4)));
-      g.nav.say('finU', 'UNKHON IS COMING DOWN! All mechs, this is the last fight. Aim for his head!', 3, 0);
+      g.nav.say('finU', 'Patrick, you are in the ULTRA MECH! You are as big as Unkhon now. He is coming down. This is the last fight. Find his weak spot!', 3, 0);
+      s.cp = String(FINAL.coPilot || 'COOPER 2.0'); s.line = 0; s.talk = 6; g.hud.alert(`CO-PILOT: ${s.cp.toUpperCase()}`, 4, true);
     },
     tick(g, s, dt) {
       const k = s.k;
+      // CO-PILOT: Cooper 2.0 talks every few seconds. The % (remainder) sign makes the list start again at the top.
+      const lines = Array.isArray(FINAL.coPilotLines) && FINAL.coPilotLines.length ? FINAL.coPilotLines : ['Cooper 2.0 here!'];
+      if (!k.dead && (s.talk -= dt) <= 0) { s.talk = Math.max(3, Math.min(60, +FINAL.coPilotTalkEvery || 10)); g.nav.say('cp' + s.line, `${s.cp}: ${lines[s.line % lines.length]}`, 3, 0); s.line++; }
       if (!k.dead) { if (!k.emerging) shipBeams(g, s, k.pos.clone().setY(k.pos.y + k.height * 0.8)); return; }
       s.t += dt; // UNKHON FALLS: the Planet Ships fire one last time and the sky lights up
-      if (!s.boom) { s.boom = true; g.hud.alert('UNKHON IS DEAD!', 6, true); audio.play('uiBig'); g.nav.say('finD', 'He is gone. UNKHON IS DEAD! Patrick, you saved KBS Infinite. Cooper, wherever you are... we did it.', 3, 0); }
+      if (!s.boom) { s.boom = true; g.hud.alert('UNKHON IS DEAD!', 6, true); audio.play('uiBig'); g.nav.say('finD', 'He is gone. UNKHON IS DEAD! Patrick, you saved KBS Infinite. And Cooper 2.0 says: that one was for the real Cooper.', 3, 0); }
       if (s.t < 5 && Math.random() < 0.5) { const at = k.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 120, Math.random() * 120, (Math.random() - 0.5) * 120)); g.fx.explosion(at, 2); shipBeams(g, s, at); }
       if (s.t < 5 && Math.random() < 0.1) g.shake(1.2, k.pos);
     },
     goal: (g, s) => (s.k.dead ? 'UNKHON IS DEAD!' : 'Beat Unkhon!'),
     done: (g, s) => s.k.dead && s.t > 7,
     failed: () => null,
-    win: 'UNKHON IS DEAD! The Planet Ships and the mechs from every reality beat him together, with Patrick leading the way. Cooper would be proud. THE END... for now.',
+    win: 'UNKHON IS DEAD! The Planet Ships and the mechs from every reality beat him together, with Patrick and his co-pilot Cooper 2.0 leading the way. Cooper would be proud. END OF CHAPTER 8: REALITY\'S CALLING!',
   },
 ];
 

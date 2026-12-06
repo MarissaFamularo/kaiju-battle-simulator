@@ -312,6 +312,18 @@ export const FINAL = {
   planetShips: 2,          // how many Planet Ships fly to Unkhon (1 to 4)
   unkhonHealth: 4,         // how tough Unkhon is in the last battle (1 to 10)
   shipBeamColor: '#7dffea',// the colour of the Planet Ships' giant guns
+  ultraMechName: 'ULTRA MECH', // Patrick: "the ultra mech, as big as Unkhon. They destroyed a planet for the ultra mech"
+  buildSeconds: 40,       // how long it takes to build the Ultra Mech (10 to 120)
+  coPilot: 'COOPER 2.0',   // Patrick: "Cooper 2.0 is here. It's a duplicate of Cooper. And he is the co-pilot."
+  coPilotTalkEvery: 10,    // seconds between Cooper 2.0's call-outs in the last battle (3 to 60)
+  // Cooper 2.0's call-outs. The game says them in order, then starts again from the top. Add your own lines!
+  coPilotLines: [
+    'Cooper 2.0 here! Left arm is ready. Hit him, Patrick!',
+    'Watch the scanner. It shows his weak spot. I remember that trick from... before.',
+    'Shields are holding. We are as big as he is now!',
+    'The Planet Ships are lining up their guns. Keep him busy!',
+    'Two pilots, one Ultra Mech. He cannot beat both of us!',
+  ],
 };
 
 // MISSIONS 160 TO 171 (Patrick, 2026-12-06): "the rest is random", and at the end of the part

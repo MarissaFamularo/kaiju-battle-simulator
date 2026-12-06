@@ -126,7 +126,7 @@ export class Game {
     this.spawnQueue = [];
     const mega = (this.mission && this.mission.mega) || (mode !== 'campaign' && this.app.hangar && this.app.hangar.settings.mega); // the hangar switch works outside the story
     this.megaOn = !!mega;
-    if (mega) cfg = { ...cfg, mega: 5, name: 'MEGA MECH' };
+    if (mega) cfg = { ...cfg, mega: 5, name: (this.mission && this.mission.megaName) || 'MEGA MECH' };
     this.mech = new Mech(this, cfg);
     this.mech.setPosition(LAND.x, 900, LAND.z);
     this.mech.yaw = Math.PI;
