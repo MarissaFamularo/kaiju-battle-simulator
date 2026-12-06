@@ -469,3 +469,7 @@ Patrick: "rider is on a pelican, he drops and he runs to the escape pod to get a
 - The scan says HARDIN WALKER... ERROR... REAL NAME: COOPER. No more Hardin: from here on the player is Cooper again.
 - Numbers: PELICAN in src/patrick.js (podDistance, kaijuSpeed vs your sprint of 22, fallingPieces, bigShipName, colors).
 - PLAN for the end of this part (mission 171), Patrick 2026-12-06: "at the end of the part Cooper gets killed by an energy sword." Keep it gentle like 151 (a flash of light, static, SIGNAL LOST, no blood). Still to ask: who holds the energy sword?
+- Patrick, 2026-12-06: the energy sword that beats Cooper at the end of the part is swung by an OUTCAST MECH.
+
+### Mission 159 "Target Practice" (Patrick, 2026-12-06)
+"Cooper preps for Knife Head." "Target practice." The Planet Ship floats over the city and gives Cooper a new mech. Hit the targets (every moveEvery-th one slides side to side; the % sign checks that), then smash a crash-test-yellow KNIFE HEAD DUMMY on the big road by the wall. Numbers: PRACTICE in src/patrick.js.

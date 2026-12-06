@@ -19,7 +19,7 @@ const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2944,6 +2944,56 @@ export const MISSIONS = [
     done: (g, s) => s.step === 2 && s.c > 17,
     failed: () => null,
     win: 'HARDIN IS COOPER! The kaiju shot down the Pelican, but he jumped out, ran to the escape pod, and landed on a ship as big as a planet, built to fight Unkhon. There is no more Hardin. Cooper is back!',
+  },
+  // MISSION 159 (Patrick, 2026-12-06): "Cooper preps for Knife Head." "Target practice."
+  // The Planet Ship floats over the city and gives Cooper a new mech. Hit every target, then beat a Knife Head DUMMY.
+  {
+    title: 'Target Practice', part: 26, infinite: true, scouts: 0,
+    startAt: () => new THREE.Vector3(0, 0, -300),
+    brief: 'Cooper is back, and the Planet Ship gave him a brand new mech. Knife Head is still out there. Time to get ready: TARGET PRACTICE!',
+    start(g, s) {
+      g.placeGiantWall(-900); s.bx = 40; g.breakGiantWall(s.bx);
+      s.sky = g.makeSkyShip(250, 700, 600); // the Planet Ship, high above
+      const num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
+      s.n = Math.round(num(PRACTICE.targets, 3, 25, 10)); s.every = Math.round(num(PRACTICE.moveEvery, 0, 25, 3)); s.spd = num(PRACTICE.targetSpeed, 5, 60, 25);
+      s.made = 0; s.next = 2; s.list = []; s.step = 0; s.t = 0;
+      g.hud.alert('TARGET PRACTICE', 3, true);
+      g.nav.say('tp1', 'Welcome back, Cooper. The Planet Ship gave you a new mech. Knife Head is out there, so let us get you ready. Hit every target!', 3, 0);
+    },
+    tick(g, s, dt) {
+      s.t += dt;
+      for (const t of s.list) if (t.slide && !t.dead) { // sliding targets go side to side
+        t.ph += dt * s.spd / 40; const dx = Math.sin(t.ph) * 40;
+        t.root.position.x = t.x0 + dx; t.pos.x = t.x0 + dx; for (const h of t.hitCache) h.p.x = t.x0 + dx;
+      }
+      if (s.step === 0) {
+        s.next -= dt;
+        if (s.made < s.n && s.next <= 0 && s.list.filter((t) => !t.dead).length < 3) {
+          const m = g.mech.pos, far = s.made % 2 === 1, a = g.view.yaw + (Math.random() - 0.5) * 1.4, d = far ? 240 + Math.random() * 120 : 70 + Math.random() * 40;
+          const t = g.spawnHoloTarget(m.x + Math.sin(a) * d, m.z + Math.cos(a) * d, far); s.made++; s.next = 1.4;
+          // every "moveEvery"-th target slides. % means "the remainder": 3 % 3 is 0, so target 3, 6, 9... slide
+          if (s.every > 0 && s.made % s.every === 0) { t.slide = true; t.x0 = t.pos.x; t.ph = 0; g.hud.alert('MOVING TARGET!', 2); }
+          s.list.push(t);
+        }
+        if (s.list.filter((t) => t.dead).length >= s.n) {
+          s.step = 1; s.t1 = 0; g.hud.alert('ALL TARGETS HIT!', 3, true);
+          g.nav.say('tp2', 'Every target down! Now the big one: a practice dummy that looks just like Knife Head, on the big road by the wall. Follow the yellow light and hit it in the head!', 3, 0);
+        }
+      } else if (s.step === 1) {
+        s.t1 += dt;
+        if (!s.dummy && s.t1 > 2) {
+          const k = g.spawnKnifeHead(0, -660); s.dummy = k; s.dBeacon = g.addBeacon(0, -660, '#ffd23a'); // on the big road by the wall
+          k.name = 'KNIFE HEAD DUMMY'; k.speed = 0.01; // not 0: the walk animation divides by speed, and dividing by 0 breaks it k.dmg = 0; k.maxHp = k.hp = Math.round(Math.max(500, Math.min(10000, +PRACTICE.dummyHealth || 2500)));
+          try { k.model.mats.skin.color.set(PRACTICE.dummyColor || '#e0b43a'); k.model.mats.skin.emissive.set('#000000'); } catch (e) { /* keep its color */ }
+          g.hud.alert('KNIFE HEAD DUMMY', 3, true);
+        }
+        if (s.dummy && s.dummy.dead) { s.step = 2; g.scene.remove(s.dBeacon); s.t2 = 0; audio.play('uiBig'); g.hud.alert('DUMMY DESTROYED!', 3, true); g.nav.say('tp3', 'That is how you beat Knife Head. You are ready, Cooper. Next time, it is the REAL one.', 3, 0); }
+      } else s.t2 += dt;
+    },
+    goal: (g, s) => (s.step === 0 ? `Targets hit ${s.list.filter((t) => t.dead).length} / ${s.n}` : s.step === 1 ? 'Beat the Knife Head dummy!' : 'You are ready!'),
+    done: (g, s) => s.step === 2 && s.t2 > 4,
+    failed: () => null,
+    win: 'TARGET PRACTICE COMPLETE! Cooper hit every target and smashed the Knife Head dummy. He is ready for the real Knife Head.',
   },
 ];
 

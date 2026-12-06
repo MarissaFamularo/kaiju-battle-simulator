@@ -296,6 +296,15 @@ export const PELICAN = {
   bigShipColor: '#7a8494', // the planet ship's paint
 };
 
+// MISSION 159, TARGET PRACTICE (Patrick, 2026-12-06): "Cooper preps for Knife Head." "Target practice."
+export const PRACTICE = {
+  targets: 10,          // how many targets to hit (3 to 25)
+  moveEvery: 3,         // every 3rd target slides side to side (1 = all of them move, 0 = none move)
+  targetSpeed: 25,      // how fast the sliding targets go (5 to 60)
+  dummyHealth: 2500,    // how tough the Knife Head practice dummy is at the end (500 to 10000)
+  dummyColor: '#e0b43a', // the dummy's paint: crash-test-dummy yellow (it is not the real Knife Head!)
+};
+
 // KBS INFINITE, WORLD 1 (Patrick, 2026-12-06): "Very great graphics, and a giant wall that keeps the kaiju out.
 // But in the cut scene it shows Knife Head break the wall."
 export const INFINITE_WALL = {
