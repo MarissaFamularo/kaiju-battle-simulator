@@ -234,7 +234,7 @@ class App {
     this.state = 'play';
     this.input.enabled = true;
     this.input.lock();
-    this.hud.hint(this.input.locked ? '' : this.game && ((this.game.mech && this.game.mech.wrecked) || (this.game.mission && this.game.mission.ringmoon && !this.game.mission.needsMech)) ? 'CLICK TO CONTROL YOUR PILOT' : 'CLICK TO CONTROL YOUR JAEGER');
+    this.hud.hint(this.input.locked ? '' : this.game && ((this.game.mech && this.game.mech.wrecked) || (this.game.mission && (this.game.mission.ringmoon || this.game.mission.p4547) && !this.game.mission.needsMech)) ? 'CLICK TO CONTROL YOUR PILOT' : 'CLICK TO CONTROL YOUR JAEGER');
   }
 
   onLockChange(locked, failed) {
@@ -258,7 +258,7 @@ class App {
     show('pause', false);
     this.state = 'play';
     this.input.lock(fromClick);
-    if (!this.input.locked && !this.input.fallbackLook) this.hud.hint(this.game && ((this.game.mech && this.game.mech.wrecked) || (this.game.mission && this.game.mission.ringmoon && !this.game.mission.needsMech)) ? 'CLICK TO CONTROL YOUR PILOT' : 'CLICK TO CONTROL YOUR JAEGER');
+    if (!this.input.locked && !this.input.fallbackLook) this.hud.hint(this.game && ((this.game.mech && this.game.mech.wrecked) || (this.game.mission && (this.game.mission.ringmoon || this.game.mission.p4547) && !this.game.mission.needsMech)) ? 'CLICK TO CONTROL YOUR PILOT' : 'CLICK TO CONTROL YOUR JAEGER');
     this.clock.getDelta();
   }
 
@@ -286,7 +286,7 @@ class App {
     end.classList.toggle('end-defeat', !win);
     const camp = s.campaign;
     $('end-title').textContent = win ? (camp ? (camp.last ? 'CAMPAIGN COMPLETE' : 'MISSION COMPLETE') : 'VICTORY') : s.title;
-    $('end-sub').textContent = win ? (camp ? (camp.last ? `YOU GOT OFF THE RING MOON! You beat Part 4: SURVIVAL RISING. That is the newest mission so far. Part 5 comes next, when Patrick decides what happens. To be continued...` : `Mission ${camp.n}: ${camp.title}`) : `${this.hangar.cfg.name} saved the city!`) : s.sub;
+    $('end-sub').textContent = win ? (camp ? (camp.last ? `You saved the crew of the SS MANILA on Planet 4547B! That is the newest mission so far. Part 5 keeps going when Patrick decides what happens next. To be continued...` : `Mission ${camp.n}: ${camp.title}`) : `${this.hangar.cfg.name} saved the city!`) : s.sub;
     $('end-stats').innerHTML = [
       ['Kaiju defeated', s.kills - (s.tripods || 0)], ['Tripods destroyed', s.tripods || 0], ...(s.saved !== null && s.saved !== undefined ? [['Survivors saved', s.saved]] : []), ['Weak spot hits', s.weak], ['Buildings smashed', s.buildings], ['Damage dealt', s.damage],
       ['Waves reached', s.wave], ['Power plant', `${s.plant}%`], ['Battle time', s.time],

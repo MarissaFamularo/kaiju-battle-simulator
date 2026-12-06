@@ -53,15 +53,16 @@ export class Pilot {
 
   update(dt, input, view) {
     const g = this.game;
-    this.yaw = view.yaw;
+    this.yaw = this.autoRun != null ? this.autoRun : view.yaw; // a cut scene can make you run (Part 5 opening)
     const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
     let mx = 0, mz = 0;
     if (!this.dead) {
       mz = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0);
       mx = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
+      if (this.autoRun != null) { mz = 1; mx = 0; }
     }
-    const sprint = input.down('ShiftLeft');
+    const sprint = this.autoRun != null || input.down('ShiftLeft');
     const speed = sprint ? 22 : 13;
     const want = new THREE.Vector3().addScaledVector(fwd, mz).addScaledVector(right, mx);
     if (want.lengthSq() > 0) want.normalize().multiplyScalar(speed);

@@ -18,7 +18,7 @@ import { TRIPODS } from './config.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2088,6 +2088,51 @@ export const MISSIONS = [
   { ...p3Survive({ title: 'Escape the Ring Moon', secs: 60, goalText: 'Launch countdown', doneText: 'LIFT OFF! WE ARE OFF THE RING MOON!',
     brief: 'THE LAST MISSION OF PART 4! Earth sent a rescue rocket to the launch pad. The countdown is 60 seconds. Protect the rocket until it launches!',
     win: 'LIFT OFF! You, your mech and Starzilla blast off the Ring Moon and fly home. YOU BEAT PART 4: SURVIVAL RISING!' }), ...P4(true) },
+  // ---------------- REALITY'S CALLING PART 5 (Patrick, 2026-12-06): 21 missions, 137 to 157. "A fleet crashes. The Outcast.
+  // Now you are a soldier on the SS Manila." "An Outcast ship crashes into the SS Manila." It comes down on PLANET 4547B,
+  // "an Earth-like planet with a lot of lava". "Other survivors: some are dead, others are hurt, and others are alive."
+  // "It shows you running in the cut scene." Only mission 137 is built so far.
+  {
+    title: 'The Manila Falls', part: 22, pandora: true, p4547: true, scouts: 0, startAt: (g) => g.city.places.base,
+    brief: "REALITY'S CALLING, PART 5! You are not a mech pilot any more. You are a soldier on the SS MANILA, a ship in the fleet of THE OUTCAST. The fleet is flying past an Earth-like planet called 4547B... and something is very wrong.",
+    start(g, s) {
+      g.startManilaScene();
+      const B = g.city.places.base, W = g.manilaScene.wreckAt;
+      g.placeLava(Math.max(0, Math.min(40, Math.round(+PLANET_4547B.lavaPools) || 0)), [{ x: B.x, z: B.z, r: 200 }, { x: W.x, z: W.z, r: 260 }]);
+      s.list = []; s.helped = 0;
+    },
+    tick(g, s, dt) {
+      const p = g.pilot; if (!g.manilaScene || !g.manilaScene.done || !p || p.dead) return;
+      if (!s.list.length) { // the other survivors are scattered around the crash
+        const N = Math.max(2, Math.min(20, Math.round(+PLANET_4547B.survivors) || 8)); s.hurt = Math.max(1, Math.min(N, Math.round(+PLANET_4547B.hurt) || 4));
+        const W = g.manilaScene.wreckAt;
+        for (let i = 0, tries = 0; i < N && tries < 400; tries++) {
+          const a = Math.random() * 6.28, d = 140 + Math.random() * 360, x = (W.x + p.pos.x) / 2 + Math.sin(a) * d, z = (W.z + p.pos.z) / 2 + Math.cos(a) * d;
+          if (g.lava && g.lava.pools.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 12)) continue;
+          if (g.city.groundAt(x, z) < 1) continue; // not in the sea
+          s.list.push(g.makeSurvivor(x, z, i < s.hurt)); i++;
+        }
+        s.hurt = s.list.filter((v) => v.hurt).length;
+        g.nav.say('p5lost', 'Not everybody made it out of the crash. But some of the crew did. The ones under the red lights are hurt. Stand next to them to help them!', 3, 0);
+      }
+      for (const v of s.list) {
+        const d = Math.hypot(p.pos.x - v.x, p.pos.z - v.z);
+        if (v.hurt && !v.helped) {
+          if (d < 14) { v.holdT += dt; if (v.holdT < dt * 1.5) g.hud.alert('HELPING... STAY CLOSE', 2); } else v.holdT = 0;
+          if (v.holdT > 2) {
+            v.helped = true; s.helped++; v.g.rotation.z = 0; v.g.position.y = g.city.groundAt(v.x, v.z);
+            if (v.beacon) { g.scene.remove(v.beacon); v.beacon = null; }
+            g.fx.ring(new THREE.Vector3(v.x, v.g.position.y + 1, v.z), 3, 30, 0.6, '#7aff8a', 0.8);
+            g.hud.alert(`YOU HELPED A HURT SOLDIER! (${s.helped}/${s.hurt})`, 3, true);
+          }
+        } else if (!v.met && d < 20) { v.met = true; g.hud.alert('FOUND A SURVIVOR! THEY ARE OK!', 3); }
+      }
+    },
+    goal: (g, s) => (!s.list || !s.list.length ? 'Survive the crash' : `Help the hurt survivors (${s.helped}/${s.hurt})`),
+    done: (g, s) => !!(s.list && s.list.length && s.helped >= s.hurt),
+    failed: () => null,
+    win: 'You helped every hurt soldier from the SS Manila. You are all stuck on Planet 4547B together now. What happens next? Patrick decides...',
+  },
 ];
 
 // Chapter 3's sky: the Moon is already in pieces and the Star Destroyers are gone; all seven planets are up and awake.

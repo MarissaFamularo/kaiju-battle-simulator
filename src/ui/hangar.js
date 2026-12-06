@@ -161,7 +161,7 @@ export class Hangar {
   // until you build a new one in mission 133, so the hangar shows an empty bay for those missions.
   noMechNow() {
     const st = this.settings, m = st.mode === 'campaign' ? MISSIONS[st.mission || 0] : null;
-    return !!(m && m.ringmoon && !m.needsMech);
+    return !!(m && (m.ringmoon || m.p4547) && !m.needsMech);
   }
 
   refreshUI() {
@@ -169,7 +169,7 @@ export class Hangar {
     { const gone = this.noMechNow();
       if (this.mech) this.mech.root.visible = !gone;
       const sub = document.querySelector('.hg-sub');
-      if (sub) sub.textContent = gone ? 'Your mech was destroyed. You are on foot!' : 'Build your Jaeger, pilot'; }
+      if (sub) sub.textContent = gone ? (MISSIONS[this.settings.mission || 0].p4547 ? 'You are a soldier now. No mech!' : 'Your mech was destroyed. You are on foot!') : 'Build your Jaeger, pilot'; }
     const set = (k) => (v) => {
       cfg[k] = v;
       saveConfig(cfg);

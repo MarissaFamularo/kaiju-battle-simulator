@@ -223,3 +223,19 @@ export const RING_MOON = {
   giantSize: 3,            // how big the giants are. A normal tripod is 1, your mech is about 1 (1.5 to 5)
   buildSeconds: 60,        // how long your new mech takes to build in mission 133 (20 to 180)
 };
+
+// PART 5 (Patrick, 2026-12-06): "A fleet crashes. The Outcast. Now you are a soldier on the SS Manila." Another Outcast
+// ship crashes into the SS Manila and you come down on PLANET 4547B: "an Earth-like planet with a lot of lava".
+// "Other survivors: some are dead, others are hurt, and others are alive."
+export const PLANET_4547B = {
+  name: 'PLANET 4547B',    // the planet's name
+  shipName: 'SS MANILA',   // your ship
+  grassColor: '#4a9a3a',   // the colour of the grass
+  seaColor: '#2a6ad8',     // the colour of the sea
+  lavaColor: '#ff5a1a',    // the colour of the lava
+  skyColor: '#6aa8e8',     // the colour of the sky
+  lavaPools: 14,           // how many lava pools there are (0 to 40). Do not walk in them!
+  lavaHurt: 20,            // how much lava hurts you every second (5 to 100)
+  survivors: 8,            // how many survivors from the crash you find (2 to 20)
+  hurt: 4,                 // how many of them are hurt and need your help (1 to 20)
+};

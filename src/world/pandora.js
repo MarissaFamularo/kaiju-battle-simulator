@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { City } from './city.js';
 import { Wasteland } from './wasteland.js';
 import { makeNoiseTexture } from './textures.js';
-import { KREE_LIN, PANDORA_MAP, HUNDUN_MAP, RING_MOON } from '../patrick.js';
+import { KREE_LIN, PANDORA_MAP, HUNDUN_MAP, RING_MOON, PLANET_4547B } from '../patrick.js';
 
 // PANDORA: "a whole new map and structures" (Patrick, 2026-11-28). Chapter 5 of the campaign happens here.
 // This is OUR Pandora, an original planet: no Earth city at all, a blue lake (his), and Claude's calls for the
@@ -42,6 +42,11 @@ THEMES.ringmoon = () => { const g = new THREE.Color(pick(RING_MOON.groundColor, 
   lake: pick(RING_MOON.seaColor, '#2ad8c8'), crystals: ['#8ad8ff', '#c8a8ff', '#ffffff', '#5affc8'], caps: ['#8ad8ff', '#c87aff'],
   leaf: '#7a8aff', trunk: '#3a3a5a', boulder: '#7a7a8a', far: '#3a4058' }; };
 const RING_PLACES = { base: { name: 'CRASH BEACH', x: -150, z: 250 }, lake: { name: 'THE SILVER SEA', x: -800, z: 750 }, mountain: { name: 'RING PEAK', x: 1500, z: -1000 }, village: { name: 'THE ALIEN HIVE', x: -1300, z: -900 }, forest: { name: 'THE GLASS FOREST', x: 1300, z: 1300 } };
+// PLANET 4547B (Patrick, Part 5): Earth-like, green and blue, with a lot of lava.
+THEMES.p4547 = () => { const g = new THREE.Color(pick(PLANET_4547B.grassColor, '#4a9a3a')); return { id: 'p4547', noise: 55, grassA: '#' + g.getHexString(), grassB: '#' + g.clone().multiplyScalar(0.75).getHexString(), rock: '#4a4040', peak: '#2a2222', shore: '#e8d8a0', packed: '#8a7a5a',
+  lake: pick(PLANET_4547B.seaColor, '#2a6ad8'), crystals: ['#ff8a3a', '#ffd23a', '#ff5a1a'], caps: ['#ff7a3a', '#ffb03a'],
+  leaf: '#3a8a2a', trunk: '#5a3a1a', boulder: '#3a3434', far: '#2a5a3a' }; };
+const P4547_PLACES = { base: { name: 'MANILA CRASH SITE', x: -150, z: 250 }, lake: { name: 'THE BLUE SEA', x: -800, z: 750 }, mountain: { name: 'FIRE MOUNTAIN', x: 1500, z: -1000 }, village: { name: 'THE LAVA FIELDS', x: -1300, z: -900 }, forest: { name: 'THE GREEN WOODS', x: 1300, z: 1300 } };
 const HUNDUN_NAMES = { base: 'NEW HOPE TOWN', lake: 'THE GOLDEN LAKE', mountain: 'STRIPE MOUNTAIN', village: 'THE KREE-LIN CAMP', forest: 'THE GOLD WOODS' };
 let THEME = THEMES.pandora(), RIDGE = { x: -1750, z: -1850 };
 export function setPandoraTheme(name) {
@@ -50,6 +55,7 @@ export function setPandoraTheme(name) {
     P = {}; for (const [k, v] of Object.entries(PANDORA_PLACES)) P[k] = { name: HUNDUN_NAMES[k], x: -v.x, z: -v.z };
     RIDGE = { x: 1750, z: 1850 };
   } else if (THEME.id === 'ringmoon') { P = RING_PLACES; RIDGE = { x: -1750, z: -1850 };
+  } else if (THEME.id === 'p4547') { P = P4547_PLACES; RIDGE = { x: -1750, z: -1850 };
   } else { P = PANDORA_PLACES; RIDGE = { x: -1750, z: -1850 }; }
 }
 const WATER_Y = -2.5;
@@ -190,7 +196,7 @@ export class Pandora extends Wasteland {
     const r = this.rng;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
     // (the Ring Moon's beach is open sand, so nothing grows near it)
-    const clear = (x, z) => Math.hypot(x - P.base.x, z - P.base.z) > (THEME.id === 'ringmoon' ? 750 : 380) && Math.hypot(x - P.village.x, z - P.village.z) > 330;
+    const clear = (x, z) => Math.hypot(x - P.base.x, z - P.base.z) > (THEME.id === 'ringmoon' || THEME.id === 'p4547' ? 750 : 380) && Math.hypot(x - P.village.x, z - P.village.z) > 330;
 
     // crystal trees, everywhere, and thick in the Crystal Forest
     const cols = THEME.crystals;
@@ -289,7 +295,8 @@ export class Pandora extends Wasteland {
   makeLandmarks() {
     const r = this.rng;
     let kc = '#2a7aff'; try { kc = '#' + new THREE.Color(KREE_LIN.color).getHexString(); } catch (e) { /* keep blue */ }
-    if (THEME.id === 'ringmoon') kc = '#5a2a6a'; // on the Ring Moon the huts are the aliens' hive
+    if (THEME.id === 'ringmoon') kc = '#5a2a6a';
+    if (THEME.id === 'p4547') kc = '#3a3434'; // on the Ring Moon the huts are the aliens' hive
     const wall = new THREE.MeshStandardMaterial({ color: kc, roughness: 0.8 });
     const roof = new THREE.MeshBasicMaterial({ color: '#8ad8ff', transparent: true, opacity: 0.9 });
     const gem = new THREE.MeshBasicMaterial({ color: '#c8fff0' });

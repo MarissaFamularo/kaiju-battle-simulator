@@ -405,3 +405,10 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - 133 Build Your Mech ("making the mech is far from the first mission"). 134-136 stay locked until it is built (`needsMech`, flag `kbs.p4.mech`).
 - 136 Escape the Ring Moon ends Part 4. All 20 tested to MISSION COMPLETE in the browser; not playtested at full speed.
 - Patrick: "I want it to be a surprise." Part 4 missions not played yet show ??? in the list (kbs.p4.played); still pickable in any order.
+
+### Part 5 (Patrick, 2026-12-06): 21 missions, 137-157
+- "A fleet crashes. The Outcast. Now you are a soldier on the SS Manila." "An Outcast ship crashes into the SS Manila."
+- Planet 4547B (his name; "4546B" is another game's planet, so it is his own number): "an Earth-like planet with a lot of lava". Theme `p4547` in pandora.js, sky with one sun, lava pools (`g.placeLava`, `updateLava`) that hurt the pilot.
+- "Other survivors: some are dead, others are hurt, others are alive." Mission 137 The Manila Falls: help the hurt survivors (stand next to them for 2 s). Lost crew are only mentioned, never shown.
+- "It shows you running in the cut scene": `startManilaScene` ends with you running from the wreck (`pilot.autoRun`).
+- Numbers: `PLANET_4547B` in patrick.js. Only 137 built so far. Next: a new navigator you can talk to (Patrick).
