@@ -19,7 +19,7 @@ const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2815,6 +2815,135 @@ export const MISSIONS = [
     done: (g, s) => s.step === 1 && s.t2 > 3,
     failed: () => null,
     win: 'FIRST REAL WIN! Hardin Walker beat a real Category 1 kaiju and helped protect KBS Infinite. The city has a new pilot.',
+  },
+  // MISSION 158 (Patrick, 2026-12-06): "rider is on a pelican, he drops and he runs to the escape pod to get away."
+  // "Hardin is actually Cooper." "He landed the escape pod on another ship."
+  {
+    title: 'The Pelican', part: 26, infinite: true, scouts: 0, endTitle: 'HARDIN IS COOPER!',
+    startAt: () => new THREE.Vector3(0, 0, -120),
+    brief: 'Hardin rides the PELICAN, a flying dropship, out to the hole in the Giant Wall. But something big is waiting behind that wall...',
+    start(g, s) {
+      g.placeGiantWall(-900); s.bx = 40; g.breakGiantWall(s.bx);
+      g.goOnFoot(); const p = g.pilot; p.root.visible = false; // Hardin is inside the Pelican
+      s.ship = g.makeDropship(); s.ship.rotation.y = Math.PI; // it flies toward the wall
+      s.step = 0; s.t = 0; s.pieces = []; s.ft = 3;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      g.debugCam = { pos: new THREE.Vector3(60, 190, -45), look: new THREE.Vector3(0, 150, -120) };
+      g.hud.alert(`${String(PELICAN.name || 'PELICAN').toUpperCase()}: TAKING OFF`, 3, true);
+      g.nav.say('pel1', `${PELICAN.name || 'Pelican'}, take Hardin out to the hole in the Giant Wall. Fly low and fast.`, 3, 0);
+    },
+    tick(g, s, dt) {
+      s.t += dt; const p = g.pilot, sh = s.ship;
+      const num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
+      if (s.step === 0) {
+        // the flight: straight at the wall, then a kaiju blast from behind the wall hits it at 3.2 seconds
+        const hitT = 3.2, z0 = -120 - 60 * Math.min(s.t, hitT), u = Math.max(0, s.t - hitT);
+        const crashT = 3.3, w = Math.min(u, crashT) / crashT;
+        sh.position.set(Math.sin(u * 2) * 8 * (1 - w), 150 - 145 * w * w, z0 - 45 * Math.min(u, crashT));
+        sh.position.y = Math.max(sh.position.y, g.city.groundAt(sh.position.x, sh.position.z) + 3);
+        sh.rotation.set(-0.35 * w, Math.PI, u > 0 && !s.crashed ? Math.sin(u * 5) * 0.5 : 0.25);
+        if (s.t > 2 && !s.k) { // the kaiju that shot it down
+          s.k = new Kaiju(g, { cat: 1, x: s.bx, z: -980, from: 'ground' }); g.kaijus.push(s.k);
+          s.k.chasePilot = true; s.k.speed = num(PELICAN.kaijuSpeed, 5, 40, 15); s.k.dmg = 20;
+        }
+        if (s.t > 2.6 && s.t < hitT) { // the blast flies at the Pelican
+          const from = new THREE.Vector3(s.bx, 60, -900), k = (s.t - 2.6) / (hitT - 2.6);
+          g.fx.glow(from.lerp(sh.position, k), new THREE.Color('#5dff8a'), 30, 0.25);
+        }
+        if (s.t >= hitT && !s.hit) {
+          s.hit = true; g.fx.explosion(sh.position.clone(), 1.4); g.shake(1.4); audio.play('explosion', null, 1);
+          g.hud.alert(`${String(PELICAN.name || 'PELICAN').toUpperCase()} IS HIT!`, 3, true);
+          g.nav.say('pel2', 'We are hit! We are going down! Hardin, JUMP!', 3, 0);
+        }
+        if (s.hit && !s.crashed) { g.fx.smokeTrail(sh.position.clone(), 2); if (Math.random() < 0.5) g.fx.fire(sh.position.clone(), 1.2); }
+        if (s.t > 4 && !s.dropped) { // HARDIN DROPS out of the back ramp
+          s.dropped = true; p.root.visible = true;
+          p.pos.copy(sh.position).add(new THREE.Vector3(0, -6, 12)); p.vel.set(0, 0, 4); p.chuteOpen = false; p.onGround = false;
+          g.hud.alert('HARDIN JUMPS!', 2, true);
+        }
+        if (!s.dropped) { p.pos.copy(sh.position); p.vel.set(0, 0, 0); } // still riding inside
+        else if (!p.onGround && p.pos.y - p.groundHeight() > 25) p.chuteOpen = false; // free fall, then the chute pops
+        if (u >= crashT && !s.crashed) { // THE PELICAN CRASHES
+          s.crashed = true; s.crashAt = sh.position.clone();
+          g.fx.explosion(sh.position.clone(), 2.6); g.fx.flash(sh.position.clone(), '#ffb43a', 14000, 0.5); g.shake(2, sh.position);
+          g.fx.groundDust(sh.position.clone(), 60, 40); audio.play('explosion', null, 1.3);
+          g.city.damageArea(sh.position.clone(), 30, 600, { source: 'tripod', force: 1 });
+        }
+        // camera: watch the Pelican, then follow Hardin down
+        const c = g.debugCam;
+        if (!s.dropped) { c.pos.copy(sh.position).add(new THREE.Vector3(60, 40, 75)); c.look.copy(sh.position); }
+        else { c.pos.lerp(p.pos.clone().add(new THREE.Vector3(26, 16, 40)), Math.min(1, dt * 3)); c.look.lerp(p.pos.clone().add(new THREE.Vector3(0, 2, -30)), Math.min(1, dt * 3)); }
+        if (s.dropped && s.crashed && p.onGround && s.t > 7.5) {
+          s.step = 1; g.debugCam = null; g.input.enabled = true; g.view.yaw = 0;
+          const d = num(PELICAN.podDistance, 150, 800, 400), B = g.city.bound - 60;
+          s.pod = g.makeEscapePod(0, Math.min(B, p.pos.z + d)); s.beacon = g.addBeacon(s.pod.x, s.pod.z, '#38d8ff');
+          g.hud.alert('RUN TO THE ESCAPE POD!', 4, true);
+          g.nav.say('pel3', 'Hardin, you made it down! But that kaiju is coming through the wall, and it is after YOU. Run to the escape pod! Hold SHIFT to sprint!', 3, 0);
+        }
+      } else if (s.step === 1) {
+        if (s.crashAt && Math.random() < 0.3) g.fx.fire(s.crashAt.clone().add(new THREE.Vector3((Math.random() - 0.5) * 20, 2, (Math.random() - 0.5) * 30)), 1.4);
+        s.pod.ring.rotation.z += dt * 3;
+        // burning pieces of the Pelican rain down. A red ring shows where one will land: get out of the ring!
+        const n = num(PELICAN.fallingPieces, 0, 8, 3);
+        s.ft -= dt;
+        if (n > 0 && s.ft <= 0) {
+          s.ft = 6 / n; const a = Math.random() * 6.28, r = 6 + Math.random() * 40;
+          const x = p.pos.x + Math.sin(a) * r, z = p.pos.z + Math.cos(a) * r + 15, y = g.city.groundAt(x, z);
+          s.pieces.push({ x, z, y, t: 1.3 }); g.fx.ring({ x, y: y + 1, z }, 12, 12, 1.3, '#ff3a3a', 0.9);
+        }
+        for (const q of s.pieces) {
+          q.t -= dt;
+          if (q.t > 0 && q.t < 0.6) g.fx.glow(new THREE.Vector3(q.x, q.y + q.t * 160, q.z), new THREE.Color('#ff9a3a'), 14, 0.3);
+          if (q.t <= 0 && !q.hit) {
+            q.hit = true; const at = new THREE.Vector3(q.x, q.y + 2, q.z);
+            g.fx.explosion(at, 0.8); g.fx.fire(at, 1); audio.play('explosion', at, 0.6); g.shake(0.6, at);
+            if (Math.hypot(p.pos.x - q.x, p.pos.z - q.z) < 12) p.takeDamage(15, at);
+          }
+        }
+        s.pieces = s.pieces.filter((q) => !q.hit);
+        if (Math.hypot(p.pos.x - s.pod.x, p.pos.z - s.pod.z) < 10) { s.step = 2; s.c = 0; }
+      } else if (s.step === 2) { // THE ESCAPE POD BLASTS OFF... AND LANDS ON ANOTHER SHIP
+        s.c += dt; const pod = s.pod;
+        if (!s.setup) {
+          s.setup = true; g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+          p.takeDamage = () => {}; p.root.visible = false; p.update = () => {}; g.scene.remove(s.beacon);
+          if (s.k) s.k.chasePilot = false;
+          s.from = pod.g.position.clone(); s.top = s.from.clone().add(new THREE.Vector3(0, 420, 60));
+          s.sky = g.makeSkyShip(pod.x + 300, pod.y + 700, pod.z + 1500); s.land = s.sky.land;
+          g.debugCam = { pos: s.from.clone().add(new THREE.Vector3(40, 12, 40)), look: s.from.clone().add(new THREE.Vector3(0, 12, 0)) };
+          g.hud.alert('POD DOOR CLOSED. LAUNCH IN 3...', 1, true);
+        }
+        if (s.c > 1 && !s.l2) { s.l2 = 1; g.hud.alert('2...', 0.8, true); }
+        if (s.c > 1.8 && !s.l1) { s.l1 = 1; g.hud.alert('1...', 0.8, true); }
+        if (s.c > 2.6 && !s.go) { s.go = 1; g.hud.alert('BLAST OFF!', 2, true); audio.play('thunder', pod.g.position, 1); g.fx.groundDust(s.from.clone(), 40, 30); g.shake(1); }
+        const up = THREE.MathUtils.clamp((s.c - 2.6) / 2.4, 0, 1), over = THREE.MathUtils.clamp((s.c - 5) / 3, 0, 1);
+        if (over <= 0) pod.g.position.lerpVectors(s.from, s.top, up * up);
+        else { pod.g.position.lerpVectors(s.top, s.land, 1 - (1 - over) * (1 - over)); pod.g.position.y += Math.sin(over * Math.PI) * 60; }
+        if (up > 0 && over < 1) g.fx.glow(pod.g.position.clone(), new THREE.Color('#ffb03a'), 16, 0.35); // rocket flame
+        if (over >= 1 && !s.landed) {
+          s.landed = true; g.shake(0.8); audio.play('stomp'); g.fx.dust(pod.g.position, 2, 30);
+          g.hud.alert('THE POD LANDED ON ANOTHER SHIP!', 4, true);
+        }
+        if (up >= 1 && !s.saw) { s.saw = 1; g.hud.alert(`${String(PELICAN.bigShipName || 'THE PLANET SHIP').toUpperCase()}!`, 3, true); g.nav.say('pel5', 'What is THAT? A ship as big as a planet! It was built to fight Unkhon... because Unkhon has WOKEN UP.', 3, 0); }
+        const cam = g.debugCam;
+        if (!s.landed && up > 0 && over <= 0) { cam.pos.lerp(pod.g.position.clone().add(new THREE.Vector3(70, 15, -70)), Math.min(1, dt * 2)); cam.look.copy(pod.g.position); }
+        if (over > 0 && !s.landed) { cam.pos.lerp(pod.g.position.clone().add(new THREE.Vector3(-120, 40, -160)), Math.min(1, dt * 2)); cam.look.lerp(pod.g.position, Math.min(1, dt * 4)); }
+        if (s.landed) { cam.pos.lerp(s.land.clone().add(new THREE.Vector3(-70, 40, -90)), Math.min(1, dt * 2)); cam.look.lerp(s.land.clone().add(new THREE.Vector3(0, 10, 0)), Math.min(1, dt * 3)); }
+        if (s.c > 9.5 && !s.scan) { s.scan = 1; g.hud.alert('SCANNING PILOT... HARDIN WALKER', 3, true); }
+        if (s.c > 12 && !s.scan2) {
+          s.scan2 = 1; audio.play('uiBig'); g.hud.alert('ERROR! REAL NAME: COOPER', 5, true);
+          g.nav.say('pel4', 'Wait... COOPER?! It IS you! You lived! Your escape pod landed on this giant ship, and everyone started calling you Hardin Walker. Hardin Walker was never real. No more Hardin. You are COOPER again, and Unkhon is awake. We need you!', 3, 0);
+        }
+      }
+    },
+    goal: (g, s) => {
+      if (s.step === 0) return 'Ride the Pelican...';
+      if (s.step === 1) { const p = g.pilot; return `Run to the escape pod! (${Math.round(Math.hypot(p.pos.x - s.pod.x, p.pos.z - s.pod.z))} m)`; }
+      return 'Escape!';
+    },
+    done: (g, s) => s.step === 2 && s.c > 17,
+    failed: () => null,
+    win: 'HARDIN IS COOPER! The kaiju shot down the Pelican, but he jumped out, ran to the escape pod, and landed on a ship as big as a planet, built to fight Unkhon. There is no more Hardin. Cooper is back!',
   },
 ];
 

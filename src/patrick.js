@@ -283,6 +283,19 @@ export const HARDIN = {
   holoKaiju: 4,      // Training 5, battling kaiju: how many hologram kaiju (1 to 10)
 };
 
+// MISSION 158, THE PELICAN (Patrick, 2026-12-06): "rider is on a pelican, he drops and he runs to the
+// escape pod to get away." "Hardin is actually Cooper." "He landed the escape pod on another ship."
+export const PELICAN = {
+  name: 'PELICAN 7',      // the dropship's name
+  color: '#56604a',       // the dropship's paint (army green)
+  stripeColor: '#ffb43a', // the glowing stripe down its side
+  podDistance: 400,       // how far you have to run to the escape pod (150 to 800)
+  kaijuSpeed: 15,         // how fast the kaiju chasing you runs. YOU sprint at 22! (5 to 40)
+  fallingPieces: 3,       // burning pieces of the Pelican that fall near you (0 to 8)
+  bigShipName: 'THE PLANET SHIP', // the ship as big as a planet, built to fight Unkhon
+  bigShipColor: '#7a8494', // the planet ship's paint
+};
+
 // KBS INFINITE, WORLD 1 (Patrick, 2026-12-06): "Very great graphics, and a giant wall that keeps the kaiju out.
 // But in the cut scene it shows Knife Head break the wall."
 export const INFINITE_WALL = {

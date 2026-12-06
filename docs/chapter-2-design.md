@@ -460,3 +460,11 @@ Patrick's training list: 1 neural link, 2 "wall tuning" (asking what it means), 
 - Rebuilt (smashed) buildings stay hologram in the sim. Missions 157-171 (rest of the Hardin arc) still to come from Patrick.
 - 157 "First Real Fight" (Patrick: "He fights a category 1 kaiju to assist Infinite"): no simulator; a real Category 1 kaiju comes through the hole in the Giant Wall; Hardin starts on the road near the wall. Picture: docs/pictures/hardin-first-real-fight.jpg
 - Fix (Patrick: "It won't do Cooper's last battle"): Knife Head cannot be beaten in 151, but it kept attacking during the fight, so the mech went down before the ending. Now Knife Head backs out through the hole after the opening and only comes back for the final scene.
+
+### Mission 158 "The Pelican" (Patrick, 2026-12-06)
+Patrick: "rider is on a pelican, he drops and he runs to the escape pod to get away." "Hardin is actually Cooper." "He landed the escape pod on another ship." "A ship as big as a planet to fight Unkhon, he woke up." "Cooper is Hardin so Hardin is dead."
+- Cut scene: the Pelican (our own dropship look: army green, glass nose, twin tilting engines, two tail fins) flies at the hole in the Giant Wall. A Category 1 kaiju behind the wall blasts it. Hardin jumps out the back ramp with a parachute; the Pelican crashes.
+- On foot: run to the escape pod (cyan beacon) while the kaiju chases YOU (kaiju.chasePilot) and burning Pelican pieces fall (red ring = where one lands).
+- The pod blasts off and lands on THE PLANET SHIP, a ship as big as a planet built to fight Unkhon, because Unkhon woke up.
+- The scan says HARDIN WALKER... ERROR... REAL NAME: COOPER. No more Hardin: from here on the player is Cooper again.
+- Numbers: PELICAN in src/patrick.js (podDistance, kaijuSpeed vs your sprint of 22, fallingPieces, bigShipName, colors).

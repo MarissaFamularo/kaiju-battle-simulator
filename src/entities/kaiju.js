@@ -263,6 +263,8 @@ export class Kaiju {
 
   chooseTarget() {
     const g = this.game;
+    // mission 158: this kaiju is after YOU, running on foot
+    if (this.chasePilot && g.pilot && !g.pilot.dead) { this.target = { kind: 'pilot', ent: g.pilot, pos: g.pilot.pos, radius: 3 }; return; }
     if (this.friendly) {
       // linked kaiju: go for the nearest alien machine; with none around, stay near the Jaeger
       let best = null, bd = 1000;

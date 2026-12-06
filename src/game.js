@@ -25,7 +25,7 @@ import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
 import { TalkMenu } from './ui/talk.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, PELICAN, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -65,7 +65,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; for (const id of ['kbs-static', 'kbs-link', 'kbs-sim']) { const st = document.getElementById(id); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; this.dropScene = null; for (const id of ['kbs-static', 'kbs-link', 'kbs-sim']) { const st = document.getElementById(id); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1771,6 +1771,73 @@ export class Game {
 
   // KBS INFINITE WORLD 1 (Patrick): a GIANT WALL that keeps the kaiju out of the city. Built from many blocks, so a
   // kaiju can smash a hole in it. Towers along it carry searchlights that sweep the sky.
+  // MISSION 158 (Patrick, 2026-12-06): "rider is on a pelican, he drops and he runs to the escape pod to get away."
+  // The Pelican is a flying dropship. Our own look: a boxy army-green hull, a glass nose, two engines that tilt,
+  // and a tail with two fins. It carries soldiers, not a mech.
+  makeDropship() {
+    const P = PELICAN, g = new THREE.Group();
+    const hullM = new THREE.MeshStandardMaterial({ color: P.color || '#56604a', roughness: 0.7, metalness: 0.3 });
+    const darkM = new THREE.MeshStandardMaterial({ color: '#23271f', roughness: 0.8 });
+    const stripeM = new THREE.MeshStandardMaterial({ color: P.stripeColor || '#ffb43a', emissive: P.stripeColor || '#ffb43a', emissiveIntensity: 0.4 });
+    const glassM = new THREE.MeshStandardMaterial({ color: '#7ad8ff', emissive: '#1a5a7a', metalness: 0.6, roughness: 0.15 });
+    const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+    box(12, 9, 34, hullM, 0, 0, 0);                 // the body (front is +z)
+    const nose = box(10, 6, 10, hullM, 0, -0.8, 21); nose.rotation.x = 0.25;
+    box(8.4, 3.2, 6, glassM, 0, 2.2, 20);           // cockpit glass
+    box(12.4, 1.2, 34.4, stripeM, 0, 3, 0);          // a stripe down the side
+    box(4, 5, 14, hullM, 0, 2, -22);                // the tail boom
+    for (const sx of [-1, 1]) {
+      const fin = box(0.8, 9, 6, hullM, sx * 3, 7, -27); fin.rotation.z = sx * -0.35;
+      const wing = box(10, 1.4, 9, hullM, sx * 10, 1, 2);
+      const eng = new THREE.Group(); eng.position.set(sx * 16, 1, 2); g.add(eng);
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.4, 12, 12), darkM); pod.rotation.x = Math.PI / 2; eng.add(pod);
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(2.6, 12), new THREE.MeshBasicMaterial({ color: '#7ad8ff' })); glow.position.z = -6.1; glow.rotation.y = Math.PI; eng.add(glow);
+      g['eng' + (sx < 0 ? 'L' : 'R')] = eng; void wing;
+    }
+    box(10, 7, 1, darkM, 0, -0.5, -17.2);           // the back ramp (Hardin jumps out of it)
+    this.scene.add(g);
+    return g;
+  }
+
+  // the escape pod: a white and orange capsule with a glowing ring, standing up, ready to blast off
+  makeEscapePod(x, z) {
+    const g = new THREE.Group(), y = this.city.groundAt(x, z);
+    const white = new THREE.MeshStandardMaterial({ color: '#e8ecef', roughness: 0.5, metalness: 0.3 });
+    const orange = new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.6 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(4, 8, 6, 16), white); body.position.y = 9; g.add(body);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(4.15, 4.15, 2, 16), orange); band.position.y = 7; g.add(band);
+    const win = new THREE.Mesh(new THREE.CircleGeometry(1.6, 16), new THREE.MeshStandardMaterial({ color: '#7ad8ff', emissive: '#2a8aaa' })); win.position.set(0, 11, 4.05); g.add(win);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(5.5, 0.4, 8, 24), new THREE.MeshBasicMaterial({ color: '#38d8ff' })); ring.rotation.x = Math.PI / 2; ring.position.y = 2; g.add(ring);
+    for (let i = 0; i < 3; i++) { const fin = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5, 3), orange); const a = i * 2.094; fin.position.set(Math.sin(a) * 4, 3, Math.cos(a) * 4); fin.rotation.y = a; g.add(fin); }
+    g.position.set(x, y, z); this.scene.add(g);
+    return { g, ring, x, z, y };
+  }
+
+  // the other ship, high in the sky, where the escape pod lands. Patrick: "he landed the escape pod on another ship",
+  // "a ship as big as a planet, to fight Unkhon. He woke up." It is so big it fills the sky.
+  // Returns the ship and the spot on its deck where the pod lands.
+  makeSkyShip(x, y, z) {
+    const g = new THREE.Group(), nf = { fog: false };
+    const hull = new THREE.MeshStandardMaterial({ color: PELICAN.bigShipColor || '#4a5260', emissive: PELICAN.bigShipColor || '#4a5260', emissiveIntensity: 0.6, roughness: 0.6, metalness: 0.3, ...nf });
+    const dark = new THREE.MeshStandardMaterial({ color: '#2c3038', emissive: '#2c3038', emissiveIntensity: 0.4, roughness: 0.9, ...nf });
+    const lightM = new THREE.MeshBasicMaterial({ color: '#ffd27a', ...nf }), blue = new THREE.MeshBasicMaterial({ color: '#7ad8ff', ...nf });
+    const box = (w, h, d, m, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); g.add(o); return o; };
+    box(900, 200, 3000, hull, 0, 0, 0);                 // the main body: as big as a city
+    box(860, 4, 2960, dark, 0, 102, 0);                  // the top deck
+    box(500, 160, 1400, hull, 0, -170, 300);             // the belly
+    box(240, 260, 400, hull, 220, 230, 600);             // the command tower
+    for (let i = 0; i < 6; i++) box(700, 60, 120, dark, 0, -40, -1300 + i * 520); // armor plates
+    for (let i = 0; i < 20; i++) for (const sx of [-1, 1]) box(16, 6, 16, lightM, sx * 420, 106, -1400 + i * 145); // deck lights
+    for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(70, 90, 40, 18), blue); e.position.set(sx * 330, -120, sz * 1000); g.add(e); }
+    for (let i = 0; i < 8; i++) { const gun = box(30, 30, 260, dark, (i % 2 ? 1 : -1) * 300, 130, -1100 + i * 260); gun.rotation.y = 0.2; } // big guns to fight Unkhon
+    for (let i = 0; i < 40; i++) for (const sx of [-1, 1]) box(2, 8, 50, blue, sx * 451, 40 - (i % 3) * 40, -1450 + i * 74); // rows of windows down the sides
+    for (let i = 0; i < 30; i++) box(80, 2, 4, blue, 0, -101, -1400 + i * 97); // lights underneath
+    const padAt = new THREE.Vector3(-250, 104.5, -1250);
+    const pad = new THREE.Mesh(new THREE.RingGeometry(14, 18, 28), new THREE.MeshBasicMaterial({ color: '#38d8ff', side: THREE.DoubleSide, ...nf })); pad.rotation.x = -Math.PI / 2; pad.position.copy(padAt); g.add(pad);
+    g.position.set(x, y, z); this.scene.add(g);
+    return { g, land: padAt.clone().add(g.position) };
+  }
+
   placeGiantWall(z = -900) {
     const W = INFINITE_WALL, col = (c, d) => { try { return '#' + new THREE.Color(c).getHexString(); } catch (e) { return d; } };
     const H = Math.max(100, Math.min(400, +W.height || 230)), B = this.city.bound + 200, SEG = 60, T = 36;
