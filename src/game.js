@@ -1379,12 +1379,12 @@ export class Game {
     m.setPosition(wreckAt.x, wreckAt.y, wreckAt.z);
     // the capital ship
     const ship = new THREE.Group();
-    const hull = new THREE.MeshStandardMaterial({ color: '#8a96aa', roughness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: '#3a3f4a', roughness: 0.8 }), lit = new THREE.MeshBasicMaterial({ color: '#38d8ff' });
+    const hull = new THREE.MeshBasicMaterial({ color: '#b8c4d8', fog: false }), dark = new THREE.MeshBasicMaterial({ color: '#4a505e', fog: false }), lit = new THREE.MeshBasicMaterial({ color: '#38d8ff', fog: false }); // no fog: you can see it from very far away
     const mk = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); ship.add(o); return o; };
     mk(new THREE.BoxGeometry(120, 50, 520), hull, 0, 0, 0); mk(new THREE.ConeGeometry(60, 160, 4), hull, 0, 0, 340).rotation.x = Math.PI / 2;
     mk(new THREE.BoxGeometry(60, 70, 90), dark, 0, 55, -150); mk(new THREE.BoxGeometry(300, 14, 120), dark, 0, -10, -120);
     for (let w = 0; w < 6; w++) mk(new THREE.BoxGeometry(124, 6, 14), lit, 0, 8, -200 + w * 80);
-    ship.scale.setScalar(1.5); this.scene.add(ship);
+    ship.scale.setScalar(2.5); this.scene.add(ship);
     const shipFrom = new THREE.Vector3(wreckAt.x - 1800, wreckAt.y + 2200, wreckAt.z - 2600);
     ship.position.copy(shipFrom); ship.lookAt(wreckAt);
     // the escape pod: a little capsule with a window
@@ -1395,14 +1395,19 @@ export class Game {
     const podFrom = podAt.clone().add(new THREE.Vector3(-500, 900, -700));
     this.input.enabled = false; this.input.keys.clear(); if (this.input.buttons) this.input.buttons.clear();
     if (this.hud.cross) this.hud.cross.style.visibility = 'hidden';
-    const watch = podAt.clone().addScaledVector(toSea, 130).add(new THREE.Vector3(toSea.z, 0, -toSea.x).multiplyScalar(60)); watch.y = Math.max(this.city.groundAt(watch.x, watch.z), 0) + 45; // out over the water, looking back at the beach
+    const watch = podAt.clone().addScaledVector(toSea, 130).add(new THREE.Vector3(toSea.z, 0, -toSea.x).multiplyScalar(60)); watch.y = Math.max(this.city.groundAt(watch.x, watch.z), 0) + 110; // out over the water, looking back at the beach
     this.debugCam = { pos: watch.clone(), look: ship.position.clone() };
     this.hud.alert('CUT SCENE', 3);
     this.crashScene = { t: 0, ship, shipFrom, wreckAt, pod, podFrom, podAt, watch, done: false };
   }
 
   updateCrashScene(dt) {
-    const s = this.crashScene; if (!s || s.done) return;
+    const s = this.crashScene; if (!s) return;
+    if (s.crashed && Math.random() < 0.5) { // a tall column of fire and smoke over the wreck, so you can always find it
+      const h = 100 + Math.random() * 900;
+      this.fx.glow(s.wreckAt.clone().add(new THREE.Vector3((Math.random() - 0.5) * 300, h, (Math.random() - 0.5) * 300)), new THREE.Color(h > 500 ? '#5a5a6a' : '#ff8a3a'), 260, 1.5);
+    }
+    if (s.done) return;
     s.t += dt;
     // first: Unkhon, defeated (Patrick: "at the start of the cut scene"). He is a dead planet in the sky now.
     if (s.t < 4) {
@@ -1420,34 +1425,41 @@ export class Game {
       this.debugCam.look.lerp(s.ship.position, 0.2);
     } else if (!s.crashed) { // BOOM, far far away
       s.crashed = true;
-      s.ship.position.copy(s.wreckAt).setY(s.wreckAt.y + 10); s.ship.rotation.set(0.25, s.ship.rotation.y, 0.4); // lying broken on the ground
+      s.ship.position.copy(s.wreckAt).setY(s.wreckAt.y + 350); s.ship.lookAt(s.wreckAt.x - 250, s.wreckAt.y - 300, s.wreckAt.z - 250); s.ship.rotateZ(0.5); // nose stuck in the ground, tail sticking up high: you can see it from far away
       for (let i = 0; i < 4; i++) this.fx.ring(s.wreckAt.clone().setY(s.wreckAt.y + 5), 20, 600 + i * 200, 1.5 + i * 0.3, '#ff9a3a', 0.9);
       this.fx.flash(s.wreckAt.clone().setY(s.wreckAt.y + 100), '#ffb03a', 80000, 1.5); this.fx.explosion(s.wreckAt.clone().setY(s.wreckAt.y + 60), 4);
       audio.play('explosion', null, 1.5); this.shake(1.5);
+      // a GIANT fireball (Patrick: "you see it explode and stay there")
+      s.ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffb03a', transparent: true, opacity: 0.9, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+      s.ball.position.copy(s.wreckAt).setY(s.wreckAt.y + 100); this.scene.add(s.ball); s.ballT = 0;
       this.hud.alert('THE CAPITAL SHIP CRASHED!', 4, true);
       this.nav.say('crash2', 'The ship crashed... way, way over there. Your mech was still inside it!', 3, 0);
       s.pod.visible = true;
     }
-    if (s.crashed) { // smoke from the wreck, forever
-      if (Math.random() < 0.4) this.fx.glow(s.wreckAt.clone().add(new THREE.Vector3((Math.random() - 0.5) * 300, 60 + Math.random() * 200, (Math.random() - 0.5) * 300)), new THREE.Color('#ff8a3a'), 140, 1);
+    if (s.ball) { // the fireball swells up and fades away
+      s.ballT += dt; const k = s.ballT / 2.2;
+      s.ball.scale.setScalar(80 + 700 * Math.sqrt(Math.min(1, k))); s.ball.material.opacity = 0.9 * Math.max(0, 1 - k);
+      s.ball.material.color.set(k < 0.4 ? '#fff2a8' : '#ff7a1a');
+      if (k >= 1) { this.scene.remove(s.ball); s.ball = null; }
     }
-    if (t >= 5.5 && t < 9) { // the escape pod comes down toward the beach
-      const k = (t - 5.5) / 3.5; s.pod.position.lerpVectors(s.podFrom, s.podAt, k); s.pod.rotation.x += dt * 3;
+    if (t >= 5 && t < 7) this.debugCam.look.lerp(s.wreckAt.clone().setY(s.wreckAt.y + 150), 0.2); // look at the crash for a bit
+    if (t >= 7 && t < 10) { // the escape pod comes down toward the beach
+      const k = (t - 7) / 3; s.pod.position.lerpVectors(s.podFrom, s.podAt, k); s.pod.rotation.x += dt * 3;
       this.fx.glow(s.pod.position.clone(), fire, 30, 0.4);
       this.debugCam.look.lerp(s.pod.position, 0.25);
-    } else if (t >= 9 && !s.landed) {
+    } else if (t >= 10 && !s.landed) {
       s.landed = true; s.pod.position.copy(s.podAt).setY(s.podAt.y + 4); s.pod.rotation.set(1.2, 0.4, 0);
       this.fx.ring(s.podAt.clone().setY(s.podAt.y + 2), 6, 120, 1, '#e8dcc0', 0.9); this.fx.dust(s.podAt, 1.5, 12); audio.play('stomp', s.podAt, 1.2); this.shake(1);
       this.hud.alert('YOUR ESCAPE POD CRASHED ON THE BEACH!', 4, true);
     }
-    if (t >= 10.5 && !s.out) { // you climb out
+    if (t >= 11.5 && !s.out) { // you climb out
       s.out = true;
       this.pilot = new Pilot(this, this.cfg, s.podAt.clone().setY(s.podAt.y + 6));
       this.pilot.vel.set(6, 12, 6);
       this.nav.say('crash3', `You made it! You are on ${String(RING_MOON.name || 'the Ring Moon')}. No mech. Just you. SURVIVAL RISING!`, 3, 0);
     }
     if (s.out && this.pilot) this.debugCam.look.lerp(this.pilot.pos.clone().setY(this.pilot.pos.y + 2), 0.2);
-    if (t >= 13.5) { s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = ''; }
+    if (t >= 14.5) { s.done = true; this.debugCam = null; this.input.enabled = true; if (this.hud.cross) this.hud.cross.style.visibility = ''; }
   }
 
   // the very end of part 2 (Patrick: "his head gets ripped off"): a capital ship's tractor beam grabs one of the God
