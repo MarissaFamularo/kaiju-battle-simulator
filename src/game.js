@@ -65,7 +65,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; { const st = document.getElementById('kbs-static'); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; for (const id of ['kbs-static', 'kbs-link']) { const st = document.getElementById(id); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -2796,7 +2796,7 @@ enterRift(count = 1, unstable = false) {
     if (!this.talk) this.talk = new TalkMenu(this);
     this.talk.setVisible(!!p5);
     if (noMech) this.mech.root.visible = false;
-    else if (!p5) this.nav.say('touchdown', `Touchdown! ${this.cfg.name} is in the city. Move with W A S D and look with the mouse.`, 3, 0);
+    else if (!p5 && !(this.mission && this.mission.infinite)) this.nav.say('touchdown', `Touchdown! ${this.cfg.name} is in the city. Move with W A S D and look with the mouse.`, 3, 0);
     this.stats.start = this.time;
     if (this.app.settings.music) audio.startMusic();
     // scout Jaegers help out everywhere except the story modes

@@ -266,6 +266,17 @@ export const GIPSY_ORION = {
   glow: '#38d8ff',         // the glow of its spinning reactor
 };
 
+// HARDIN WALKER (Patrick, 2026-12-06): "Hardin Walker, pilot, a soldier to pilot, in training. First 5 missions are
+// training, 20 missions." Training 1 is "to handle the neural link": your brain is linked to the mech.
+export const HARDIN = {
+  name: 'HARDIN WALKER',
+  linkDrain: 5,      // how fast the link fades each second (1 to 20)
+  ringRefill: 45,    // how much a sync ring fills the link back up (10 to 100)
+  calmSpeed: 20,     // how fast the link fills while you stay calm at the start (5 to 50)
+  stallSeconds: 3,   // how long the mech freezes if the link drops to zero (1 to 10)
+  rings: 5,          // how many sync rings to walk through (2 to 10)
+};
+
 // KBS INFINITE, WORLD 1 (Patrick, 2026-12-06): "Very great graphics, and a giant wall that keeps the kaiju out.
 // But in the cut scene it shows Knife Head break the wall."
 export const INFINITE_WALL = {

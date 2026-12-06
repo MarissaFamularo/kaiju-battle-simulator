@@ -446,3 +446,8 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Patrick's numbers: INFINITE_WALL in src/patrick.js. Picture: docs/pictures/knife-head-breaks-the-wall.jpg
 - Mission 151 ending (Patrick: "Knife Head is going to kill Cooper by making the mech fall and the knife goes right through the head"): Knife Head cannot be beaten (its health stops at 40%). After the other kaiju are stopped, the cut scene: Knife Head knocks the mech onto its back by the hole, leans over and strikes the cockpit, the screen goes to static ("SIGNAL LOST"), Atles calls for Cooper, and Knife Head walks back out through the wall. Kept gentle: no blood, only sparks and static. End screen says "COOPER...". Picture: docs/pictures/knife-head-vs-cooper.jpg
 - Next (Patrick): play as Hardin Walker, a soldier who becomes a pilot. 20 missions (152-171); the first 5 are training.
+
+## Hardin Walker arc (Patrick, 2026-12-06): missions 152-171, first 5 are training
+Patrick's training list: 1 neural link, 2 "wall tuning" (asking what it means), 3 weapons, 4 movement, 5 battling kaiju.
+- 152 "Training 1: The Neural Link": a NEURAL LINK bar. Stay calm (touch nothing) until it fills to 100%, then it fades as you move; walk through blue sync rings to refill it. If it hits 0 the mech freezes for a few seconds. Numbers: HARDIN in src/patrick.js. Picture: docs/pictures/neural-link-training.jpg
+- KBS Infinite missions (`infinite: true`) now start on the ground (no drop) and skip the old "Touchdown" line.

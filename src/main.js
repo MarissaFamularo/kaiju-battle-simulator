@@ -216,7 +216,7 @@ class App {
       this.cine.start(() => this.startGame(true));
       return;
     }
-    if (mis && (mis.alien || mis.corrupt || mis.legion || mis.pandora)) { this.state = 'game'; this.startGame(true); return; } // already on the ground: no drop
+    if (mis && (mis.alien || mis.corrupt || mis.legion || mis.pandora || mis.infinite)) { this.state = 'game'; this.startGame(true); return; } // already on the ground: no drop
     const ch2 = ['campaign', 'freeplay', 'invasion'].includes(this.hangar.settings.mode);
     const variant = !ch2 ? 'classic' : this.introSeen ? 'invasionShort' : 'invasion';
     if (ch2) this.introSeen = true;

@@ -19,7 +19,7 @@ const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2572,6 +2572,56 @@ export const MISSIONS = [
     done: (g, s) => s.step === 2 && s.c > 15,
     failed: () => null,
     win: 'Cooper fought to the very end. He kept the city safe from every kaiju that came through the wall... except one. Knife Head is still out there. Somebody has to stop it.',
+  },
+  // 152, HARDIN WALKER, TRAINING 1: THE NEURAL LINK (Patrick: "to handle the neural link")
+  // The pilot's brain is linked to the mech. Stay calm and the link grows. Let it fade and the mech freezes.
+  {
+    title: 'Training 1: The Neural Link', part: 25, infinite: true, scouts: 0,
+    brief: 'You are HARDIN WALKER, a soldier in the city behind the Giant Wall. After what happened to Cooper, the city needs a new pilot. First lesson: the NEURAL LINK. Your brain and the mech think together. Stay calm, keep the link strong, and walk through the sync rings.',
+    start(g, s) {
+      const H = HARDIN, n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
+      s.cfg = { drain: n(H.linkDrain, 1, 20, 5), refill: n(H.ringRefill, 10, 100, 45), calm: n(H.calmSpeed, 5, 50, 20), stall: n(H.stallSeconds, 1, 10, 3), rings: Math.round(n(H.rings, 2, 10, 5)) };
+      g.placeGiantWall(-900);
+      s.link = 0; s.step = 0; s.stall = 0; s.pin = g.mech.pos.clone(); s.got = 0;
+      const road = [[0, -110], [0, -330], [220, -330], [220, -550], [0, -550], [-220, -550], [-220, -330], [-220, -110], [-440, -110], [-440, 110]];
+      s.rings = road.slice(0, s.cfg.rings).map(([x, z]) => ({ x, z, done: false, b: g.addBeacon(x, z, '#38d8ff') }));
+      const d = document.createElement('div'); d.id = 'kbs-link';
+      d.style.cssText = 'position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:20;width:300px;font:700 13px system-ui;color:#bff;text-align:center;letter-spacing:2px;pointer-events:none;text-shadow:0 1px 3px #000';
+      d.innerHTML = '<div>NEURAL LINK <span id="kbs-link-n">0</span>%</div><div style="height:12px;margin-top:4px;border:2px solid #7ef;border-radius:7px;background:#0a1a24;overflow:hidden"><div id="kbs-link-bar" style="height:100%;width:0;background:linear-gradient(90deg,#38d8ff,#b8ffff)"></div></div>';
+      document.body.append(d);
+      g.hud.alert('NEURAL LINK: STARTING UP', 4, true);
+      g.nav.say('hw1', 'Hardin, this is Atles. You are linked to the mech now. Do not touch ANYTHING. Just stay calm and let the link fill up.', 3, 0);
+    },
+    tick(g, s, dt) {
+      const m = g.mech, c = s.cfg;
+      if (s.step === 0) { // stay calm: no keys
+        m.pos.copy(s.pin); m.vel && m.vel.set(0, 0, 0);
+        if (g.input.keys.size === 0) s.link = Math.min(100, s.link + c.calm * dt);
+        else if (!s.warned || s.t - s.warned > 3) { s.link = Math.max(0, s.link - 15); s.warned = s.t || 0; g.hud.alert('TOO JUMPY! STAY CALM...', 2); }
+        if (s.link >= 100) { s.step = 1; g.hud.alert('LINK 100%! YOU CAN MOVE!', 3, true); audio.play('uiBig'); g.nav.say('hw2', 'You did it! Now the link will fade a little as you move. Walk through the blue sync rings to keep it strong.', 3, 0); }
+      } else if (s.step === 1) {
+        if (s.stall > 0) { // the link dropped: the mech freezes
+          s.stall -= dt; m.pos.copy(s.pin); m.vel && m.vel.set(0, 0, 0);
+          if (s.stall <= 0) { s.link = 40; g.hud.alert('LINK BACK ONLINE', 2); }
+        } else {
+          s.link = Math.max(0, s.link - c.drain * dt); s.pin.copy(m.pos);
+          if (s.link <= 0) { s.stall = c.stall; g.shake(0.8); audio.play('thunder', null, 0.4); g.hud.alert('LINK LOST! THE MECH IS FROZEN!', c.stall, true); }
+        }
+        for (const r of s.rings) if (!r.done && Math.hypot(m.pos.x - r.x, m.pos.z - r.z) < 30) {
+          r.done = true; s.got++; g.scene.remove(r.b); s.link = Math.min(100, s.link + c.refill); audio.play('uiBig');
+          g.fx.ring({ x: r.x, y: m.pos.y + 3, z: r.z }, 4, 80, 0.8, '#38d8ff', 0.9);
+          g.hud.alert(`SYNC RING ${s.got} / ${s.rings.length}`, 2);
+        }
+        if (s.got >= s.rings.length) { s.step = 2; s.t2 = 0; g.nav.say('hw3', 'Perfect sync, Hardin. You can handle the neural link. That is training 1 done!', 3, 0); }
+      } else { s.t2 += dt; if (s.t2 > 2.5) { const d = document.getElementById('kbs-link'); if (d) d.remove(); } }
+      s.t = (s.t || 0) + dt;
+      const n = document.getElementById('kbs-link-n'), bar = document.getElementById('kbs-link-bar');
+      if (n) n.textContent = Math.round(s.link); if (bar) { bar.style.width = s.link + '%'; bar.style.background = s.link < 25 ? '#ff5a5a' : 'linear-gradient(90deg,#38d8ff,#b8ffff)'; }
+    },
+    goal: (g, s) => (s.step === 0 ? 'Stay calm: do not touch anything' : s.step === 1 ? `Sync rings ${s.got} / ${s.rings.length}` : 'Training done!'),
+    done: (g, s) => s.step === 2 && s.t2 > 3,
+    failed: () => null,
+    win: 'TRAINING 1 COMPLETE! Hardin Walker can handle the neural link. Four more lessons to go before Hardin is a real pilot.',
   },
 ];
 
