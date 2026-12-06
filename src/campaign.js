@@ -2592,12 +2592,13 @@ export const MISSIONS = [
   // 152, HARDIN WALKER, TRAINING 1: THE NEURAL LINK (Patrick: "to handle the neural link")
   // The pilot's brain is linked to the mech. Stay calm and the link grows. Let it fade and the mech freezes.
   {
-    title: 'Training 1: The Neural Link', part: 25, infinite: true, scouts: 0,
-    brief: 'You are HARDIN WALKER, a soldier in the city behind the Giant Wall. After what happened to Cooper, the city needs a new pilot. First lesson: the NEURAL LINK. Your brain and the mech think together. Stay calm, keep the link strong, and walk through the sync rings.',
+    title: 'Training 1: The Neural Link', part: 25, infinite: true, sim: true, scouts: 0,
+    brief: 'You are HARDIN WALKER, a soldier in the city behind the Giant Wall. After what happened to Cooper, the city needs a new pilot. All training happens in the SIMULATOR. First lesson: the NEURAL LINK. Your brain and the mech think together. Stay calm, keep the link strong, and walk through the sync rings.',
     start(g, s) {
       const H = HARDIN, n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
       s.cfg = { drain: n(H.linkDrain, 1, 20, 5), refill: n(H.ringRefill, 10, 100, 45), calm: n(H.calmSpeed, 5, 50, 20), stall: n(H.stallSeconds, 1, 10, 3), rings: Math.round(n(H.rings, 2, 10, 5)) };
       g.placeGiantWall(-900);
+      g.simLook(); // training is a simulation
       s.link = 0; s.step = 0; s.stall = 0; s.pin = g.mech.pos.clone(); s.got = 0;
       const road = [[0, -110], [0, -330], [220, -330], [220, -550], [0, -550], [-220, -550], [-220, -330], [-220, -110], [-440, -110], [-440, 110]];
       s.rings = road.slice(0, s.cfg.rings).map(([x, z]) => ({ x, z, done: false, b: g.addBeacon(x, z, '#38d8ff') }));
@@ -2606,7 +2607,7 @@ export const MISSIONS = [
       d.innerHTML = '<div>NEURAL LINK <span id="kbs-link-n">0</span>%</div><div style="height:12px;margin-top:4px;border:2px solid #7ef;border-radius:7px;background:#0a1a24;overflow:hidden"><div id="kbs-link-bar" style="height:100%;width:0;background:linear-gradient(90deg,#38d8ff,#b8ffff)"></div></div>';
       document.body.append(d);
       g.hud.alert('NEURAL LINK: STARTING UP', 4, true);
-      g.nav.say('hw1', 'Hardin, this is Atles. You are linked to the mech now. Do not touch ANYTHING. Just stay calm and let the link fill up.', 3, 0);
+      g.nav.say('hw1', 'Hardin, this is Atles. Welcome to the simulator. You are linked to the mech now. Do not touch ANYTHING. Just stay calm and let the link fill up.', 3, 0);
     },
     tick(g, s, dt) {
       const m = g.mech, c = s.cfg;
@@ -2638,6 +2639,54 @@ export const MISSIONS = [
     done: (g, s) => s.step === 2 && s.t2 > 3,
     failed: () => null,
     win: 'TRAINING 1 COMPLETE! Hardin Walker can handle the neural link. Four more lessons to go before Hardin is a real pilot.',
+  },
+  // 153, TRAINING 2: RUNNING ON WALLS (Patrick: "wall tuning... running on walls")
+  // In the simulator, the floor next to the Giant Wall turns into a deep red pit. The only way across is to RUN ON THE
+  // WALLS: the Giant Wall on one side and a hologram wall on the other. Stay close to a wall and keep moving!
+  {
+    title: 'Training 2: Running on Walls', part: 25, infinite: true, sim: true, scouts: 0,
+    brief: 'Training 2, in the simulator. The floor has turned into a deep PIT. To cross it you must RUN ON THE WALLS. Get close to a wall and keep moving fast, and the mech will run right along it.',
+    start(g, s) {
+      const H = HARDIN, n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
+      s.h = n(H.wallRunHeight, 10, 80, 40); s.v = n(H.wallRunSpeed, 5, 30, 12);
+      g.placeGiantWall(-900);
+      // the hologram wall on the other side, and the pits between the walls
+      const Z1 = -800, Z0 = -882; s.Z0 = Z0; s.Z1 = Z1;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(760, 160, 8), new THREE.MeshStandardMaterial({ color: '#06121c' }));
+      wall.position.set(0, g.city.groundAt(0, Z1) + 70, Z1 - 4); g.scene.add(wall);
+      s.pits = [[-320, -140], [-80, 110], [170, 330]];
+      const red = new THREE.MeshBasicMaterial({ color: '#ff2a4a', transparent: true, opacity: 0.55, depthWrite: false, fog: false });
+      for (const [a, b] of s.pits) { const p = new THREE.Mesh(new THREE.PlaneGeometry(b - a, Z1 - Z0 - 8), red); p.rotation.x = -Math.PI / 2; p.position.set((a + b) / 2, g.city.groundAt((a + b) / 2, -840) + 0.8, (Z0 + Z1) / 2 - 4); g.scene.add(p); }
+      g.simLook();
+      s.start = new THREE.Vector3(-380, 0, -840); s.start.y = g.city.groundAt(s.start.x, s.start.z);
+      s.finish = g.addBeacon(390, -840, '#7dff7a');
+      s.safe = s.start.clone();
+      const m = g.mech; m.pos.copy(s.start); m.yaw = Math.PI / 2; g.view.yaw = Math.PI / 2;
+      s.falls = 0; s.step = 0;
+      g.nav.say('wr1', 'Hardin, see the red pits? Fall in and the simulator puts you back. Get right next to a wall and RUN. Your mech will run along the wall!', 3, 0);
+    },
+    tick(g, s, dt) {
+      if (s.step !== 0) { s.t2 = (s.t2 || 0) + dt; return; }
+      const m = g.mech, p = m.pos, sp = Math.hypot(m.vel.x, m.vel.z), gy = g.city.groundAt(p.x, p.z);
+      const inPit = p.z > s.Z0 && p.z < s.Z1 && s.pits.some(([a, b]) => p.x > a && p.x < b);
+      const nearWall = p.z < s.Z0 + 24 ? -1 : p.z > s.Z1 - 24 ? 1 : 0; // -1: the Giant Wall, 1: the hologram wall
+      const running = nearWall !== 0 && sp > s.v && inPit;
+      s.lift = THREE.MathUtils.lerp(s.lift || 0, running ? s.h : 0, Math.min(1, dt * 8));
+      if (s.lift > 0.5) { p.y = gy + s.lift; m.root.position.y = p.y; m.root.rotation.z = nearWall * -0.55 * (s.lift / s.h); if (Math.random() < 0.4) g.fx.sparks(new THREE.Vector3(p.x, p.y + 5, nearWall < 0 ? s.Z0 : s.Z1), 3); }
+      else m.root.rotation.z = 0;
+      if (running && !s.told) { s.told = true; g.hud.alert('WALL RUN!', 2, true); audio.play('uiBig'); }
+      if (!inPit && m.onGround && !s.pits.some(([a]) => p.x > a - 45 && p.x <= a)) s.safe.copy(p); // a run-up spot, not right at the edge
+      if (inPit && !running && s.lift < 4 && m.onGround) { // fell into the pit
+        s.falls++; g.hud.alert('YOU FELL! THE SIMULATOR PUT YOU BACK', 2, true); audio.play('thunder', null, 0.3);
+        p.copy(s.safe); m.vel.set(0, 0, 0); s.lift = 0; m.root.rotation.z = 0;
+        if (s.falls === 3) g.nav.say('wr2', 'Tip: hold SHIFT to sprint. You need speed to stick to the wall!', 3, 0);
+      }
+      if (p.x > 370 && Math.abs(p.z + 840) < 60) { s.step = 1; g.scene.remove(s.finish); m.root.rotation.z = 0; g.hud.alert('COURSE COMPLETE!', 3, true); audio.play('uiBig'); g.nav.say('wr3', 'You ran on the walls, Hardin! That is training 2 done.', 3, 0); }
+    },
+    goal: (g, s) => (s.step === 0 ? 'Run on the walls to cross the pits. Reach the green light!' : 'Training done!'),
+    done: (g, s) => s.step === 1 && s.t2 > 3,
+    failed: () => null,
+    win: 'TRAINING 2 COMPLETE! Hardin Walker can run on walls. Three more lessons to go.',
   },
 ];
 

@@ -275,6 +275,9 @@ export const HARDIN = {
   calmSpeed: 20,     // how fast the link fills while you stay calm at the start (5 to 50)
   stallSeconds: 3,   // how long the mech freezes if the link drops to zero (1 to 10)
   rings: 5,          // how many sync rings to walk through (2 to 10)
+  // Training 2, "running on walls" (Patrick)
+  wallRunHeight: 40, // how high up the wall you run (10 to 80)
+  wallRunSpeed: 12,  // how fast you must be going to stick to a wall (5 to 30)
 };
 
 // KBS INFINITE, WORLD 1 (Patrick, 2026-12-06): "Very great graphics, and a giant wall that keeps the kaiju out.

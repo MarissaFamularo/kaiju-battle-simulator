@@ -65,7 +65,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; for (const id of ['kbs-static', 'kbs-link']) { const st = document.getElementById(id); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.bigWall = null; for (const id of ['kbs-static', 'kbs-link', 'kbs-sim']) { const st = document.getElementById(id); if (st) st.remove(); } this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1705,6 +1705,28 @@ export class Game {
 
   // MISSION 141 (Patrick): "Patrick will come back to life in the Lifebridge 3000." A machine from the SS Manila's
   // medical bay. The hero's helmet remembers him, and the Lifebridge builds him back from that memory.
+  // HARDIN'S TRAINING (Patrick): "And training is a sim." Everything except your mech turns into a glowing blue
+  // hologram, like the inside of a computer.
+  simLook() {
+    const keep = new Set(); if (this.mech) this.mech.root.traverse((o) => keep.add(o));
+    const holo = new THREE.MeshStandardMaterial({ color: '#06121c', emissive: '#000000', roughness: 1 }); // no glow of its own: the blue lines do the glowing
+    const lines = new THREE.MeshBasicMaterial({ color: '#38d8ff', wireframe: true, transparent: true, opacity: 0.24, fog: true });
+    const add = [];
+    this.scene.traverse((o) => {
+      if (!o.isMesh || keep.has(o) || o === this.city.sky || o.renderOrder === -1) return;
+      if (o.material && (o.material.blending === THREE.AdditiveBlending || o.material.transparent || o.material.side === THREE.BackSide)) return; // glows, haze and domes stay as they are
+      o.material = holo;
+      if (!o.isInstancedMesh && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count < 200000) { const w = new THREE.Mesh(o.geometry, lines); w.matrixAutoUpdate = false; add.push([o, w]); }
+    });
+    for (const [o, w] of add) o.add(w);
+    this.scene.background = new THREE.Color('#020810'); this.scene.fog = new THREE.Fog('#020810', 300, 2200);
+    if (this.city.sky) this.city.sky.visible = false;
+    const d = document.createElement('div'); d.id = 'kbs-sim';
+    d.style.cssText = 'position:fixed;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(56,216,255,.05) 0 2px,transparent 2px 5px)';
+    d.innerHTML = '<div style="position:absolute;left:18px;bottom:110px;font:700 16px system-ui;letter-spacing:4px;color:#38d8ff;text-shadow:0 0 8px #38d8ff">SIMULATION</div>';
+    document.body.append(d);
+  }
+
   // KBS INFINITE WORLD 1 (Patrick): a GIANT WALL that keeps the kaiju out of the city. Built from many blocks, so a
   // kaiju can smash a hole in it. Towers along it carry searchlights that sweep the sky.
   placeGiantWall(z = -900) {
