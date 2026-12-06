@@ -433,6 +433,17 @@ export const SKULL_STALKERS = {
 
 // THE STALKER QUEEN: the boss at the end of chapter 10 (mission 200). Missions 195 to 200 are surprise missions
 // (Patrick said "the rest is random"), but these numbers are yours. Try making her HUGE.
+// CHAPTER 11, GALAXY ZERO PART 3 (Patrick, 2026-12-06): "The pilots now have mechs. Skull Stalkers eat the mechs and
+// get you too. Then the Planet Ship crashes, and a soldier runs to an escape pod." Mission 201 is that cut scene.
+export const PART3 = {
+  pilotMechs: 4,           // how many pilot mechs stand with you at the start (1 to 8)
+  stalkers: 6,             // how many Skull Stalkers attack in the cut scene (1 to 12)
+  stalkerSize: 1.4,        // how big those Stalkers are
+  mechColor: '#4a7ab8',    // the pilots' mechs
+  soldierHelmet: '#3aff7a',// the soldier who runs to the escape pod
+  podColor: '#ff8a2a',     // the escape pod's lights
+};
+
 export const STALKER_QUEEN = {
   name: 'STALKER QUEEN',   // her name
   size: 3,                 // how big (a normal Skull Stalker is 1, your mech is about 1.3) (1 to 6)

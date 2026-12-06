@@ -22,7 +22,7 @@ import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { SkullStalker } from './entities/skullStalker.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3 } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3663,6 +3663,106 @@ export const MISSIONS = [
     brief: 'The STALKER QUEEN woke up, and she is coming for the base. She is HUGE. Her bite hurts a lot. Beat her and the Skull Stalkers lose their leader.',
     say: 'COOPER 2.0: Here she comes. Shoot the skull, and keep moving so she cannot bite you!',
     win: 'The Stalker Queen is down! Without her, the Skull Stalkers are scattered. END OF CHAPTER 10: GALAXY ZERO PART 2!' }),
+  // ================= CHAPTER 11: GALAXY ZERO PART 3 =================
+  // Patrick: "The pilots now have mechs, so the cut scene is Skull Stalkers eating mechs, and it kills you. Then it shows
+  // the Planet Ship crashing, and a soldier runs to an escape pod. And then Part 3."
+  {
+    title: 'Mechs Down', ...GZ(), part: 31, endTitle: 'GALAXY ZERO PART 3', brief: 'CHAPTER 11. The pilots finally have mechs of their own. Five mechs against the Skull Stalkers. What could go wrong?',
+    start(g, s) {
+      gzStart(g, s); const P = PART3, m = g.mech.pos, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      for (const k of g.kaijus) if (!k.dead) k.takeDamage(99999, k.pos);
+      g.mech.yaw = Math.PI; s.c = 0; s.act = 1; s.down = 0; s.mechs = []; s.list = [];
+      const n = Math.round(num(P.pilotMechs, 1, 8, 4));
+      for (let i = 0; i < n; i++) { // the pilots' mechs, in a line next to yours
+        const x = m.x + (i - (n - 1) / 2) * 55 + (i >= n / 2 ? 55 : 0), z = m.z - 20 - Math.abs(i - (n - 1) / 2) * 12;
+        const pm = new OutcastMech(g, { x, z, hp: 1, fall: false, frame: ['ranger', 'scout', 'titan'][i % 3], size: 0.8, color: P.mechColor || '#4a7ab8', glow: '#7dd8ff', name: `PILOT ${i + 1}` });
+        pm.update = () => {}; pm.takeDamage = () => {}; pm.friendly = true; pm.yaw = Math.PI; pm.place(); s.mechs.push(pm);
+      }
+      const k = Math.round(num(P.stalkers, 1, 12, 6));
+      for (let i = 0; i < k; i++) { // they come running out of the Glow Woods
+        const st = makeStalker(g, m.x + (i - (k - 1) / 2) * 70, m.z - 520 - (i % 2) * 80, { size: num(P.stalkerSize, 0.5, 3, 1.4), speed: 46 });
+        st.takeDamage = () => {}; st.prey = s.mechs[i % s.mechs.length]; st.biteCd = 0;
+        st.onCatch = (who, pm) => { // CHOMP. the mech falls over. the pilot is gone.
+          if (pm.gone) { who.prey = null; return; }
+          pm.gone = true; pm.dead = true; pm.deadT = 0; pm.update = (dt) => pm.updateDead(dt); s.down++;
+          g.fx.dust(pm.pos, 2, 24); g.shake(0.6, pm.pos); audio.play('explosion', pm.pos, 0.5);
+          g.hud.alert(s.down === s.mechs.length ? 'ALL THE PILOT MECHS ARE DOWN' : `${pm.name} IS DOWN!`, 2, true);
+          for (const o of s.list) if (o.prey === pm) o.prey = s.mechs.find((q) => !q.gone) || null;
+        };
+        s.list.push(st);
+      }
+      g.debugCam = { pos: new THREE.Vector3(m.x + 150, m.y + 50, m.z + 40), look: new THREE.Vector3(m.x, m.y + 30, m.z - 120) };
+      g.hud.alert('CHAPTER 11: GALAXY ZERO PART 3', 4, true);
+      g.nav.say('m201a', 'COOPER 2.0: Five mechs, side by side. The pilots look so proud. ...Wait. Something is running out of the woods.', 3, 0);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), m = g.mech.pos, P = PART3;
+      g.mech.hp = g.mech.maxHp; // the real damage happens in the cut scene, not to your save
+      if (s.act === 1) {
+        g.debugCam.look.lerp(new THREE.Vector3(m.x, m.y + 30, m.z - 40), Math.min(1, dt * 0.6));
+        if ((s.down >= s.mechs.length && !s.t2) || (c > 26 && !s.t2)) s.t2 = c;
+        if (s.t2 && c > s.t2 + 1.5) { // now they come for YOU
+          s.act = 2; s.t3 = c; for (const st of s.list) st.prey = null;
+          g.nav.say('m201b', 'COOPER 2.0: They are coming for you! Run! RUN!', 3, 0);
+          g.debugCam = { pos: new THREE.Vector3(m.x - 60, m.y + 60, m.z + 90), look: new THREE.Vector3(m.x, m.y + 40, m.z - 60) };
+        }
+      } else if (s.act === 2) {
+        const close = s.list.some((st) => Math.hypot(st.pos.x - m.x, st.pos.z - m.z) < 50);
+        if ((close || c > s.t3 + 8) && !s.dark) { // CHOMP, and the screen goes dark
+          s.dark = c; audio.play('stomp', m, 1);
+          const f = document.createElement('div'); f.id = 'kbs-static'; f.style.cssText = 'position:fixed;inset:0;z-index:50;pointer-events:none;background:#000;transition:opacity .4s;opacity:0;display:flex;align-items:center;justify-content:center;font:700 34px system-ui;color:#fff;letter-spacing:4px'; f.textContent = 'SIGNAL LOST'; document.body.append(f); setTimeout(() => { f.style.opacity = '1'; }, 30);
+        }
+        if (s.dark && c > s.dark + 3.5) { // meanwhile, up in the sky...
+          s.act = 3; s.t4 = c; for (const st of s.list) st.root.visible = false; for (const pm of s.mechs) pm.root.visible = false; g.mech.model.root.visible = false;
+          const f = document.getElementById('kbs-static'); if (f) { f.style.opacity = '0'; setTimeout(() => f.remove(), 500); }
+          for (const o of s.pships.slice(1)) o.visible = false; s.ship = s.pships[0]; s.ship0 = s.ship.position.clone(); s.shipEnd = new THREE.Vector3(s.ship0.x + 500, g.city.groundAt(s.ship0.x, s.ship0.z) + 60, s.ship0.z - 400);
+          g.debugCam = { pos: new THREE.Vector3(s.ship0.x + 2600, s.ship0.y + 300, s.ship0.z + 3600), look: s.ship0.clone() };
+          g.hud.alert('MEANWHILE, UP IN THE SKY...', 3, true);
+        }
+      } else if (s.act === 3) { // the Planet Ship is hit and falls out of the sky
+        const k = Math.min(1, (c - s.t4) / 8), e = k * k;
+        s.ship.position.lerpVectors(s.ship0, s.shipEnd, e); s.ship.rotation.z = e * 0.35; s.ship.rotation.x = -e * 0.25;
+        g.debugCam.look.copy(s.ship.position);
+        for (let i = 0; i < 3; i++) { const p = s.ship.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 700, 120, (Math.random() - 0.5) * 2400)); g.fx.explosion(p, 4); }
+        if (c - s.t4 > 1 && !s.hitSay) { s.hitSay = true; g.hud.alert('THE PLANET SHIP IS GOING DOWN!', 3, true); audio.play('thunder', null, 1); }
+        if (k >= 1 && !s.boom) {
+          s.boom = c; g.shake(2, s.ship.position); audio.play('explosion', null, 1);
+          for (let i = 0; i < 14; i++) g.fx.explosion(s.ship.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1200, 40, (Math.random() - 0.5) * 3000)), 9);
+          g.fx.ring(s.ship.position.clone(), 100, 2600, 2, '#ffb43a', 0.8); g.hud.alert('THE PLANET SHIP CRASHED', 3, true);
+        }
+        if (s.boom && c > s.boom + 3) { // one soldier runs for an escape pod
+          s.act = 4; s.t5 = c; const B = g.mech.pos, gx = B.x + 30, gz = B.z - 110, gy = g.city.groundAt(gx, gz);
+          s.run0 = new THREE.Vector3(gx - 90, g.city.groundAt(gx - 90, gz + 40), gz + 40); s.podAt = new THREE.Vector3(gx, gy, gz);
+          s.soldier = new THREE.Group(); s.man = sleeper(P.soldierHelmet || '#3aff7a'); s.soldier.add(s.man); s.soldier.position.copy(s.run0); g.scene.add(s.soldier);
+          s.soldier.rotation.y = Math.atan2(s.podAt.x - s.run0.x, s.podAt.z - s.run0.z);
+          let pc = '#ff8a2a'; try { pc = new THREE.Color(P.podColor).getStyle(); } catch (e) { /* keep */ }
+          s.pod = new THREE.Group(); const hull = new THREE.MeshStandardMaterial({ color: '#d8dce2', roughness: 0.4, metalness: 0.4 }), lt = new THREE.MeshBasicMaterial({ color: pc });
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(6, 7, 16, 16), hull); body.position.y = 8; s.pod.add(body);
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(6, 8, 16), hull); nose.position.y = 20; s.pod.add(nose);
+          for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), lt); l.position.set(Math.sin(i * 1.57) * 6.3, 13, Math.cos(i * 1.57) * 6.3); s.pod.add(l); }
+          const door = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 0.6), new THREE.MeshBasicMaterial({ color: '#0a1a2a' })); door.position.set(0, 6, 6.6); s.pod.add(door);
+          s.pod.position.copy(s.podAt); s.pod.rotation.y = Math.atan2(s.run0.x - s.podAt.x, s.run0.z - s.podAt.z); g.scene.add(s.pod);
+          g.debugCam = { pos: new THREE.Vector3(gx + 70, gy + 38, gz + 110), look: new THREE.Vector3(gx - 45, gy + 10, gz + 20) };
+          g.hud.alert('ONE SOLDIER IS STILL ALIVE', 3, true);
+          g.nav.say('m201c', 'COOPER 2.0: Over there! A soldier got out of the crash! Get to the escape pod!', 3, 0);
+        }
+      } else if (s.act === 4) {
+        const k = Math.min(1, (c - s.t5) / 5); // running
+        if (k < 1) { s.soldier.position.lerpVectors(s.run0, s.podAt, k * 0.93); s.soldier.position.y = g.city.groundAt(s.soldier.position.x, s.soldier.position.z) + Math.abs(Math.sin(c * 12)) * 1.2; s.man.rotation.x = 0.25; }
+        else if (s.soldier.visible) { s.soldier.visible = false; audio.play('uiBig'); g.hud.alert('THE SOLDIER IS IN THE POD!', 2, true); s.t6 = c; }
+        if (s.t6 && c > s.t6 + 1) { // LAUNCH
+          const u = c - s.t6 - 1; s.pod.position.y = s.podAt.y + u * u * 40;
+          g.fx.glow(s.pod.position.clone().setY(s.pod.position.y - 2), new THREE.Color('#ffb43a'), 26, 0.4); g.fx.dust(s.podAt, 0.6, 3);
+          g.debugCam.look.lerp(s.pod.position, Math.min(1, dt * 3)); g.debugCam.pos.y += dt * u * 25; g.debugCam.pos.z += dt * 30;
+          if (u > 0.3 && !s.up) { s.up = true; audio.play('thunder', null, 0.6); g.hud.alert('ESCAPE POD AWAY!', 3, true); }
+        }
+      }
+    },
+    goal: () => '...',
+    done: (g, s) => s.t6 && s.c > s.t6 + 6,
+    win: 'The pilot mechs are gone. Your mech is gone. The Planet Ship crashed. But one soldier made it into an escape pod... GALAXY ZERO PART 3 BEGINS!',
+  },
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head

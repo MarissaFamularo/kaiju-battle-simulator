@@ -517,3 +517,6 @@ Built from the Reality's Calling makers (rHunt/rPercent/rWalk on Hundun with Unk
   195 Nest Busters, 196 Stalker Stampede, 197 Lost in the Glow Woods, 198 The Long Night, 199 Tracks to the Hive,
   200 The Stalker Queen (boss, numbers in STALKER_QUEEN; bite uses `biteDamage`), endTitle CHAPTER 10 COMPLETE!. Picture: docs/pictures/stalker-queen.jpg.
 - All tested to a win 2026-12-06.
+
+## Chapter 11: Galaxy Zero Part 3 (Patrick, 2026-12-06)
+- 201 Mechs Down (cut scene, part 31): the pilots have mechs; Skull Stalkers take them down one by one (they fall over, no gore), then come for you (SIGNAL LOST). The Planet Ship crashes. One soldier runs to an escape pod and launches. Numbers: PART3 in patrick.js. Video: docs/pictures/mechs-down.mp4.
