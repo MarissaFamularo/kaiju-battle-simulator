@@ -2367,7 +2367,7 @@ export const MISSIONS = [
       return s.sent < s.n || s.shipsSent < s.ships ? `Fight the Outcast (${s.down || 0}/${s.n} mechs down)` : `Beat the Outcast that are left (${left})`;
     },
     done: (g, s) => s.sent >= s.n && s.shipsSent >= s.ships && s.t > 25 && !g.kaijus.some((k) => !k.dead && !k.friendly),
-    win: 'The Outcast ran away! Cooper and his mech won their very first fight. Team Manila is back!',
+    win: 'The Outcast ran away! Cooper and his mech won their very first fight. Team Manila is back! THE END OF PART 5. Part 6 is coming...',
   },
 ];
 

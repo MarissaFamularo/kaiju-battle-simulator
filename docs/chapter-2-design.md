@@ -427,3 +427,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Patrick's correction: Cooper is on TEAM MANILA, which has always fought THE OUTCAST. The red ship that rams the Manila is an Outcast ship; the fleet that crashes in 138 is Team Manila. From 148 on the Outcast are the enemy.
 - Mission 137 cut scene (Patrick): through Cooper's eyes while he runs down the Manila hallway and rides the escape pod down (round window + blinking dashboard). The outside shots of the ships ramming and the SS Manila crashing stay.
 - Mission 148 The Outcast Attack (Patrick: the Outcast fight with mechs, ships and the last of the Tri League): red Outcast mechs (src/entities/outcastMech.js, weak spot = cockpit), an Outcast ship dropping the last Tri Legion tripods. Numbers in OUTCAST (src/patrick.js).
+- Patrick: Part 5 ENDS at mission 148 (it was planned as 21 missions to 157; he chose to end it). Part 6 starts at mission 149.
