@@ -459,3 +459,4 @@ Patrick's training list: 1 neural link, 2 "wall tuning" (asking what it means), 
 - 156 "Training 5: Battling Kaiju": hologram kaiju (g.holoKaiju), one at a time, getting bigger. Win = "HARDIN IS A PILOT!". HARDIN.holoKaiju. Picture: docs/pictures/hologram-kaiju-training.jpg
 - Rebuilt (smashed) buildings stay hologram in the sim. Missions 157-171 (rest of the Hardin arc) still to come from Patrick.
 - 157 "First Real Fight" (Patrick: "He fights a category 1 kaiju to assist Infinite"): no simulator; a real Category 1 kaiju comes through the hole in the Giant Wall; Hardin starts on the road near the wall. Picture: docs/pictures/hardin-first-real-fight.jpg
+- Fix (Patrick: "It won't do Cooper's last battle"): Knife Head cannot be beaten in 151, but it kept attacking during the fight, so the mech went down before the ending. Now Knife Head backs out through the hole after the opening and only comes back for the final scene.

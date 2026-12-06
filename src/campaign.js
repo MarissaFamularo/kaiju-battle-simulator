@@ -2504,9 +2504,12 @@ export const MISSIONS = [
         if (s.t > 6.5) { const c = g.debugCam; c.pos.lerp(new THREE.Vector3(s.bx - 120, 70, -700), dt * 1.5); }
         if (s.t > 9.5) {
           s.step = 1; g.debugCam = null; g.input.enabled = true;
-          g.nav.say('wall1', 'Nobody ever got through that wall... until now. Knife Head made a HOLE, and more kaiju are coming through it! Stop them, Cooper!', 3, 0);
+          // Knife Head backs off through the hole and waits (it cannot be beaten, so it must not fight you yet)
+          s.k.emerging = true; s.kUpd = s.k.update; s.k.update = () => {}; s.kBack = 0;
+          g.nav.say('wall1', 'Nobody ever got through that wall... until now. Knife Head went back out, but it made a HOLE, and more kaiju are coming through it! Stop them, Cooper!', 3, 0);
         }
       } else if (s.step === 1) {
+        if (s.kBack < 1) { s.kBack = Math.min(1, s.kBack + dt / 3); s.k.pos.z = -840 - s.kBack * 260; s.k.root.position.copy(s.k.pos); s.k.root.rotation.y = Math.PI; if (s.kBack >= 1) s.k.root.visible = false; }
         const n = Math.max(0, Math.min(10, Math.round(+INFINITE_WALL.kaijuThrough) || 0));
         s.next -= dt;
         if (s.sent < n && s.next <= 0 && s.t > 14) {
@@ -2521,7 +2524,7 @@ export const MISSIONS = [
           s.setup = true;
           g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
           m.update = () => {}; m.root.rotation.order = 'YXZ'; m.vel && m.vel.set(0, 0, 0);
-          k.update = () => {}; k.root.rotation.order = 'YXZ'; k.emerging = false; k.takeDamage = () => {};
+          k.update = () => {}; k.root.rotation.order = 'YXZ'; k.emerging = false; k.takeDamage = () => {}; k.root.visible = true; // Knife Head comes back
           m.pos.set(s.bx, 0, -830); m.pos.y = g.city.groundAt(m.pos.x, m.pos.z); s.yaw = Math.PI; m.root.rotation.set(0, s.yaw, 0); m.root.position.copy(m.pos); // by the hole in the wall
           s.fw = new THREE.Vector3(Math.sin(s.yaw), 0, Math.cos(s.yaw));
           s.kFrom = m.pos.clone().addScaledVector(s.fw, 140); s.kFrom.y = g.city.groundAt(s.kFrom.x, s.kFrom.z);
