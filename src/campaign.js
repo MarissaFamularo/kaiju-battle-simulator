@@ -2224,7 +2224,58 @@ export const MISSIONS = [
     },
     goal: (g, s) => (s.got ? 'Done' : 'Go to the gold-star marker'),
     done: (g, s) => !!s.got,
-    win: 'Cooper wears the hero\'s helmet now. What happens next? Patrick decides...',
+    win: 'Cooper wears the hero\'s helmet now.',
+  },
+  // 141, Patrick: "Patrick will come back to life in the Lifebridge 3000." (He picked mission 141.) The old pilot's
+  // helmet remembers him, so the Lifebridge 3000 from the SS Manila's medical bay can bring him back.
+  {
+    title: 'The Lifebridge 3000', ...P5(),
+    brief: 'Atles found something in the wreck of the SS Manila: the LIFEBRIDGE 3000, a machine from the medical bay. It has no power. But Atles says the hero\'s helmet REMEMBERS the old pilot... Find power cells and bring the Lifebridge back online!',
+    start(g, s) {
+      p5Start(g);
+      const p = g.pilot.pos, W = g.manilaScene.wreckAt, d = new THREE.Vector3(p.x - W.x, 0, p.z - W.z).normalize();
+      const bx = W.x + d.x * 330, bz = W.z + d.z * 330;
+      g.placeLifebridge(bx, bz);
+      const n = Math.max(1, Math.min(6, Math.round(+PLANET_4547B.powerCells) || 3));
+      s.cells = [...Array(n)].map((_, i) => { const a = i * (6.28 / n) + 0.5, r = 170 + i * 40; let x = bx + Math.sin(a) * r, z = bz + Math.cos(a) * r;
+        if (g.lava) for (const q of g.lava.pools) if (Math.hypot(q.x - x, q.z - z) < q.r + 10) { x += q.r + 20; }
+        return { x, z, beacon: g.addBeacon(x, z, '#ffe14a'), done: false }; });
+      s.got = 0; s.n = n; s.step = 0;
+    },
+    tick(g, s, dt) {
+      const p = g.pilot, L = g.lifebridge; if (!p || p.dead || !L) return;
+      const name = String(PLANET_4547B.oldPilot || 'Patrick');
+      if (s.step === 0) {
+        for (const c of s.cells) if (!c.done && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 14) {
+          c.done = true; s.got++; g.scene.remove(c.beacon); L.power = s.got;
+          g.hud.alert(`POWER CELL ${s.got}/${s.n}`, 3, true);
+          if (s.got >= s.n) { s.step = 1; s.lb = g.addBeacon(L.x, L.z, '#7aff8a'); g.nav.say('lb1', 'All the power cells are in! The Lifebridge 3000 is ONLINE. Go stand next to it, Cooper. The helmet has to be close.', 3, 0); }
+        }
+      } else if (s.step === 1 && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 20) {
+        s.step = 2; s.t = 0; g.scene.remove(s.lb); L.wake = true;
+        g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+        const V = THREE.Vector3; g.debugCam = { pos: new V(L.x + 30, L.y + 14, L.z + 30), look: new V(L.x, L.y + 9, L.z) };
+        g.hud.alert('THE LIFEBRIDGE 3000 IS READING THE HELMET...', 4, true);
+        g.nav.say('lb2', `Scanning the helmet... I found him. I found ${name}! Bringing him back... NOW!`, 3, 0);
+      } else if (s.step === 2) {
+        s.t += dt;
+        if (Math.random() < 0.6) g.fx.glow(new THREE.Vector3(L.x + (Math.random() - 0.5) * 10, L.y + Math.random() * 16, L.z + (Math.random() - 0.5) * 10), new THREE.Color('#7aff8a'), 10, 0.6);
+        if (s.t > 3 && !s.back) {
+          s.back = true; L.wake = false;
+          g.fx.flash(new THREE.Vector3(L.x, L.y + 9, L.z), '#c8fff0', 20000, 1); g.fx.ring(new THREE.Vector3(L.x, L.y + 2, L.z), 4, 90, 1, '#7aff8a', 0.9); audio.play('explosion', null, 0.6);
+          s.hero = g.makeOldPilot(L.x, L.z); s.hero.position.y = L.y + 3;
+          g.hud.alert(`${name.toUpperCase()} IS BACK!`, 6, true);
+        }
+        if (s.back && s.t < 5.5) s.hero.position.lerp(new THREE.Vector3(L.x + 14, g.city.groundAt(L.x + 14, L.z + 14), L.z + 14), 0.05); // he steps out
+        if (s.t > 5.5 && !s.talked) {
+          s.talked = true; g.debugCam = null; g.input.enabled = true;
+          g.nav.say('lb3', `${name}: "Whoa... where am I? Is that my helmet? You must be Cooper. Thanks for bringing me back, soldier. Keep the helmet. It looks good on you."`, 3, 0);
+        }
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? `Find power cells for the Lifebridge (${s.got}/${s.n})` : s.step === 1 ? 'Stand next to the Lifebridge 3000' : 'Watch!'),
+    done: (g, s) => !!s.talked,
+    win: 'The old pilot is ALIVE again, thanks to the Lifebridge 3000! Cooper and the hero, together. What happens next? Patrick decides...',
   },
 ];
 

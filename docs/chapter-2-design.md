@@ -421,3 +421,5 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Patrick: "Part 5 is first person." On Planet 4547B the camera is at Cooper's eyes (updateCamera `fp`), his body hidden; cut scenes still show him.
 - 140 The Hero's Helmet (Patrick: "claiming his helmet"): stand at the gold-star marker; sets `kbs.p5.helmet`, and from then on first person shows a gold visor frame (`showVisor`).
 - Story (Patrick, 2026-12-06): the old pilot is named PATRICK, and at some point in Part 5 he comes back to life in the LIFEBRIDGE 3000 (his spelling "lifebriget 3000"). Mission not picked yet.
+
+- Mission 141 "The Lifebridge 3000" (Patrick picked 141): find the Lifebridge near the Manila wreck, carry `powerCells` (3) power cells to it, stand by it, and the old pilot Patrick steps out alive. Talk to him to win.

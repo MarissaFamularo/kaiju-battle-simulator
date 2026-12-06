@@ -64,7 +64,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1652,6 +1652,41 @@ export class Game {
     v.style.display = on ? 'block' : 'none';
   }
 
+  // MISSION 141 (Patrick): "Patrick will come back to life in the Lifebridge 3000." A machine from the SS Manila's
+  // medical bay. The hero's helmet remembers him, and the Lifebridge builds him back from that memory.
+  placeLifebridge(x, z) {
+    const y = this.city.groundAt(x, z), g = new THREE.Group(); g.position.set(x, y, z);
+    const metal = new THREE.MeshStandardMaterial({ color: '#b8c0cc', metalness: 0.7, roughness: 0.3 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(9, 11, 3, 24), metal); base.position.y = 1.5; g.add(base);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 2, 24), metal); top.position.y = 17; g.add(top);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 13, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#38d8ff', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
+    glass.position.y = 9.5; g.add(glass);
+    const rings = [];
+    for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(7.2, 0.35, 8, 32), new THREE.MeshBasicMaterial({ color: '#38d8ff' })); r.rotation.x = Math.PI / 2; r.position.y = 4 + i * 5; g.add(r); rings.push(r); }
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 0.4), new THREE.MeshBasicMaterial({ color: '#ffd23a' })); sign.position.set(0, 20, 0); g.add(sign);
+    this.scene.add(g);
+    this.lifebridge = { g, x, z, y, rings, glass, power: 0, t: 0 };
+    return this.lifebridge;
+  }
+
+  // the old pilot: a soldier in a blue suit with a gold star on his helmet
+  makeOldPilot(x, z) {
+    const g = new THREE.Group(), y = this.city.groundAt(x, z);
+    const suit = new THREE.MeshStandardMaterial({ color: '#2a5ad8', roughness: 0.6 }), gold = new THREE.MeshStandardMaterial({ color: '#ffd23a', metalness: 0.6, roughness: 0.3 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 2.4, 4, 8), suit); body.position.y = 2.3; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8), new THREE.MeshStandardMaterial({ color: '#c8f0ff', roughness: 0.2 })); head.position.y = 4.7; g.add(head);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.6), gold); star.position.set(0, 5.9, 0); g.add(star);
+    g.scale.setScalar(1.5); g.position.set(x, y, z); this.scene.add(g);
+    return g;
+  }
+
+  updateLifebridge(dt) {
+    const L = this.lifebridge; L.t += dt;
+    const k = L.power;
+    for (let i = 0; i < L.rings.length; i++) { L.rings[i].position.y = 4 + i * 5 + Math.sin(L.t * (1 + k) + i) * k * 1.5; L.rings[i].material.color.set(i < k ? '#7aff8a' : '#38d8ff'); }
+    L.glass.material.opacity = 0.2 + 0.1 * k + (L.wake ? 0.4 * Math.abs(Math.sin(L.t * 8)) : 0);
+  }
+
   // PLANET 4547B: "a lot of lava". Glowing lava pools on flat ground. Walking in one hurts!
   placeLava(n, avoid) {
     const col = new THREE.Color(PLANET_4547B.lavaColor || '#ff5a1a'), mat = new THREE.MeshBasicMaterial({ color: col });
@@ -2305,6 +2340,7 @@ enterRift(count = 1, unstable = false) {
       if (this.crashScene) this.updateCrashScene(rawDt);
       if (this.manilaScene) this.updateManilaScene(rawDt);
       if (this.fleetFall) this.updateFleetFall(rawDt);
+      if (this.lifebridge) this.updateLifebridge(rawDt);
       if (this.oldMech && Math.random() < 0.3) this.fx.glow(new THREE.Vector3(this.oldMech.x + (Math.random() - 0.5) * 30, this.city.groundAt(this.oldMech.x, this.oldMech.z) + 10 + Math.random() * 60, this.oldMech.z + (Math.random() - 0.5) * 30), new THREE.Color('#5a5a62'), 30, 1.2); // smoke
       if (this.talk && this.mission && this.mission.p4547 && this.input.pressed('KeyT')) this.talk.toggle(); // part 5: the SS Manila crash
       if (this.lava) this.updateLava(rawDt); // part 4: the escape pod crash
