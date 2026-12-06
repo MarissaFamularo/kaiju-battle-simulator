@@ -24,7 +24,7 @@ export class HUD {
   show(on) { this.el.classList.toggle('show', on); }
 
   setup(cfg) {
-    $('hud-name').textContent = cfg.name;
+    $('hud-name').textContent = cfg.name; this._noMech = null;
     this.abilities.innerHTML = '';
     const list = [
       { id: 'L', k: 'LMB', n: WEAPONS[cfg.left].name.split(' ').pop() },
@@ -76,6 +76,14 @@ export class HUD {
       this.energy.style.width = `${m.energy}%`;
     }
     const pilotOut = g.pilot && !g.pilot.dead;
+    // Ring Moon: no mech yet (Patrick: "it shows the mech before you get it"), so no armor bars and no Board button
+    const noMech = !!(m && m.wrecked);
+    if (this._noMech !== noMech) {
+      this._noMech = noMech;
+      $('hud-name').textContent = noMech ? 'ON FOOT' : g.cfg.name;
+      for (const id of ['hud-hp', 'hud-energy']) $(id).parentElement.parentElement.style.display = noMech ? 'none' : '';
+      if (this.abEls.eject) this.abEls.eject.el.style.display = noMech ? 'none' : '';
+    }
     this.pilotRow.classList.toggle('hidden', !pilotOut);
     if (pilotOut) this.pilot.style.width = `${(g.pilot.hp / g.pilot.maxHp) * 100}%`;
     this.plant.style.width = `${g.city.plantIntegrity() * 100}%`;

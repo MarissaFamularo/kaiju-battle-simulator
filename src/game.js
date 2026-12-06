@@ -2229,7 +2229,10 @@ enterRift(count = 1, unstable = false) {
     this.state = 'play';
     this.hud.show(true);
     this.app.onPlayStart();
-    this.nav.say('touchdown', `Touchdown! ${this.cfg.name} is in the city. Move with W A S D and look with the mouse.`, 3, 0);
+    // Patrick: "It shows the mech before you get it." On the Ring Moon you have no mech until mission 133.
+    const noMech = this.mode === 'campaign' && this.mission && this.mission.ringmoon && !this.mission.needsMech;
+    if (noMech) this.mech.root.visible = false;
+    else this.nav.say('touchdown', `Touchdown! ${this.cfg.name} is in the city. Move with W A S D and look with the mouse.`, 3, 0);
     this.stats.start = this.time;
     if (this.app.settings.music) audio.startMusic();
     // scout Jaegers help out everywhere except the story modes
@@ -2330,7 +2333,7 @@ enterRift(count = 1, unstable = false) {
     if (M.storm && ms.started) this.updateRiftStorm(dt);
     ms.t += dt;
     if (!ms.started) {
-      if (ms.t < 5) return;
+      if (ms.t < (M.ringmoon && !M.needsMech ? 0.2 : 5)) return; // no mech on the Ring Moon, so start right away
       ms.started = true;
       this.hud.alert(`MISSION ${this.missionIdx + 1}: ${M.title.toUpperCase()}`, 4);
       if (ms.gaveLaser) this.nav.say('gaveLaser', 'I bolted a Laser Blaster onto your right arm for this mission. You are going to need it!', 3, 0);

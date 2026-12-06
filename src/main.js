@@ -233,7 +233,7 @@ class App {
     this.state = 'play';
     this.input.enabled = true;
     this.input.lock();
-    this.hud.hint(this.input.locked ? '' : 'CLICK TO CONTROL YOUR JAEGER');
+    this.hud.hint(this.input.locked ? '' : this.game && ((this.game.mech && this.game.mech.wrecked) || (this.game.mission && this.game.mission.ringmoon && !this.game.mission.needsMech)) ? 'CLICK TO CONTROL YOUR PILOT' : 'CLICK TO CONTROL YOUR JAEGER');
   }
 
   onLockChange(locked, failed) {
@@ -257,7 +257,7 @@ class App {
     show('pause', false);
     this.state = 'play';
     this.input.lock(fromClick);
-    if (!this.input.locked && !this.input.fallbackLook) this.hud.hint('CLICK TO CONTROL YOUR JAEGER');
+    if (!this.input.locked && !this.input.fallbackLook) this.hud.hint(this.game && ((this.game.mech && this.game.mech.wrecked) || (this.game.mission && this.game.mission.ringmoon && !this.game.mission.needsMech)) ? 'CLICK TO CONTROL YOUR PILOT' : 'CLICK TO CONTROL YOUR JAEGER');
     this.clock.getDelta();
   }
 
