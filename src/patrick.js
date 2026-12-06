@@ -409,4 +409,8 @@ export const NEW_GALAXY = {
   wakeEvery: 1.5,          // seconds between each pilot waking up (0.5 to 5)
   armColors: ['#c07dff', '#7dd8ff', '#ffb0e0'], // the colours of the galaxy's spiral arms
   stars: 4000,             // how many stars it has (500 to 12000)
+  // GALAXY ZERO PART 2 (Patrick: "a new map, a new threat"): the colours of the new planet
+  groundColor: '#2a2458',  // the ground
+  seaColor: '#c03aff',     // the glowing sea
+  skyColor: '#140a30',     // the sky
 };

@@ -3488,6 +3488,25 @@ export const MISSIONS = [
     failed: () => null,
     win: 'The Kaiju Mech is gone for good. Camp Cooper is safe, every pilot is awake, and a whole new galaxy is waiting. END OF CHAPTER 9!',
   },
+  // ================= CHAPTER 10: GALAXY ZERO PART 2 (Patrick: "a new map, a new threat") =================
+  {
+    title: 'Zero Landing', ...GZ(), brief: 'CHAPTER 10: GALAXY ZERO PART 2. The Planet Ships found a new planet deep in Galaxy Zero: dark purple ground, glowing crystal trees, and a violet sea. Nobody lives here... right? Scout the three landing spots.',
+    start(g, s) {
+      gzStart(g, s); const c = g.city.places.base;
+      s.sites = [[380, -260], [-420, -380], [120, 520]].map(([dx, dz]) => { const p = safeSpot(g, c.x + dx, c.z + dz); return { ...p, b: g.addBeacon(p.x, p.z, '#3affff'), done: false }; }); s.found = 0;
+      g.hud.alert('CHAPTER 10: GALAXY ZERO PART 2', 5, true);
+      g.nav.say('gz0', 'COOPER 2.0: A whole new planet in Galaxy Zero. Look at that sky! Let us check the landing spots.', 3, 0);
+    },
+    tick(g, s, dt) {
+      for (const st of s.sites) if (!st.done && Math.hypot(g.mech.pos.x - st.x, g.mech.pos.z - st.z) < 70) {
+        st.done = true; s.found++; g.scene.remove(st.b); audio.play('uiBig'); g.fx.ring({ x: st.x, y: g.city.groundAt(st.x, st.z) + 2, z: st.z }, 6, 110, 1, '#3affff', 0.9);
+        g.hud.alert(`LANDING SPOT ${s.found} IS SAFE`, 3);
+      }
+    },
+    goal: (g, s) => `Scout the landing spots (${s.found}/${s.sites.length})`,
+    done: (g, s) => s.found >= s.sites.length,
+    win: 'All three landing spots are safe. But the scanners just picked up something big. Something new...',
+  },
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
@@ -3672,6 +3691,12 @@ function ng(m, say) { // a mission in the new galaxy: the alien world, the Plane
   const start = m.start; m.part = 29; m.unkhon = false;
   m.start = (g, s) => { start(g, s); planetShips(g, s); if (say) g.nav.say('ng' + m.title, say, 3, 0); g.hud.alert(m.title.toUpperCase(), 3, true); };
   return m;
+}
+// Chapter 10 on the Galaxy Zero planet (its own map: pandora.js theme gzero), in your mech, with Galaxy Zero in the sky
+function GZ() { return { part: 30, pandora: true, gzero: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null }; }
+function gzStart(g, s) {
+  planetShips(g, s);
+  const c = g.city.places.base; s.sky = makeGalaxy(g, new THREE.Vector3(c.x + 600, 1800, c.z - 3200)); s.sky.scale.setScalar(2.2);
 }
 function fin(m, o = {}) { // add the Planet Ships to a mission
   const start = m.start, tick = m.tick;

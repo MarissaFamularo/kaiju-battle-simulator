@@ -25,7 +25,7 @@ import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
 import { TalkMenu } from './ui/talk.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, PELICAN, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
+import { NEW_GALAXY, GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, PELICAN, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -54,8 +54,8 @@ export class Game {
     this.scene = new THREE.Scene();
     this.physics = new Physics();
     this.fx = new Particles(this.scene);
-    if (kind === 'pandora' || kind === 'hundun' || kind === 'ringmoon' || kind === 'p4547') setPandoraTheme(kind); // the same map-maker builds both planets
-    this.city = kind === 'pandora' || kind === 'hundun' || kind === 'ringmoon' || kind === 'p4547' ? new Pandora(this.scene, this.physics, this.fx) : kind === 'wasteland' ? new Wasteland(this.scene, this.physics, this.fx) : new City(this.scene, this.physics, this.fx);
+    if (kind === 'pandora' || kind === 'hundun' || kind === 'ringmoon' || kind === 'p4547' || kind === 'gzero') setPandoraTheme(kind); // the same map-maker builds both planets
+    this.city = kind === 'pandora' || kind === 'hundun' || kind === 'ringmoon' || kind === 'p4547' || kind === 'gzero' ? new Pandora(this.scene, this.physics, this.fx) : kind === 'wasteland' ? new Wasteland(this.scene, this.physics, this.fx) : new City(this.scene, this.physics, this.fx);
     this.city.onPlantDamaged = (b, amt, src) => this.onPlantDamaged(b, amt, src);
     this.city.onBuildingDestroyed = (b, src) => this.onBuildingDestroyed(b, src);
     this.projectiles = new Projectiles(this);
@@ -99,7 +99,7 @@ export class Game {
   // ---------------------------------------------------------------- mission flow
   startMission(cfg, mode, missionIdx = 0, grounded = false) {
     const mis0 = MISSIONS[Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0))];
-    const kind = mode === 'campaign' && mis0.infinite ? 'city' : mode === 'campaign' && mis0.p4547 ? 'p4547' : mode === 'campaign' && mis0.ringmoon ? 'ringmoon' : mode === 'campaign' && mis0.hundun ? 'hundun' : mode === 'campaign' && mis0.pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
+    const kind = mode === 'campaign' && mis0.infinite ? 'city' : mode === 'campaign' && mis0.gzero ? 'gzero' : mode === 'campaign' && mis0.p4547 ? 'p4547' : mode === 'campaign' && mis0.ringmoon ? 'ringmoon' : mode === 'campaign' && mis0.hundun ? 'hundun' : mode === 'campaign' && mis0.pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
     // campaign: which mission, and its scratch state
     this.missionIdx = Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0));
     this.mission = mode === 'campaign' ? MISSIONS[this.missionIdx] : null;
@@ -1146,7 +1146,7 @@ export class Game {
   // Patrick, 2026-12-05: "Make the head on every map next to spawn." Once you have won mission 91 (Rip!), the God
   // Dragon's ripped-off head sits on the ground next to where you start, on every map, like a trophy.
   placeDragonHead() {
-    if (!this.mech || (this.mission && (this.mission.ringmoon || this.mission.p4547))) return; // the trophies stayed home on Earth
+    if (!this.mech || (this.mission && (this.mission.ringmoon || this.mission.p4547 || this.mission.gzero))) return; // the trophies stayed home on Earth
     let won91 = false, progress = 0;
     try { won91 = !!localStorage.getItem('kbs.trophy.dragonHead'); progress = parseInt(localStorage.getItem('kbs.campaign.v1') || '0', 10) || 0; } catch (e) { return; }
     // Patrick: "mech head on every map before you beat 91, it gets here at 81": after you win mission 81, the smashed
@@ -2264,7 +2264,7 @@ export class Game {
       const crack = new THREE.MeshBasicMaterial({ color: '#ff5a1a', ...noFog });
       for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(18, 18, 520 + Math.random() * 500), crack); const a = Math.random() * 6.28, b = (Math.random() - 0.5) * 2; c.position.set(Math.cos(a) * Math.cos(b) * 905, Math.sin(b) * 905, Math.sin(a) * Math.cos(b) * 905); c.lookAt(0, 0, 0); c.rotateY(Math.PI / 2); giant.add(c); }
     }
-    if (this.city.theme === 'p4547') { sun2.visible = false; giant.visible = false; } // Planet 4547B: one sun, like Earth
+    if (this.city.theme === 'p4547' || this.city.theme === 'gzero') { sun2.visible = false; giant.visible = false; } // Planet 4547B: one sun, like Earth
     if (this.city.theme === 'hundun') { // Hundun has one sun and its own moons, and no ringed giant
       sun2.visible = false; giant.visible = false;
       const nM = Math.max(0, Math.min(6, Math.round(Number.isFinite(+HUNDUN.moons) ? +HUNDUN.moons : 2)));
@@ -2937,7 +2937,7 @@ enterRift(count = 1, unstable = false) {
     if (this.mission && this.mission.corrupt) this.enterCorruption();
     if (this.mission && this.mission.rift) this.enterRift(this.mission.rift === true ? 1 : this.mission.rift, !!this.mission.storm);
     if (this.megaOn && this.scene.fog) { this.scene.fog.near = 1100; this.scene.fog.far = 7000; } // you are 5 times bigger, so you see 5 times farther
-    if (this.mission && this.mission.pandora) this.enterPandora(this.mission.p4547 ? (PLANET_4547B.skyColor || '#6aa8e8') : this.mission.ringmoon ? (RING_MOON.skyColor || '#2a3a5a') : this.mission.hundun ? HUNDUN_MAP.skyColor : GALAXY.pandoraColor, true);
+    if (this.mission && this.mission.pandora) this.enterPandora(this.mission.gzero ? (NEW_GALAXY.skyColor || '#140a30') : this.mission.p4547 ? (PLANET_4547B.skyColor || '#6aa8e8') : this.mission.ringmoon ? (RING_MOON.skyColor || '#2a3a5a') : this.mission.hundun ? HUNDUN_MAP.skyColor : GALAXY.pandoraColor, true);
     if (this.mission && this.mission.hole) this.showBlackHole(this.mission.hole);
     if (this.mission && this.mission.unkhon) this.unkhonSky(); // chapter 8: Unkhon and the new Earth are in the sky
     if (this.mission && this.mission.ships) this.capitalShips(this.mission.ships, true); // chapter 6: it is in Pandora's sky, bigger every mission
