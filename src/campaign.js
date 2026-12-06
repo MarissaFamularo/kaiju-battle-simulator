@@ -2094,7 +2094,7 @@ export const MISSIONS = [
   // "It shows you running in the cut scene." Only mission 137 is built so far.
   {
     title: 'The Manila Falls', part: 22, pandora: true, p4547: true, scouts: 0, startAt: (g) => g.city.places.base,
-    brief: "REALITY'S CALLING, PART 5! You are not a mech pilot any more. You are COOPER, a soldier on the SS MANILA, a ship in the fleet of THE OUTCAST. The fleet is flying past an Earth-like planet called 4547B... and something is very wrong.",
+    brief: "REALITY'S CALLING, PART 5! You are not a mech pilot any more. You are COOPER, a soldier on the SS MANILA. TEAM MANILA has been fighting THE OUTCAST for a long time. The Manila fleet is flying past an Earth-like planet called 4547B... and something is very wrong.",
     start(g, s) {
       g.startManilaScene();
       const B = g.city.places.base, W = g.manilaScene.wreckAt;
@@ -2136,7 +2136,7 @@ export const MISSIONS = [
   // 138, Patrick: "He sees the rest of the fleet crash, and the Outcast ship above him."
   {
     title: 'The Fleet Falls', ...P5(),
-    brief: 'The SS Manila was not the only ship. The whole Outcast fleet was flying past 4547B. Look up, Cooper...',
+    brief: 'The SS Manila was not the only ship. The whole Team Manila fleet was flying past 4547B. Look up, Cooper...',
     start(g, s) {
       p5Start(g);
       g.startFleetFall(Math.max(1, Math.min(8, Math.round(+PLANET_4547B.fleetShips) || 4)));
@@ -2148,12 +2148,12 @@ export const MISSIONS = [
       for (const c of s.sites) if (!c.done && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 25) {
         c.done = true; s.found++; g.scene.remove(c.beacon);
         g.hud.alert(`CRASH SITE CHECKED (${s.found}/${s.sites.length})`, 3, true);
-        g.nav.say('site' + s.found, s.found === 1 ? 'Two Outcast soldiers made it out of this one! They are coming with us.' : s.found === 2 ? 'Nobody here... just broken metal and fire.' : 'One more survivor! And look: these crash sites are full of parts. We could build something with them...', 3, 0);
+        g.nav.say('site' + s.found, s.found === 1 ? 'Two Team Manila soldiers made it out of this one! They are coming with us.' : s.found === 2 ? 'Nobody here... just broken metal and fire.' : 'One more survivor! And look: these crash sites are full of parts. We could build something with them...', 3, 0);
       }
     },
     goal: (g, s) => (!s.sites ? 'Watch the sky' : `Check the crash sites (${s.found}/${s.sites.length})`),
     done: (g, s) => !!(s.sites && s.found >= s.sites.length),
-    win: 'The whole Outcast fleet is down on 4547B. And that red ship is still hanging in the sky above you.',
+    win: 'The whole Team Manila fleet is down on 4547B. And that red Outcast ship is still hanging in the sky above you.',
   },
   // 139, Patrick: "He finds a destroyed mech and finds two dead survivors, then it was the old pilot's, the one who stopped
   // the tripods and defeated the Ultra Pod and piloted the Mega Mech." "He didn't make it." One of the two stone markers

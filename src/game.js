@@ -1481,9 +1481,9 @@ export class Game {
     if (s.done) return;
     s.t += dt; const t = s.t, fire = new THREE.Color('#ff7a1a');
     const name = String(PLANET_4547B.shipName || 'SS MANILA'), coop = String(PLANET_4547B.soldier || 'Cooper');
-    // 0-4: outside. Two Outcast ships, flying... too close
+    // 0-4: outside. The SS Manila (Team Manila) and an Outcast ship, flying... too close
     if (t < 4) {
-      if (!s.intro) { s.intro = true; this.hud.alert(`THE OUTCAST FLEET. YOU ARE ${coop.toUpperCase()}, A SOLDIER ON THE ${name}.`, 5, true); this.nav.say('manila1', `This is the ${name}, flying with the Outcast fleet. Wait... that other ship is coming straight at us!`, 3, 0); }
+      if (!s.intro) { s.intro = true; this.hud.alert(`TEAM MANILA. YOU ARE ${coop.toUpperCase()}, A SOLDIER ON THE ${name}.`, 5, true); this.nav.say('manila1', `This is the ${name}. Team Manila has been fighting the Outcast for a long time. Wait... that is an OUTCAST ship, and it is coming straight at us!`, 3, 0); }
       const k = t / 4; s.ship.position.lerpVectors(s.shipFrom, s.hit, k); s.other.position.lerpVectors(s.otherFrom, s.hit, k);
       this.debugCam.look.lerp(s.hit.clone().lerp(s.ship.position, 0.5), 0.1);
     } else if (!s.bang) { // CRASH in the sky
@@ -1563,7 +1563,7 @@ export class Game {
   }
 
   // MISSION 138 (Patrick): "He sees the rest of the fleet crash, and the Outcast ship above him." The dark red ship that
-  // rammed the SS Manila hangs in the sky right over Cooper, smoking, and the other Outcast ships fall one by one.
+  // rammed the SS Manila hangs in the sky right over Cooper, smoking, and the other Team Manila ships fall one by one.
   startFleetFall(n) {
     const p = this.pilot.pos, R = this.city.bound - 200;
     const red = this.makeCapShip('#5a2a2a', '#2a1a1a', '#ff3a3a'); red.scale.setScalar(1.6);
@@ -1603,7 +1603,7 @@ export class Game {
           this.fx.flash(q.to.clone().setY(q.to.y + 60), '#ffb03a', 60000, 1.2); this.fx.explosion(q.to.clone().setY(q.to.y + 40), 3);
           this.fx.ring(q.to.clone().setY(q.to.y + 5), 20, 500, 1.4, '#ff9a3a', 0.9); audio.play('explosion', null, 1.2); this.shake(0.8);
           if (!s.said) { s.said = true; this.nav.say('fleet2', 'Oh no. The rest of the fleet is coming down too...', 3, 0); }
-          this.hud.alert('ANOTHER OUTCAST SHIP CRASHED!', 2, true);
+          this.hud.alert('ANOTHER MANILA SHIP CRASHED!', 2, true);
         }
       }
     }
