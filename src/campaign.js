@@ -18,7 +18,7 @@ import { TRIPODS } from './config.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2368,6 +2368,58 @@ export const MISSIONS = [
     },
     done: (g, s) => s.sent >= s.n && s.shipsSent >= s.ships && s.t > 25 && !g.kaijus.some((k) => !k.dead && !k.friendly),
     win: 'The Outcast ran away! Cooper and his mech won their very first fight. Team Manila is back! THE END OF PART 5. Part 6 is coming...',
+  },
+  // ---------------- PART 6: GROUND ZERO (Patrick, 2026-12-06). "It starts as Cooper in his base when he hears an unknown
+  // roar, and he sees a new kaiju and the wreck of the Mark 3 Gipsy Orion." The kaiju is KNIFE HEAD. Numbers in patrick.js.
+  {
+    title: 'Ground Zero', part: 23, pandora: true, p4547: true, needsMech: true, scouts: 0, startAt: (g) => g.city.places.base,
+    brief: 'PART 6: GROUND ZERO. Long ago the Mark 3 Gipsy Orion sealed the Breach, and the last kaiju were wiped out. Cooper is at the Team Manila base on 4547B. Everything is quiet... until a ROAR shakes the ground. Nobody has ever heard that roar before.',
+    start(g, s) {
+      g.placeManilaWreck();
+      const B = g.city.places.base, W = g.manilaScene.wreckAt, R = g.city.bound - 150, m = g.mech.pos;
+      g.placeLava(Math.max(0, Math.min(40, Math.round(+PLANET_4547B.lavaPools) || 0)), [{ x: B.x, z: B.z, r: 260 }, { x: W.x, z: W.z, r: 260 }]);
+      let x = m.x + 450, z = m.z + 200;
+      for (let i = 0; i < 200; i++) { // dry land for the wreck
+        const a = Math.random() * 6.28, dd = 450 + Math.random() * 150, tx = THREE.MathUtils.clamp(m.x + Math.sin(a) * dd, -R, R), tz = THREE.MathUtils.clamp(m.z + Math.cos(a) * dd, -R, R);
+        if (g.city.groundAt(tx, tz) < 4 || Math.hypot(tx - W.x, tz - W.z) < 400) continue;
+        if (g.lava && g.lava.pools.some((q) => Math.hypot(q.x - tx, q.z - tz) < q.r + 90)) continue;
+        if ([[70, 0], [-70, 0], [0, 70], [0, -70]].some(([ox, oz]) => g.city.groundAt(tx + ox, tz + oz) < 4)) continue;
+        x = tx; z = tz; break;
+      }
+      const w = g.placeOrionWreck(x, z);
+      s.t = 0; s.step = 0; s.w = w;
+      // the cut scene: the roar, then look over at the wreck... and something climbs out next to it
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      const V = THREE.Vector3; g.debugCam = { pos: new V(m.x, m.y + 70, m.z), look: new V(x, w.y + 40, z) };
+      audio.play('roar', null, 1.2); g.shake(1.2);
+      g.hud.alert('?!?!', 2, true);
+      g.nav.say('gz1', 'What WAS that? I have never heard that roar before, Cooper. It came from over there...', 3, 0);
+    },
+    tick(g, s, dt) {
+      s.t += dt; const w = s.w;
+      if (s.step === 0) {
+        if (!g.debugCam) g.debugCam = { pos: g.mech.pos.clone().setY(g.mech.pos.y + 70), look: new THREE.Vector3(w.x, w.y + 40, w.z) };
+        g.debugCam.pos.lerp(new THREE.Vector3(w.x - 160, w.y + 90, w.z - 160).lerp(g.mech.pos, 0.3), dt * 0.6);
+        if (s.t > 2.5 && !s.k) {
+          const a = Math.random() * 6.28; s.k = g.spawnKnifeHead(w.x + Math.sin(a) * 90, w.z + Math.cos(a) * 90);
+          g.hud.alert(`A NEW KAIJU: ${s.k.name}!`, 5, true);
+          g.nav.say('gz2', `A new kaiju! Look at its head... it is a giant KNIFE! I am calling it ${s.k.name}. And next to it... that is a wrecked mech!`, 3, 0);
+        }
+        if (s.k) g.debugCam.look.lerp(s.k.pos.clone().setY(s.k.pos.y + s.k.height * 0.7), dt * 2);
+        if (s.t > 8) { s.step = 1; g.debugCam = null; g.input.enabled = true; s.beacon = g.addBeacon(w.x, w.z, '#38d8ff'); }
+        return;
+      }
+      const m = g.mech; if (!m || m.dead) return;
+      if (s.step === 1 && Math.hypot(m.pos.x - w.x, m.pos.z - w.z) < 110) {
+        s.step = 2; g.scene.remove(s.beacon);
+        g.hud.alert(String(GIPSY_ORION.name || 'MARK 3 GIPSY ORION').toUpperCase(), 5, true);
+        g.nav.say('gz3', `This wreck is the ${String(GIPSY_ORION.name || 'Mark 3 Gipsy Orion')}! The legend! It is the mech that sealed THE BREACH, back before the last kaiju were gone. Everyone thought the kaiju were finished... Its reactor ring is still spinning a little. Now get that Knife Head!`, 3, 0);
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? 'Watch!' : s.k && !s.k.dead ? (s.step === 1 ? `Check the wrecked mech, and beat ${s.k.name}` : `Beat ${s.k.name}!`) : 'Done'),
+    done: (g, s) => !!(s.k && s.k.dead && s.step >= 1),
+    failed: () => null,
+    win: 'KNIFE HEAD IS DOWN! But where did it come from... and who piloted the Mark 3 Gipsy Orion? Part 6 has only just begun.',
   },
 ];
 

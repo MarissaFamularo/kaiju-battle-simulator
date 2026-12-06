@@ -25,7 +25,7 @@ import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
 import { TalkMenu } from './ui/talk.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -65,7 +65,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1705,6 +1705,58 @@ export class Game {
 
   // MISSION 141 (Patrick): "Patrick will come back to life in the Lifebridge 3000." A machine from the SS Manila's
   // medical bay. The hero's helmet remembers him, and the Lifebridge builds him back from that memory.
+  // PART 6 (Patrick): the wreck of the MARK 3 GIPSY ORION. Our own design: dark blue and silver, with the spinning
+  // Reactor Core chest from the hangar ("a spinning disk like that part in the hangar"). It still spins slowly.
+  placeOrionWreck(x, z) {
+    const O = GIPSY_ORION, model = buildMech({ primary: O.color || '#1a2a5a', accent: O.trim || '#c0c8d4', glow: O.glow || '#38d8ff', frame: 'titan', left: 'cannon', right: 'fist', head: 'dome', chest: 'reactor' });
+    const y = this.city.groundAt(x, z);
+    model.root.position.set(x, y + 8, z); model.root.rotation.set(-1.25, 0.6, 0.25); // fallen back against the ground
+    if (model.j.elbowL) model.j.elbowL.visible = false; // one arm was torn off
+    this.scene.add(model.root);
+    this.orionWreck = { model, x, z, y };
+    return this.orionWreck;
+  }
+  updateOrionWreck(dt) {
+    const w = this.orionWreck, j = w.model.j;
+    if (j.reactorSpin) j.reactorSpin.rotation.z += dt * 0.8; // a little power left
+    if (Math.random() < 0.3) this.fx.glow(new THREE.Vector3(w.x + (Math.random() - 0.5) * 30, w.y + 20 + Math.random() * 60, w.z + (Math.random() - 0.5) * 30), new THREE.Color('#5a5a6a'), 30, 1.2);
+    if (Math.random() < 0.05) this.fx.sparks(new THREE.Vector3(w.x, w.y + 25, w.z), 8);
+  }
+
+  // PART 6 (Patrick): KNIFE HEAD. "A head like a knife." "4 claws, a tail, 4 eyes and 2 legs." Our own design.
+  spawnKnifeHead(x, z) {
+    const K = KNIFE_HEAD, cat = Math.max(1, Math.min(5, Math.round(+K.category) || 4));
+    const k = new Kaiju(this, { cat, type: 'brute', x, z, from: 'ground' });
+    k.name = String(K.name || 'KNIFE HEAD').slice(0, 30).toUpperCase();
+    k.maxHp = k.hp = Math.round(k.hp * Math.max(1, Math.min(10, +K.health || 2)));
+    const size = Math.max(1, Math.min(3, +K.size || 1.3));
+    k.scale *= size; k.root.scale.setScalar(k.scale); k.radius = k.model.radius * k.scale; k.height = k.model.height * k.scale;
+    this.knifeHeadLook(k);
+    this.kaijus.push(k);
+    return k;
+  }
+  knifeHeadLook(k) {
+    const K = KNIFE_HEAD, mm = k.model.mats, j = k.model.j, col = (c, d) => { try { return '#' + new THREE.Color(c).getHexString(); } catch (e) { return d; } };
+    const skin = col(K.color, '#4a3a5a');
+    mm.skin.color.set(skin); mm.skin.emissive.set(skin); mm.skin.emissiveIntensity = 0.15;
+    const blade = new THREE.MeshStandardMaterial({ color: col(K.bladeColor, '#e0e4ec'), metalness: 0.3, roughness: 0.3, emissive: '#9aa0ae', emissiveIntensity: 0.45 });
+    const eye = new THREE.MeshStandardMaterial({ color: '#000', emissive: col(K.eyeColor, '#ffd23a'), emissiveIntensity: 3.5 });
+    const h = j.head;
+    // the KNIFE: a long flat blade sweeping up and back from the snout, with a sharp edge
+    const kn = new THREE.Mesh(new THREE.ConeGeometry(8, 44, 4), blade); kn.scale.x = 0.16; kn.position.set(0, 12, 0); kn.rotation.x = -0.9; h.add(kn);
+    const kn2 = new THREE.Mesh(new THREE.ConeGeometry(4, 18, 4), blade); kn2.scale.x = 0.16; kn2.position.set(0, 5, 13); kn2.rotation.x = 0.6; h.add(kn2);
+    // 4 eyes, two on each side
+    for (const s of [-1, 1]) for (const [ey, ez] of [[3.2, 9.5], [1.6, 11.5]]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), eye); e.position.set(s * 4.3, ey, ez); h.add(e);
+    }
+    // claws: Patrick said 4 (he can change it)
+    const n = Math.max(2, Math.min(6, Math.round(+K.claws) || 4));
+    for (const a of j.arms || []) {
+      for (let i = a.hand.children.length - 1; i >= 0; i--) a.hand.remove(a.hand.children[i]);
+      for (let i = 0; i < n; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.9, 7, 6), blade); c.position.set((i - (n - 1) / 2) * 1.5, 0, 0); c.rotation.x = Math.PI * 0.8; a.hand.add(c); }
+    }
+  }
+
   placeLifebridge(x, z) {
     const y = this.city.groundAt(x, z), g = new THREE.Group(); g.position.set(x, y, z);
     const metal = new THREE.MeshStandardMaterial({ color: '#b8c0cc', metalness: 0.7, roughness: 0.3 });
@@ -2392,6 +2444,7 @@ enterRift(count = 1, unstable = false) {
       if (this.manilaScene) this.updateManilaScene(rawDt);
       if (this.fleetFall) this.updateFleetFall(rawDt);
       if (this.lifebridge) this.updateLifebridge(rawDt);
+      if (this.orionWreck) this.updateOrionWreck(rawDt);
       if (this.oldMech && Math.random() < 0.3) this.fx.glow(new THREE.Vector3(this.oldMech.x + (Math.random() - 0.5) * 30, this.city.groundAt(this.oldMech.x, this.oldMech.z) + 10 + Math.random() * 60, this.oldMech.z + (Math.random() - 0.5) * 30), new THREE.Color('#5a5a62'), 30, 1.2); // smoke
       if (this.talk && this.mission && this.mission.p4547 && this.input.pressed('KeyT')) this.talk.toggle(); // part 5: the SS Manila crash
       if (this.lava) this.updateLava(rawDt); // part 4: the escape pod crash
@@ -2608,7 +2661,7 @@ enterRift(count = 1, unstable = false) {
     if (!this.talk) this.talk = new TalkMenu(this);
     this.talk.setVisible(!!p5);
     if (noMech) this.mech.root.visible = false;
-    else this.nav.say('touchdown', `Touchdown! ${this.cfg.name} is in the city. Move with W A S D and look with the mouse.`, 3, 0);
+    else if (!p5) this.nav.say('touchdown', `Touchdown! ${this.cfg.name} is in the city. Move with W A S D and look with the mouse.`, 3, 0);
     this.stats.start = this.time;
     if (this.app.settings.music) audio.startMusic();
     // scout Jaegers help out everywhere except the story modes

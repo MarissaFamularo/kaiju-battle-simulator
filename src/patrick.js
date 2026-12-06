@@ -248,6 +248,25 @@ export const PLANET_4547B = {
   mechFixSeconds: 45,      // mission 147: how many seconds it takes to fix the hurt mech (10 to 180)
 };
 
+// PART 6: GROUND ZERO (Patrick, 2026-12-06). "It starts as Cooper in his base when he hears an unknown roar, and he sees
+// a new kaiju and the wreck of the Mark 3 Gipsy Orion."
+export const KNIFE_HEAD = {
+  name: 'KNIFE HEAD',      // Patrick named it
+  category: 4,             // how big and strong it is (1 to 5)
+  size: 1.3,               // extra size on top of its category (1 to 3)
+  health: 2,               // how tough it is (1 to 10)
+  color: '#4a3a5a',        // its skin color
+  bladeColor: '#e0e4ec',   // the color of the giant knife on its head
+  eyeColor: '#ffd23a',     // the color of its 4 eyes
+  claws: 4,                // claws on each hand (2 to 6)
+};
+export const GIPSY_ORION = {
+  name: 'MARK 3 GIPSY ORION', // Patrick named it: an old mech, wrecked
+  color: '#1a2a5a',        // dark blue
+  trim: '#c0c8d4',         // silver
+  glow: '#38d8ff',         // the glow of its spinning reactor
+};
+
 // THE OUTCAST (Patrick, 2026-12-06): the enemy of Team Manila. "Mechs, ships, and the last of the Tri League."
 export const OUTCAST = {
   mechs: 3,                // how many Outcast mechs drop in to fight you in mission 148 (1 to 10)
