@@ -455,6 +455,20 @@ export const GALAXY_186 = {
   crashSeconds: 4,         // how long the pod falls before it hits the ground (2 to 10)
 };
 
+// SWORD MONSTERS (Patrick): "The other Planet Ship crashes there too, but it's filled with monsters with energy swords."
+// Mission 203. Jack only has his little blaster, so keep their health low or he will be shooting all day!
+export const SWORD_MONSTERS = {
+  name: 'SWORD MONSTER',   // what they are called (give them a better name!)
+  howMany: 8,              // how many come out of the crashed ship (1 to 30)
+  atOnce: 3,               // how many can chase Jack at the same time (1 to 10)
+  health: 12,              // how tough each one is (Jack's blaster does about 0.4 a shot, 3 times more on the head)
+  damage: 12,              // how much one sword swing hurts Jack (Jack has 100)
+  speed: 16,               // how fast they run (Jack runs about 14)
+  bodyColor: '#3a4a2a',    // their scaly skin
+  hornColor: '#d8c8a0',    // horns and claws
+  eyeColor: '#ffd23a',     // their three eyes
+};
+
 export const STALKER_QUEEN = {
   name: 'STALKER QUEEN',   // her name
   size: 3,                 // how big (a normal Skull Stalker is 1, your mech is about 1.3) (1 to 6)

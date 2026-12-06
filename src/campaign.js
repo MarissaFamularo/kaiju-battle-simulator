@@ -21,8 +21,9 @@ import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { SkullStalker } from './entities/skullStalker.js';
+import { SwordMonster } from './entities/swordMonster.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186 } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186, SWORD_MONSTERS } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3817,6 +3818,58 @@ export const MISSIONS = [
     goal: (g, s) => (!s.out ? '...' : `Look around the new planet (${s.found}/${s.sites.length})`),
     done: (g, s) => s.out && s.found >= s.sites.length,
     win: 'Jack is alone on a strange orange planet in galaxy 186465P. No fuel. No radio. And those footprints were not human...',
+  },
+  // Patrick: "And the other Planet Ship crashes there too, but it's filled with monsters with energy swords."
+  {
+    title: 'The Other Ship', part: 31, pandora: true, j186: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null, endTitle: 'MONSTERS WITH ENERGY SWORDS',
+    brief: 'Jack is looking at the sky when he sees fire. The OTHER Planet Ship is falling too! Maybe somebody on it is still alive...',
+    start(g, s) {
+      const B = g.city.places.base; g.goOnFoot(); s.list = []; s.sent = 0; s.w = 0; s.phase = 'crash'; s.c = 0;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      s.jack = String(PART3.soldier || 'JACK').toUpperCase().slice(0, 20);
+      s.ship = g.makeSkyShip(B.x + 300, 1600, B.z - 3800).g; s.ship0 = s.ship.position.clone();
+      s.shipEnd = new THREE.Vector3(B.x + 100, g.city.groundAt(B.x + 100, B.z - 2500) + 40, B.z - 2500);
+      s.door = new THREE.Vector3(B.x + 100, 0, B.z - 950); s.door.y = g.city.groundAt(s.door.x, s.door.z);
+      g.debugCam = { pos: new THREE.Vector3(B.x - 40, g.city.groundAt(B.x, B.z) + 20, B.z + 60), look: s.ship0.clone() };
+      g.nav.say('m203a', `${s.jack}: What is that fire in the sky? ...No. NO. It's the other Planet Ship!`, 3, 0);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), S = SWORD_MONSTERS, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
+      if (s.phase === 'crash') {
+        const k = Math.min(1, c / 7), e = k * k;
+        s.ship.position.lerpVectors(s.ship0, s.shipEnd, e); s.ship.rotation.x = e * 0.18; s.ship.rotation.z = -e * 0.12;
+        g.debugCam.look.lerp(s.ship.position, Math.min(1, dt * 4));
+        for (let i = 0; i < 2; i++) g.fx.explosion(s.ship.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 700, 80, (Math.random() - 0.5) * 2400)), 5);
+        if (k >= 1 && !s.boom) { s.boom = c; g.shake(1.8, s.ship.position); audio.play('explosion', null, 1); for (let i = 0; i < 10; i++) g.fx.explosion(s.ship.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 900, 40, (Math.random() - 0.5) * 2800)), 8); g.hud.alert('THE OTHER PLANET SHIP CRASHED TOO', 3, true); }
+        if (s.boom && c > s.boom + 2.5) {
+          s.phase = 'walk'; g.debugCam = null; g.input.enabled = true; s.beacon = g.addBeacon(s.door.x, s.door.z, '#3a8aff');
+          g.nav.say('m203b', `${s.jack}: Maybe somebody is still alive in there. I have to go look. (Walk to the blue light at the crashed ship.)`, 3, 0);
+        }
+        return;
+      }
+      if (Math.random() < 0.4) g.fx.glow(s.ship.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 600, 150 + Math.random() * 300, (Math.random() - 0.5) * 2000)), new THREE.Color('#ff8a3a'), 200, 1.2); // it is still burning
+      const p = g.pilot;
+      if (s.phase === 'walk' && p && Math.hypot(p.pos.x - s.door.x, p.pos.z - s.door.z) < 120) {
+        s.phase = 'fight'; g.scene.remove(s.beacon); s.w = 0; audio.play('uiBig');
+        g.hud.alert('THE SHIP IS FULL OF MONSTERS!', 4, true);
+        g.nav.say('m203c', `${s.jack}: Those are not pilots. Those are MONSTERS... with ENERGY SWORDS! Shoot their heads!`, 3, 0);
+      }
+      if (s.phase === 'fight' && p) {
+        s.w -= dt; const n = Math.round(num(S.howMany, 1, 30, 8));
+        if (s.sent < n && s.w <= 0 && s.list.filter((k) => !k.dead).length < Math.round(num(S.atOnce, 1, 10, 3))) { // one jumps out of the wreck
+          s.w = 2.5; s.sent++;
+          const at = safeSpot(g, s.door.x + (Math.random() - 0.5) * 200, s.door.z - 20);
+          const k = new SwordMonster(g, { x: at.x, z: at.z, hp: num(S.health, 1, 500, 12), speed: num(S.speed, 4, 60, 16), damage: num(S.damage, 1, 100, 12), body: S.bodyColor || '#3a4a2a', bone: S.hornColor || '#d8c8a0', eye: S.eyeColor || '#ffd23a', name: String(S.name || 'SWORD MONSTER').slice(0, 30) });
+          g.kaijus.push(k); s.list.push(k);
+        }
+      }
+    },
+    goal: (g, s) => {
+      const n = Math.round(Math.max(1, Math.min(30, +SWORD_MONSTERS.howMany || 8)));
+      return s.phase === 'crash' ? '...' : s.phase === 'walk' ? 'Go to the crashed Planet Ship' : `Beat the sword monsters (${s.list.filter((k) => k.dead).length}/${n})`;
+    },
+    done: (g, s) => s.phase === 'fight' && s.sent >= Math.round(Math.max(1, Math.min(30, +SWORD_MONSTERS.howMany || 8))) && s.list.every((k) => k.dead),
+    win: 'Jack beat every monster that came out of the ship. But who were they? And how did they get onto a Planet Ship?',
   },
 ];
 
