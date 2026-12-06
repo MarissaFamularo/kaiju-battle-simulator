@@ -1624,15 +1624,32 @@ export class Game {
     this.scene.add(m.root);
     // two little stone markers with helmets on them, for the two crew who did not make it
     const stone = new THREE.MeshStandardMaterial({ color: '#8a8a90', roughness: 0.9 }), helm = new THREE.MeshStandardMaterial({ color: '#e87a2a', roughness: 0.5 });
+    let starHelm = null;
     for (const dx of [-28, -18]) {
       const g = new THREE.Group(), sy = this.city.groundAt(x + dx, z + 30);
       const st = new THREE.Mesh(new THREE.BoxGeometry(3, 5, 1.2), stone); st.position.y = 2.5; g.add(st);
       const h = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), helm); h.position.y = 5.8; g.add(h);
+      if (dx === -18) starHelm = h;
       if (dx === -18) { const star = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), new THREE.MeshBasicMaterial({ color: '#ffd23a' })); star.position.set(0, 3.2, 0.7); g.add(star); } // the old pilot's marker
       g.position.set(x + dx, sy, z + 30); this.scene.add(g);
     }
-    this.oldMech = { root: m.root, x, z };
+    this.oldMech = { root: m.root, x, z, starHelm };
+    if (this.hasOldHelmet() && this.mission && this.mission.title !== 'The Hero\'s Helmet') starHelm.visible = false; // Cooper is wearing it
     return this.oldMech;
+  }
+
+  // MISSION 140 (Patrick): "claiming his helmet". Once Cooper wears the old pilot's helmet, you see a gold visor frame.
+  hasOldHelmet() { try { return !!localStorage.getItem('kbs.p5.helmet'); } catch (e) { return false; } }
+  showVisor(on) {
+    let v = document.getElementById('visor');
+    if (!v && !on) return;
+    if (!v) {
+      v = document.createElement('div'); v.id = 'visor';
+      v.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 62%, rgba(40,28,0,0.55) 82%, rgba(10,8,0,0.92) 100%);box-shadow:inset 0 0 0 6px rgba(255,210,58,0.55), inset 0 0 40px rgba(255,210,58,0.35);';
+      const star = document.createElement('div'); star.textContent = '\u2605'; star.style.cssText = 'position:absolute;top:10px;left:50%;transform:translateX(-50%);color:#ffd23a;font-size:22px;opacity:0.8;';
+      v.appendChild(star); document.body.appendChild(v);
+    }
+    v.style.display = on ? 'block' : 'none';
   }
 
   // PLANET 4547B: "a lot of lava". Glowing lava pools on flat ground. Walking in one hurts!
@@ -2765,6 +2782,7 @@ enterRift(count = 1, unstable = false) {
     cam.aspect = window.innerWidth / window.innerHeight;
     cam.updateProjectionMatrix();
     if (this.debugCam) {
+      if (this.pilot && this.pilot.root) this.pilot.root.visible = true; // cut scenes show Cooper
       // used by automated screenshot tests
       cam.position.copy(this.debugCam.pos);
       cam.lookAt(this.debugCam.look);
@@ -2782,6 +2800,16 @@ enterRift(count = 1, unstable = false) {
         dist = CAM.dist * s; side = CAM.side * s;
         if (this.mech.dead) { dist = 160; this.view.yaw += dt * 0.2; }
       }
+      // Patrick: "Part 5 is first person." On Planet 4547B you see through Cooper's own eyes.
+      const fp = !!(this.pilot && !this.pilot.dead && this.mode === 'campaign' && this.mission && this.mission.p4547);
+      if (this.pilot && this.pilot.root) this.pilot.root.visible = !fp;
+      this.showVisor(fp && this.hasOldHelmet());
+      if (fp) {
+        this.camPivot.copy(this.pilot.pos).add(new THREE.Vector3(0, 3.6, 0));
+        this.camPos.copy(this.camPivot); cam.position.copy(this.camPos);
+        cam.lookAt(this.camPos.clone().addScaledVector(this.viewDir(), 1000));
+        this.city.followShadow(this.camPivot);
+      } else {
       this.camPivot.lerp(pivot, Math.min(1, dt * 12));
       const target = this.thirdPersonCam(this.camPivot, dist, side);
       // buildings between the camera and the player turn see-through
@@ -2795,6 +2823,7 @@ enterRift(count = 1, unstable = false) {
       cam.position.copy(this.camPos);
       cam.lookAt(this.camPos.clone().addScaledVector(this.viewDir(), 1000));
       this.city.followShadow(this.camPivot);
+      }
     } else if (this.state === 'landing') {
       this.city.followShadow(this.mech.pos);
     }
@@ -2950,6 +2979,7 @@ enterRift(count = 1, unstable = false) {
 
   stop() {
     if (this.talk) this.talk.setVisible(false);
+    this.showVisor(false);
     this.spawnMenu.close();
     this.hud.show(false);
     this.hud.clearTransient();

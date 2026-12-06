@@ -2191,7 +2191,40 @@ export const MISSIONS = [
     },
     goal: (g, s) => (s.step === 0 ? 'Follow the old signal' : s.step === 1 ? 'Look at the cockpit' : 'Done'),
     done: (g, s) => s.step === 2,
-    win: 'Goodbye, old pilot. You stopped the tripods, beat the Ultra Pod and flew the Mega Mech. Cooper will remember you. What happens next? Patrick decides...',
+    win: 'Goodbye, old pilot. You stopped the tripods, beat the Ultra Pod and flew the Mega Mech. Cooper will remember you.',
+  },
+  // 140, Patrick: "40 is claiming his helmet." Cooper takes the old pilot's helmet from the gold-star marker and wears it.
+  {
+    title: 'The Hero\'s Helmet', ...P5(),
+    brief: 'Go back to the gold-star marker, Cooper. The old pilot\'s helmet is still there. He would want someone to wear it.',
+    start(g, s) {
+      p5Start(g);
+      const p = g.pilot.pos, W = g.manilaScene.wreckAt, R = g.city.bound - 150;
+      let x = p.x + 300, z = p.z - 300;
+      for (let i = 0; i < 200; i++) {
+        const a = Math.random() * 6.28, dd = 300 + Math.random() * 200, tx = THREE.MathUtils.clamp(p.x + Math.sin(a) * dd, -R, R), tz = THREE.MathUtils.clamp(p.z + Math.cos(a) * dd, -R, R);
+        if (g.city.groundAt(tx, tz) < 4 || Math.hypot(tx - W.x, tz - W.z) < 450) continue;
+        if (g.lava && g.lava.pools.some((q) => Math.hypot(q.x - tx, q.z - tz) < q.r + 60)) continue;
+        if ([[40, 0], [-40, 0], [0, 40], [0, -40]].some(([ox, oz]) => g.city.groundAt(tx + ox, tz + oz) < 4)) continue;
+        x = tx; z = tz; break;
+      }
+      g.placeOldMech(x, z);
+      s.star = { x: x - 18, z: z + 30 }; s.beacon = g.addBeacon(s.star.x, s.star.z, '#ffd23a'); s.hold = 0; s.got = false;
+    },
+    tick(g, s, dt) {
+      const p = g.pilot; if (!p || p.dead || s.got) return;
+      const d = Math.hypot(p.pos.x - s.star.x, p.pos.z - s.star.z);
+      if (d < 12) { s.hold += dt; if (s.hold < dt * 1.5) g.nav.say('helm1', 'This is his marker. Take the helmet, Cooper. Stay here a moment...', 3, 0); } else s.hold = 0;
+      if (s.hold > 2.5) {
+        s.got = true; g.scene.remove(s.beacon); if (g.oldMech && g.oldMech.starHelm) g.oldMech.starHelm.visible = false;
+        try { localStorage.setItem('kbs.p5.helmet', '1'); } catch (e) { /* storage blocked */ }
+        g.hud.alert('YOU CLAIMED THE HERO\'S HELMET!', 5, true);
+        g.nav.say('helm2', 'You put it on. A gold visor, and a gold star on top. Now you see the world the way he did. Wear it well, Cooper.', 3, 0);
+      }
+    },
+    goal: (g, s) => (s.got ? 'Done' : 'Go to the gold-star marker'),
+    done: (g, s) => !!s.got,
+    win: 'Cooper wears the hero\'s helmet now. What happens next? Patrick decides...',
   },
 ];
 
