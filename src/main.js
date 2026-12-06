@@ -16,7 +16,7 @@ import { AlienMessage } from './scenes/alienMessage.js';
 import { VentureScene } from './scenes/venture.js';
 import { CorruptedScene } from './scenes/corrupted.js';
 import { LegionScene } from './scenes/legion.js';
-import { MISSIONS } from './campaign.js';
+import { MISSIONS, markPlayed } from './campaign.js';
 import { Game } from './game.js';
 import { audio } from './audio.js';
 
@@ -174,7 +174,7 @@ class App {
       if (this.game.mode === 'campaign') { // "NEXT MISSION"
         show('end', false);
         this.game.stop();
-        this.hangar.settings.mission = Math.min(this.game.missionIdx + 1, 99);
+        this.hangar.settings.mission = Math.min(this.game.missionIdx + 1, MISSIONS.length - 1); // was capped at 99, which sent Patrick back to mission 100 every time
         this.hangar.refreshUI();
         this.launch();
         return;
@@ -203,6 +203,7 @@ class App {
     // chapter 2 modes open with the invasion story the first time, then a short drop
     // a mission with its own opening scene (part 4: the funny sneak into the core)
     const mis = this.hangar.settings.mode === 'campaign' ? MISSIONS[this.hangar.settings.mission || 0] : null;
+    if (mis) markPlayed(this.hangar.settings.mission || 0); // a mission you have played is not a ??? surprise any more
     if (mis && mis.cutscene === 'sneak') {
       this.state = 'outro';
       this.cine = this.sneak;
