@@ -430,3 +430,10 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Patrick: Part 5 ENDS at mission 148 (it was planned as 21 missions to 157; he chose to end it). Part 6 starts at mission 149.
 - Part 6 GROUND ZERO starts at mission 149 (Patrick): Cooper at the Team Manila base hears an unknown roar, sees a new kaiju, KNIFE HEAD (knife-blade head, 4 claws, tail, 4 eyes, 2 legs; numbers in KNIFE_HEAD), and the wreck of the MARK 3 GIPSY ORION (Patrick's name; our own design: dark blue + silver, spinning Reactor Core chest; GIPSY_ORION). Lore: the Mark 3 sealed the Breach before the last kaiju were killed.
 - Patrick's fix: Knife Head's knife is the same color as its skin, points forward, and blends into the head.
+
+## Part 6, mission 150: The Live Event (Patrick, 2026-12-06)
+"A portal opens and the Earth was scattered across different realities... KBS Infinite: new stuff, new worlds, that starts with a live event." "We get sucked in and Titan X fights us, and at the end all the friendly aliens go into the Zero Point... and then KBS Infinite."
+- A portal tears open over the base and sucks Cooper's mech in (cut scene).
+- Inside: purple sky with floating pieces of Earth. TITAN X attacks: Patrick said it is "a mech", so it is an evil giant black mech (reuses OutcastMech code, boss mode) with a glowing X on its chest and glowing horns.
+- When Titan X falls, the Zero Point appears (a tiny bright particle holding infinity). The Kree-Lin friends walk into it, it opens, and the screen says KBS INFINITE.
+- Patrick's numbers: LIVE_EVENT in src/patrick.js. Picture: docs/pictures/titan-x.jpg

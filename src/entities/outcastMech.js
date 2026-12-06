@@ -9,25 +9,25 @@ import { audio } from '../audio.js';
 
 const NAMES = ['Grudge', 'Rust', 'Scorch', 'Viper', 'Brute', 'Wrath', 'Cinder', 'Havoc', 'Spite', 'Rancor'];
 let nameIdx = 0;
-const SPEED = 26, SHOOT = 230, SEE = 1400;
+const SPEED = 26, SHOOT = 230, SEE = 2400;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
 export class OutcastMech {
-  constructor(game, { x = 0, z = 0, hp = 900, color = '#b8202a', fall = true }) {
+  constructor(game, { x = 0, z = 0, hp = 900, color = '#b8202a', fall = true, frame: pick = null, size = 0.85, name = null, glow = '#ff3a1a', boss = false }) {
     this.game = game;
     this.isTripod = true;   // an enemy machine: the radar draws a triangle, and kaiju scans skip it
     this.isOutcast = true;
     this.type = 'outcastMech';
     this.spec = { name: 'Outcast Mech' };
     this.cat = 3;
-    this.name = `Outcast ${NAMES[nameIdx++ % NAMES.length]}`;
-    const frames = ['scout', 'ranger', 'titan'], frame = frames[Math.floor(Math.random() * frames.length)];
-    this.sc = 0.85 * FRAMES[frame].scale / FRAMES.scout.scale;
-    this.model = buildMech({ primary: color, accent: '#1a1a1e', glow: '#ff3a1a', frame, left: 'laser', right: frame === 'titan' ? 'cannon' : 'laser', head: 'visor', chest: 'standard' });
+    this.name = name || `Outcast ${NAMES[nameIdx++ % NAMES.length]}`; this.boss = boss; this.glow = glow;
+    const frames = ['scout', 'ranger', 'titan'], frame = pick || frames[Math.floor(Math.random() * frames.length)];
+    this.sc = size * FRAMES[frame].scale / FRAMES.scout.scale;
+    this.model = buildMech({ primary: color, accent: '#1a1a1e', glow, frame, left: 'laser', right: frame === 'titan' ? 'cannon' : 'laser', head: 'visor', chest: 'standard' });
     this.model.root.scale.setScalar(this.sc);
     this.root = this.model.root;
     game.scene.add(this.root);
-    this.maxHp = this.hp = hp * (frame === 'titan' ? 1.4 : frame === 'ranger' ? 1.15 : 1);
+    this.maxHp = this.hp = boss ? hp : hp * (frame === 'titan' ? 1.4 : frame === 'ranger' ? 1.15 : 1);
     this.radius = 9 * this.sc; this.height = 56 * this.sc; this.scale = 1;
     this.pos = new THREE.Vector3(x, game.city.groundAt(x, z), z);
     this.vel = new THREE.Vector3();
@@ -97,8 +97,8 @@ export class OutcastMech {
     const from = mz ? mz.getWorldPosition(new THREE.Vector3()) : this.pos.clone().setY(this.pos.y + 40 * this.sc);
     const aim = T === g.pilot ? T.pos.clone().setY(T.pos.y + 2) : T.pos.clone().setY(T.pos.y + 34 * (T.scale || 1));
     aim.x += (Math.random() - 0.5) * 10; aim.y += (Math.random() - 0.5) * 8; aim.z += (Math.random() - 0.5) * 10;
-    g.projectiles.fire({ pos: from, dir: aim.sub(from).normalize(), speed: 520, damage: 14, owner: 'kaiju', src: this, color: '#ff3a1a', size: 9, radius: 3, smash: 0.3, life: 2.5 });
-    g.fx.glow(from, new THREE.Color('#ff3a1a'), 22, 0.1);
+    g.projectiles.fire({ pos: from, dir: aim.sub(from).normalize(), speed: 520, damage: this.boss ? 22 : 14, owner: 'kaiju', src: this, color: this.glow, size: this.boss ? 14 : 9, radius: this.boss ? 5 : 3, smash: 0.3, life: 2.5 });
+    g.fx.glow(from, new THREE.Color(this.glow), 22, 0.1);
     audio.play('laser', this.pos, 0.5);
   }
 
@@ -118,6 +118,7 @@ export class OutcastMech {
     g.stats.kills++;
     if (g.fieldRepair) g.fieldRepair();
     g.hud.alert(`${this.name.toUpperCase()} DESTROYED`, 3);
+    if (this.boss) { g.fx.explosion(this.hitCache[1].p.clone(), 2); g.shake(1.6, this.pos); return; }
     g.nav.say('outcastKill', [`${this.name} is down! The pilot ejected and ran away.`, 'One less Outcast mech!', `${this.name} is scrap metal now. Team Manila wins this one!`][Math.floor(Math.random() * 3)], 3, 0);
     audio.play('uiBig');
   }

@@ -18,7 +18,7 @@ import { TRIPODS } from './config.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2420,6 +2420,59 @@ export const MISSIONS = [
     done: (g, s) => !!(s.k && s.k.dead && s.step >= 1),
     failed: () => null,
     win: 'KNIFE HEAD IS DOWN! But where did it come from... and who piloted the Mark 3 Gipsy Orion? Part 6 has only just begun.',
+  },
+  // 150, THE LIVE EVENT (Patrick): "A portal opens and the Earth was scattered across different realities, so KBS
+  // Infinite: new stuff, new worlds, that starts with a live event. Everything we have done goes to this moment."
+  // "We get sucked in and Titan X fights us, and at the end all the friendly aliens go into the Zero Point, a particle
+  // that is an infinite, and then KBS INFINITE."
+  {
+    title: 'The Live Event', part: 23, pandora: true, p4547: true, needsMech: true, scouts: 0, startAt: (g) => g.city.places.base,
+    brief: 'LIVE EVENT! Everything you have done (the kaiju, the tripods, Starzilla, King Storm, Unkhon, the Outcast, Knife Head) has led to THIS moment. Something is happening to the sky over the base...',
+    start(g, s) {
+      g.placeManilaWreck();
+      s.step = 0; s.t = 0;
+      g.startLiveEvent();
+    },
+    tick(g, s, dt) {
+      s.t += dt; const L = g.liveEvent;
+      if (s.step === 0 && L && L.phase === 'inside' && L.t > 4) { s.step = 1; s.titan = g.spawnTitanX(); }
+      if (s.step === 1 && s.titan && s.titan.dead) { // THE ZERO POINT
+        s.step = 2; s.t = 0;
+        const m = g.mech.pos, a = g.view.yaw;
+        s.zp = new THREE.Vector3(m.x + Math.sin(a) * 350, 0, m.z + Math.cos(a) * 350); s.zp.y = g.city.groundAt(s.zp.x, s.zp.z) + 60;
+        s.ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }));
+        s.ball.position.copy(s.zp); s.ball.scale.setScalar(1); g.scene.add(s.ball);
+        s.halo = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#c8f0ff', transparent: true, opacity: 0.35, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+        s.halo.position.copy(s.zp); g.scene.add(s.halo);
+        const n = Math.max(1, Math.min(6, Math.round(+LIVE_EVENT.friends) || 3));
+        s.friends = []; for (let i = 0; i < n; i++) s.friends.push(g.spawnKreeFriend());
+        g.hud.alert('THE ZERO POINT!', 5, true);
+        g.nav.say('zp1', 'Titan X is beaten! Look... a tiny bright light: the ZERO POINT. It is a particle that holds INFINITY inside it. And our friends, the Kree-Lin, are walking toward it...', 3, 0);
+        g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+        g.debugCam = { pos: g.mech.pos.clone().add(new THREE.Vector3(-Math.sin(a) * 120, 110, -Math.cos(a) * 120)), look: s.zp.clone() };
+      }
+      if (s.step === 2) {
+        const pulse = 18 + Math.sin(s.t * 6) * 4 + s.t * 3; s.ball.scale.setScalar(pulse); s.halo.scale.setScalar(pulse * 2.4);
+        if (Math.random() < 0.6) g.fx.glow(s.zp.clone().add(new THREE.Vector3((Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120)), new THREE.Color('#c8f0ff'), 14, 0.5);
+        if (s.t > 2) for (const f of s.friends) { // they walk into the Zero Point and are gone in a flash
+          if (f.removeMe || f.emerging) continue;
+          const d = Math.hypot(s.zp.x - f.pos.x, s.zp.z - f.pos.z);
+          f.pos.x += (s.zp.x - f.pos.x) / Math.max(1, d) * 70 * dt; f.pos.z += (s.zp.z - f.pos.z) / Math.max(1, d) * 70 * dt; f.vel && f.vel.set(0, 0, 0);
+          if (d < 40) { f.removeMe = true; f.dead = true; g.fx.flash(s.zp, '#ffffff', 20000, 0.6); g.fx.ring(s.zp, 10, 160, 0.8, '#c8f0ff', 0.9); audio.play('uiBig'); }
+        }
+        if (!s.allIn && s.t > 2 && s.friends.every((f) => f.removeMe)) { s.allIn = true; s.tEnd = s.t; g.nav.say('zp2', 'They are all inside... and the Zero Point is OPENING. Everything, forever. Welcome to...', 3, 0); }
+        if (s.t > 30 && !s.allIn) { s.allIn = true; s.tEnd = s.t; for (const f of s.friends) { f.removeMe = true; f.dead = true; } }
+        if (s.allIn && s.t > s.tEnd + 3 && !s.infinite) {
+          s.infinite = true; s.ball.scale.setScalar(4000); s.ball.material.color.set('#ffffff');
+          g.fx.flash(s.zp, '#ffffff', 200000, 2); audio.play('explosion', null, 1.6); g.shake(2);
+          g.hud.alert('KBS INFINITE', 8, true);
+        }
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? 'Live event!' : s.step === 1 ? `Beat ${s.titan ? s.titan.name : 'TITAN X'}!` : 'The Zero Point...'),
+    done: (g, s) => !!(s.infinite && s.t > s.tEnd + 5),
+    failed: () => null,
+    win: 'K B S   I N F I N I T E. The Zero Point opened, and every reality is connected now. New worlds, new stuff... and it never ends. Patrick decides what comes next.',
   },
 ];
 

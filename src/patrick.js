@@ -266,6 +266,19 @@ export const GIPSY_ORION = {
   glow: '#38d8ff',         // the glow of its spinning reactor
 };
 
+// THE LIVE EVENT (Patrick, 2026-12-06): "A portal opens and the Earth was scattered across different realities."
+// "We get sucked in and Titan X fights us, and at the end all the friendly aliens go into the Zero Point, a particle
+// that is an infinite, and then KBS INFINITE."
+export const LIVE_EVENT = {
+  titanName: 'TITAN X',    // the boss inside the portal
+  titanColor: '#1a1a24',   // Titan X's armor (it is an evil GIANT mech!)
+  xColor: '#ff2a5a',       // the glowing X on its chest
+  titanSize: 2.5,          // how many times bigger than an Outcast mech (1 to 4)
+  titanHealth: 3,          // how tough Titan X is (1 to 10)
+  portalColor: '#b07dff',  // the portal's color
+  friends: 3,              // how many friendly aliens walk into the Zero Point (1 to 6)
+};
+
 // THE OUTCAST (Patrick, 2026-12-06): the enemy of Team Manila. "Mechs, ships, and the last of the Tri League."
 export const OUTCAST = {
   mechs: 3,                // how many Outcast mechs drop in to fight you in mission 148 (1 to 10)

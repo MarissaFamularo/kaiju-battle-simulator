@@ -25,7 +25,7 @@ import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
 import { TalkMenu } from './ui/talk.js';
-import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
+import { GALAXY, KREE_LIN, SPACE_BASE, BLACK_HOLE, HUNDUN, HUNDUN_MAP, RING_MOON, PLANET_4547B, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, ANTI_RING, HUNGRY, GIANT, REALITY, STARZILLA, DRAGON, LIGHTNING, SPIDER, NEW_PLANET } from './patrick.js';
 
 const $ = (id) => document.getElementById(id);
 const LAND = new THREE.Vector3(0, 0, 60);
@@ -65,7 +65,7 @@ export class Game {
     this.scouts = new Scouts(this); // friendly scout Jaegers
     this.camps = kind === 'wasteland' ? new Camps(this) : null; // survivor camps and bunkers
     this.kaijus = [];
-    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
+    this.sky = null; this.shieldDome = null; this.shieldDown = false; this.rift = null; this.riftK = 0; this.moonEye = null; this.moonBall = null; this.moonAwake = 0; this.moonBits = null; this.moonGone = false; this.planets = null; this.starEyes = null; this.galaxyDisc = null; this.blackHole = null; this.spaceB = []; this.ring = null; this.nova = null; this.labAt = null; this.novaAt = null; this.newEarthG = null; this.giant = null; this.formingPlanet = null; this.eyeScene = null; this.breakout = null; this.crashScene = null; this.manilaScene = null; this.fleetFall = null; this.oldMech = null; this.orionWreck = null; this.liveEvent = null; this.lifebridge = null; this.lava = null; this.iceScene = null; this.debugCam = null; this.capShips = null; this.portal = null; this.flyingHead = null; this.mechHeadTrophy = null; this.dragonHeadTrophy = null;
     this.warnings = [];
     this.mech = null;
     this.pilot = null;
@@ -1705,6 +1705,81 @@ export class Game {
 
   // MISSION 141 (Patrick): "Patrick will come back to life in the Lifebridge 3000." A machine from the SS Manila's
   // medical bay. The hero's helmet remembers him, and the Lifebridge builds him back from that memory.
+  // THE LIVE EVENT (Patrick): a portal opens over the base, Cooper's mech gets SUCKED IN, and on the other side the
+  // Earth is in pieces, floating across different realities. Titan X is waiting. (The mission drives the phases.)
+  startLiveEvent() {
+    const L = LIVE_EVENT, m = this.mech, col = (c, d) => { try { return '#' + new THREE.Color(c).getHexString(); } catch (e) { return d; } };
+    const pc = col(L.portalColor, '#b07dff');
+    const g = new THREE.Group(); g.position.set(m.pos.x, m.pos.y + 650, m.pos.z); g.rotation.x = Math.PI / 2;
+    const noFog = { fog: false, depthWrite: false };
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(320, 40, 12, 60), new THREE.MeshBasicMaterial({ color: pc, ...noFog })); g.add(ring);
+    const swirl = new THREE.Mesh(new THREE.CircleGeometry(300, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, ...noFog })); g.add(swirl);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(200, 5), new THREE.MeshBasicMaterial({ color: pc, transparent: true, opacity: 0.6, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, ...noFog })); inner.position.z = -1; g.add(inner);
+    g.scale.setScalar(0.01); this.scene.add(g);
+    this.input.enabled = false; this.input.keys.clear(); if (this.input.buttons) this.input.buttons.clear();
+    this.debugCam = { pos: m.pos.clone().add(new THREE.Vector3(-120, 60, -120)), look: g.position.clone() };
+    this.liveEvent = { t: 0, phase: 'open', g, swirl, inner, pc, from: m.pos.clone() };
+    audio.play('alarm'); this.shake(1);
+    this.hud.alert('LIVE EVENT: THE SKY IS TEARING OPEN!', 5, true);
+    this.nav.say('live1', 'Cooper... look UP! A PORTAL! It is pulling everything in. Hold on!', 3, 0);
+  }
+  updateLiveEvent(dt) {
+    const s = this.liveEvent, m = this.mech; s.t += dt;
+    s.g.rotation.z += dt * 0.6; s.swirl.rotation.z -= dt * 2.5; s.inner.rotation.z += dt * 4;
+    if (s.phase === 'open') {
+      s.g.scale.setScalar(Math.min(1, s.t / 3));
+      for (let i = 0; i < 3; i++) { const a = Math.random() * 6.28, r = 300 * s.g.scale.x; this.fx.glow(s.g.position.clone().add(new THREE.Vector3(Math.cos(a) * r, (Math.random() - 0.5) * 30, Math.sin(a) * r)), new THREE.Color(s.pc), 40, 0.6); }
+      for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, d = 40 + Math.random() * 300; this.fx.glow(new THREE.Vector3(m.pos.x + Math.cos(a) * d, m.pos.y + Math.random() * 40, m.pos.z + Math.sin(a) * d), new THREE.Color('#c4c4d0'), 10, 1.2, new THREE.Vector3(0, 200 + Math.random() * 200, 0)); } // the ground is lifting up!
+      if (s.t > 4) { s.phase = 'suck'; s.t = 0; m.root.visible = false; this.hud.alert('WE ARE GETTING SUCKED IN!', 3, true); this.nav.say('live2', 'AAAAH! We are going in!', 3, 0); audio.play('thunder', null, 1.4); }
+    } else if (s.phase === 'suck') { // the camera (and Cooper) fly up into the portal, spinning
+      const k = Math.min(1, s.t / 3.2);
+      const up = s.from.clone().lerp(s.g.position, k * k);
+      this.debugCam.pos.copy(up).add(new THREE.Vector3(Math.cos(s.t * 3) * 30 * (1 - k), -20, Math.sin(s.t * 3) * 30 * (1 - k)));
+      this.debugCam.look.copy(s.g.position).add(new THREE.Vector3(0, 100, 0));
+      for (let i = 0; i < 4; i++) this.fx.glow(this.debugCam.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 120, 40 + Math.random() * 80, (Math.random() - 0.5) * 120)), new THREE.Color(Math.random() < 0.5 ? s.pc : '#ffffff'), 16, 0.3);
+      if (s.t > 3.2) {
+        s.phase = 'inside'; s.t = 0;
+        this.fx.flash(this.debugCam.pos, '#ffffff', 90000, 1.2); audio.play('explosion', null, 1);
+        this.scene.remove(s.g);
+        this.enterPandora('#3a1a6a', true); // the air on the other side of the portal
+        this.placeEarthChunks();
+        this.debugCam = null; m.root.visible = true; this.input.enabled = true;
+        this.hud.alert('WHERE ARE WE?!', 4, true);
+        this.nav.say('live3', 'We are... somewhere else. Look at the sky: those are PIECES OF EARTH, floating across different realities! Wait. Something BIG is here with us...', 3, 0);
+      }
+    }
+  }
+  // pieces of Earth floating in the sky: rock islands with grass and little buildings on top
+  placeEarthChunks() {
+    const m = this.mech.pos, mats = { rock: new THREE.MeshStandardMaterial({ color: '#6a5a4a', roughness: 0.9 }), grass: new THREE.MeshStandardMaterial({ color: '#4a9a3a', roughness: 0.9 }), bld: new THREE.MeshStandardMaterial({ color: '#9aa4b4', roughness: 0.6 }) };
+    for (let i = 0; i < 10; i++) {
+      const g = new THREE.Group(), a = i * 0.63 + Math.random() * 0.3, d = 500 + Math.random() * 1100, r = 40 + Math.random() * 90;
+      const rock = new THREE.Mesh(new THREE.ConeGeometry(r, r * 1.6, 7), mats.rock); rock.rotation.x = Math.PI; rock.position.y = -r * 0.8; g.add(rock);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 6, 7), mats.grass); g.add(top);
+      for (let b = 0; b < 3 + Math.floor(Math.random() * 4); b++) { const h = 10 + Math.random() * 40; const bl = new THREE.Mesh(new THREE.BoxGeometry(10 + Math.random() * 10, h, 10 + Math.random() * 10), mats.bld); bl.position.set((Math.random() - 0.5) * r, h / 2 + 3, (Math.random() - 0.5) * r); g.add(bl); }
+      g.position.set(m.x + Math.cos(a) * d, m.y + 250 + Math.random() * 600, m.z + Math.sin(a) * d); g.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4);
+      this.scene.add(g);
+    }
+  }
+  // TITAN X (Patrick): "A mech." An evil GIANT mech, much bigger than yours, with a glowing X on its chest.
+  // It is built from the same code as the Outcast mechs; only its numbers are different. That is reusing code!
+  spawnTitanX() {
+    const L = LIVE_EVENT, m = this.mech, a = this.view.yaw + (Math.random() - 0.5), d = 420, B = this.city.bound - 150;
+    const col = (c, d2) => { try { return '#' + new THREE.Color(c).getHexString(); } catch (e) { return d2; } };
+    const x = THREE.MathUtils.clamp(m.pos.x + Math.sin(a) * d, -B, B), z = THREE.MathUtils.clamp(m.pos.z + Math.cos(a) * d, -B, B);
+    const size = Math.max(1, Math.min(4, +L.titanSize || 2.5)), xc = col(L.xColor, '#ff2a5a');
+    const k = new OutcastMech(this, { x, z, frame: 'titan', size, boss: true, glow: xc, color: col(L.titanColor, '#1a1a24'),
+      hp: Math.round(1200 * Math.max(1, Math.min(10, +L.titanHealth || 3))), name: String(L.titanName || 'TITAN X').slice(0, 30).toUpperCase() });
+    k.spec = { name: k.name }; k.cat = 5;
+    const xm = new THREE.MeshStandardMaterial({ color: '#000', emissive: xc, emissiveIntensity: 4 });
+    for (const r of [0.75, -0.75]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 16, 1.2), xm); bar.position.set(0, 7, 6.9); bar.rotation.z = r; k.model.j.chest.add(bar); } // the glowing X
+    for (const s2 of [-1, 1]) { const horn = new THREE.Mesh(new THREE.ConeGeometry(1.2, 7, 6), xm); horn.position.set(s2 * 3, 7, 0); horn.rotation.z = -s2 * 0.5; k.model.j.head.add(horn); } // two glowing horns
+    this.kaijus.push(k);
+    this.hud.alert(`${k.name} IS HERE!`, 5, true);
+    this.nav.say('titanx', `That is ${k.name}! An evil GIANT MECH, way bigger than us! Shoot the head, that is its cockpit!`, 3, 0);
+    return k;
+  }
+
   // PART 6 (Patrick): the wreck of the MARK 3 GIPSY ORION. Our own design: dark blue and silver, with the spinning
   // Reactor Core chest from the hangar ("a spinning disk like that part in the hangar"). It still spins slowly.
   placeOrionWreck(x, z) {
@@ -2446,6 +2521,7 @@ enterRift(count = 1, unstable = false) {
       if (this.fleetFall) this.updateFleetFall(rawDt);
       if (this.lifebridge) this.updateLifebridge(rawDt);
       if (this.orionWreck) this.updateOrionWreck(rawDt);
+      if (this.liveEvent) this.updateLiveEvent(rawDt);
       if (this.oldMech && Math.random() < 0.3) this.fx.glow(new THREE.Vector3(this.oldMech.x + (Math.random() - 0.5) * 30, this.city.groundAt(this.oldMech.x, this.oldMech.z) + 10 + Math.random() * 60, this.oldMech.z + (Math.random() - 0.5) * 30), new THREE.Color('#5a5a62'), 30, 1.2); // smoke
       if (this.talk && this.mission && this.mission.p4547 && this.input.pressed('KeyT')) this.talk.toggle(); // part 5: the SS Manila crash
       if (this.lava) this.updateLava(rawDt); // part 4: the escape pod crash
