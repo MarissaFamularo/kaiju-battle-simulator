@@ -1719,12 +1719,54 @@ export class Game {
       if (!o.isInstancedMesh && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count < 200000) { const w = new THREE.Mesh(o.geometry, lines); w.matrixAutoUpdate = false; add.push([o, w]); }
     });
     for (const [o, w] of add) o.add(w);
+    const c = this.city; // smashed buildings get rebuilt: make the rebuilt ones hologram too
+    if (c.wallMats && c.rebuildTile) {
+      c.wallMats = c.wallMats.map(() => holo); c.roofMat = holo;
+      const rb = c.rebuildTile.bind(c);
+      c.rebuildTile = (t) => { rb(t); for (const m of t.meshes) { const w = new THREE.Mesh(m.geometry, lines); w.matrixAutoUpdate = false; m.add(w); } };
+    }
     this.scene.background = new THREE.Color('#020810'); this.scene.fog = new THREE.Fog('#020810', 300, 2200);
     if (this.city.sky) this.city.sky.visible = false;
     const d = document.createElement('div'); d.id = 'kbs-sim';
     d.style.cssText = 'position:fixed;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(56,216,255,.05) 0 2px,transparent 2px 5px)';
     d.innerHTML = '<div style="position:absolute;left:18px;bottom:110px;font:700 16px system-ui;letter-spacing:4px;color:#38d8ff;text-shadow:0 0 8px #38d8ff">SIMULATION</div>';
     document.body.append(d);
+  }
+
+  // TRAINING 3 (Patrick: "weapons"): a hologram target. It has the same shape as a tripod (pos, hitCache,
+  // takeDamage...), so every weapon, the aim and the radar already know how to hit it. The bullseye is a weak spot.
+  spawnHoloTarget(x, z, high = false) {
+    const g = this, gy = this.city.groundAt(x, z), H = high ? 70 : 34;
+    const root = new THREE.Group(); root.position.set(x, gy, z);
+    const glow = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#38d8ff', emissiveIntensity: 1.6 });
+    const red = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ff3a5a', emissiveIntensity: 2.2 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.5, H, 8), glow); pole.position.y = H / 2; root.add(pole);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 2, 24), glow); disc.rotation.x = Math.PI / 2; disc.position.y = H + 8; root.add(disc);
+    const eye = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 2.6, 20), red); eye.rotation.x = Math.PI / 2; eye.position.y = H + 8; root.add(eye);
+    this.scene.add(root);
+    const c = new THREE.Vector3(x, gy + H + 8, z);
+    const t = {
+      isTripod: true, spec: { name: 'Hologram Target' }, name: 'Target', type: 'holoTarget', cat: 1,
+      pos: new THREE.Vector3(x, gy, z), root, radius: 12, height: H + 20, scale: 1, hp: 60, maxHp: 60,
+      dead: false, emerging: false, removeMe: false, revealed: true, friendly: false, deadT: 0,
+      hitCache: [{ p: c.clone(), r: 12, weak: false }, { p: c.clone(), r: 5, weak: true, name: 'BULLSEYE' }, { p: new THREE.Vector3(x, gy + H / 2, z), r: 4, weak: false }],
+      update(dt) { if (!t.dead) { root.rotation.y += dt * 1.2; return; } t.deadT += dt; root.scale.setScalar(Math.max(0.01, 1 - t.deadT * 3)); if (t.deadT > 0.4) t.removeMe = true; },
+      takeDamage(amount, point) {
+        if (t.dead) return; t.hp -= amount; if (point) g.fx.sparks(point, 8);
+        if (t.hp <= 0) { t.dead = true; g.fx.ring(c, 4, 60, 0.6, '#38d8ff', 0.9); g.fx.flash(c, '#38d8ff', 8000, 0.3); audio.play('uiBig'); }
+      },
+      remove() { g.scene.remove(root); },
+    };
+    t.root.rotation.y = Math.random() * 6;
+    this.kaijus.push(t);
+    return t;
+  }
+  // TRAINING 5 (Patrick: "battling kaiju"): a kaiju made of light. It fights like a real one.
+  holoKaiju(k) {
+    const m = new THREE.MeshStandardMaterial({ color: '#0a3a5a', emissive: '#38d8ff', emissiveIntensity: 0.5, transparent: true, opacity: 0.78, roughness: 0.6 });
+    k.root.traverse((o) => { if (o.isMesh) o.material = m; });
+    k.name = 'HOLO ' + k.name;
+    return k;
   }
 
   // KBS INFINITE WORLD 1 (Patrick): a GIANT WALL that keeps the kaiju out of the city. Built from many blocks, so a

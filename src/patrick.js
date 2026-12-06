@@ -278,6 +278,9 @@ export const HARDIN = {
   // Training 2, "running on walls" (Patrick)
   wallRunHeight: 40, // how high up the wall you run (10 to 80)
   wallRunSpeed: 12,  // how fast you must be going to stick to a wall (5 to 30)
+  targets: 8,        // Training 3, weapons: how many hologram targets (3 to 20)
+  gates: 8,          // Training 4, movement: how many gates to run through (3 to 15)
+  holoKaiju: 4,      // Training 5, battling kaiju: how many hologram kaiju (1 to 10)
 };
 
 // KBS INFINITE, WORLD 1 (Patrick, 2026-12-06): "Very great graphics, and a giant wall that keeps the kaiju out.

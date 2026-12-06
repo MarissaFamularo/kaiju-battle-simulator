@@ -2688,6 +2688,111 @@ export const MISSIONS = [
     failed: () => null,
     win: 'TRAINING 2 COMPLETE! Hardin Walker can run on walls. Three more lessons to go.',
   },
+  // 154, TRAINING 3: WEAPONS (Patrick: "weapons"). Hologram targets pop up around you. Some are close (good for the
+  // sword), some are far and high (good for the cannon). Hit the red bullseye for triple damage.
+  {
+    title: 'Training 3: Weapons', part: 25, infinite: true, sim: true, scouts: 0,
+    brief: 'Training 3, in the simulator: WEAPONS. Hologram targets will pop up all around you. Use your sword on the close ones and your cannon on the far ones. Hit the red bullseye for triple damage!',
+    start(g, s) {
+      g.placeGiantWall(-900); g.simLook();
+      s.n = Math.round(Math.max(3, Math.min(20, +HARDIN.targets || 8))); s.made = 0; s.next = 0; s.list = []; s.step = 0;
+      g.nav.say('tw1', 'Weapons training, Hardin. Targets are coming up. Close ones: sword. Far ones: cannon. Aim for the red bullseye!', 3, 0);
+    },
+    tick(g, s, dt) {
+      if (s.step === 1) { s.t2 += dt; return; }
+      s.next -= dt;
+      if (s.made < s.n && s.next <= 0 && s.list.filter((t) => !t.dead).length < 3) {
+        const m = g.mech.pos, far = s.made % 2 === 1, a = g.view.yaw + (Math.random() - 0.5) * 1.6, d = far ? 260 + Math.random() * 120 : 60 + Math.random() * 30;
+        s.list.push(g.spawnHoloTarget(m.x + Math.sin(a) * d, m.z + Math.cos(a) * d, far)); s.made++; s.next = 1.5;
+        g.hud.alert(far ? 'FAR TARGET: USE THE CANNON' : 'CLOSE TARGET: USE THE SWORD', 2);
+      }
+      const hit = s.list.filter((t) => t.dead).length;
+      if (hit >= s.n) { s.step = 1; s.t2 = 0; g.hud.alert('ALL TARGETS HIT!', 3, true); g.nav.say('tw2', 'Every target down! You know your weapons, Hardin.', 3, 0); }
+    },
+    goal: (g, s) => (s.step === 0 ? `Targets hit ${s.list.filter((t) => t.dead).length} / ${s.n}` : 'Training done!'),
+    done: (g, s) => s.step === 1 && s.t2 > 3,
+    failed: () => null,
+    win: 'TRAINING 3 COMPLETE! Hardin Walker knows how to use every weapon. Two more lessons to go.',
+  },
+  // 155, TRAINING 4: MOVEMENT (Patrick: "movement"). Run through glowing gates, one after another, and JUMP over the
+  // red hologram barriers (Space). The clock shows how fast you did it.
+  {
+    title: 'Training 4: Movement', part: 25, infinite: true, sim: true, scouts: 0,
+    brief: 'Training 4, in the simulator: MOVEMENT. Run through the glowing gates in order. Red barriers block the road: JUMP over them with Space. Sprint with Shift to go faster!',
+    start(g, s) {
+      g.placeGiantWall(-900); g.simLook();
+      const n = Math.round(Math.max(3, Math.min(15, +HARDIN.gates || 8)));
+      const path = [[0, -110], [0, -330], [220, -330], [440, -330], [440, -110], [440, 110], [220, 110], [0, 110], [-220, 110], [-220, -110], [-220, -330], [-440, -330], [-440, -550], [-220, -550], [0, -550]];
+      const gm = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#7dff7a', emissiveIntensity: 1.8 });
+      s.gates = path.slice(0, n).map(([x, z], i) => {
+        const r = new THREE.Mesh(new THREE.TorusGeometry(26, 2.5, 8, 32), i === 0 ? gm : gm.clone());
+        const [px, pz] = i ? path[i - 1] : [0, 60]; r.rotation.y = Math.atan2(x - px, z - pz);
+        r.position.set(x, g.city.groundAt(x, z) + 28, z); g.scene.add(r); return { x, z, r };
+      });
+      for (const gt of s.gates.slice(1)) gt.r.material.emissiveIntensity = 0.3;
+      // red barriers you must jump: half-way between some gates
+      const bm = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ff3a5a', emissiveIntensity: 1.6, transparent: true, opacity: 0.8 });
+      s.bars = [];
+      for (let i = 1; i < s.gates.length; i += 2) {
+        const A = i ? s.gates[i - 1] : { x: 0, z: 60 }, B = s.gates[i], x = (A.x + B.x) / 2, z = (A.z + B.z) / 2;
+        const along = Math.abs(B.x - A.x) > Math.abs(B.z - A.z) ? 'x' : 'z';
+        const b = new THREE.Mesh(new THREE.BoxGeometry(along === 'x' ? 4 : 40, 9, along === 'x' ? 40 : 4), bm);
+        b.position.set(x, g.city.groundAt(x, z) + 4.5, z); g.scene.add(b); s.bars.push({ x, z, along, b });
+      }
+      s.i = 0; s.time = 0; s.step = 0;
+      g.nav.say('tm1', 'Movement training! Run through the bright green gate. Jump the red barriers with Space. Go, go, go!', 3, 0);
+    },
+    tick(g, s, dt) {
+      if (s.step === 1) { s.t2 += dt; return; }
+      s.time += dt;
+      const m = g.mech, p = m.pos, gt = s.gates[s.i];
+      for (const b of s.bars) { // a barrier pushes you back unless you jump over it
+        const d = b.along === 'x' ? p.x - b.x : p.z - b.z, side = b.along === 'x' ? Math.abs(p.z - b.z) : Math.abs(p.x - b.x);
+        if (Math.abs(d) < 8 && side < 22 && p.y < g.city.groundAt(p.x, p.z) + 4) {
+          if (b.along === 'x') p.x = b.x + Math.sign(d || -1) * 8; else p.z = b.z + Math.sign(d || 1) * 8;
+          m.vel.multiplyScalar(0.2); if (!s.bump || s.time - s.bump > 2) { s.bump = s.time; g.hud.alert('JUMP! (Space)', 1.5, true); }
+        }
+      }
+      if (Math.hypot(p.x - gt.x, p.z - gt.z) < 28) {
+        gt.r.material.emissive.set('#38d8ff'); gt.r.material.emissiveIntensity = 0.5; audio.play('uiBig');
+        g.fx.ring({ x: gt.x, y: gt.r.position.y, z: gt.z }, 4, 50, 0.5, '#7dff7a', 0.9);
+        s.i++;
+        if (s.i >= s.gates.length) { s.step = 1; s.t2 = 0; g.hud.alert(`COURSE DONE IN ${Math.round(s.time)} SECONDS!`, 4, true); g.nav.say('tm2', `${Math.round(s.time)} seconds! Great moves, Hardin.`, 3, 0); }
+        else { s.gates[s.i].r.material.emissiveIntensity = 1.8; g.hud.alert(`GATE ${s.i} / ${s.gates.length}`, 1.5); }
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? `Gate ${s.i + 1} of ${s.gates.length} · ${Math.round(s.time)}s` : 'Training done!'),
+    done: (g, s) => s.step === 1 && s.t2 > 3.5,
+    failed: () => null,
+    win: 'TRAINING 4 COMPLETE! Hardin Walker can run, sprint and jump like a real pilot. One more lesson to go: battling kaiju!',
+  },
+  // 156, TRAINING 5: BATTLING KAIJU (Patrick: "battling kaiju"). The last test. Hologram kaiju made of light, but they
+  // fight like real ones. Beat them all and Hardin is a PILOT.
+  {
+    title: 'Training 5: Battling Kaiju', part: 25, infinite: true, sim: true, scouts: 0, endTitle: 'HARDIN IS A PILOT!',
+    brief: 'Training 5, the FINAL TEST: BATTLING KAIJU. The simulator makes kaiju out of light, and they fight like the real thing. If your armor runs out, the simulator stops and you try again. Beat them all and you will be a real pilot.',
+    start(g, s) {
+      g.placeGiantWall(-900); g.simLook();
+      s.n = Math.round(Math.max(1, Math.min(10, +HARDIN.holoKaiju || 4))); s.sent = 0; s.next = 2; s.list = []; s.step = 0;
+      g.nav.say('tk1', 'Final test, Hardin. Hologram kaiju, one at a time. They get bigger each time. Remember everything you learned!', 3, 0);
+    },
+    tick(g, s, dt) {
+      if (s.step === 1) { s.t2 += dt; return; }
+      s.next -= dt;
+      if (s.sent < s.n && s.next <= 0 && !s.list.some((k) => !k.dead)) {
+        const m = g.mech.pos, a = g.view.yaw + (Math.random() - 0.5), d = 260;
+        const cat = Math.min(4, 1 + Math.floor(s.sent * 3 / Math.max(1, s.n - 1)));
+        const k = g.holoKaiju(new Kaiju(g, { cat, x: m.x + Math.sin(a) * d, z: m.z + Math.cos(a) * d, from: 'ground' }));
+        g.kaijus.push(k); s.list.push(k); s.sent++; s.next = 2.5;
+        g.hud.alert(`HOLOGRAM KAIJU ${s.sent} / ${s.n}: CATEGORY ${cat}`, 3, true);
+      }
+      if (s.sent >= s.n && s.list.every((k) => k.dead)) { s.step = 1; s.t2 = 0; g.hud.alert('SIMULATION COMPLETE', 3, true); g.nav.say('tk2', 'You did it, Hardin. You are not a soldier in training any more. You are a PILOT. Cooper would be proud.', 3, 0); }
+    },
+    goal: (g, s) => (s.step === 0 ? `Hologram kaiju ${s.list.filter((k) => k.dead).length} / ${s.n}` : 'Training done!'),
+    done: (g, s) => s.step === 1 && s.t2 > 4,
+    failed: () => null,
+    win: 'TRAINING COMPLETE! Hardin Walker passed every test: the neural link, running on walls, weapons, movement and battling kaiju. Hardin is a real PILOT now.',
+  },
 ];
 
 // Part 5 helpers: every mission after 137 starts on foot next to the SS Manila wreck, with lava all around.
