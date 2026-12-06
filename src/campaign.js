@@ -23,7 +23,7 @@ import { OutcastMech } from './entities/outcastMech.js';
 import { SkullStalker } from './entities/skullStalker.js';
 import { SwordMonster } from './entities/swordMonster.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186, SWORD_MONSTERS, SURVIVORS } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186, SWORD_MONSTERS, SURVIVORS, SATELLITE } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3933,6 +3933,115 @@ export const MISSIONS = [
     },
     done: (g, s) => s.gone >= 3 && !!s.back && s.list.every((k) => k.dead),
     win: 'Three people got out of the other Planet Ship. None of them made it back. Jack is the only one left on this planet... or is he?',
+  },
+  // Patrick: "He finds a satellite and sends a message to the fleet of Planet Ships, and a cut scene shows Pelicans coming
+  // down and Jack gets on, and the Planet Ships crash, the Pelican lands, and monsters kill every survivor, and Jack gets a
+  // sword through the chest." Gentle, like Cooper and the three survivors: a red flash, they fall, they lie still.
+  {
+    title: 'The Satellite', part: 31, pandora: true, j186: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null, endTitle: 'JACK IS GONE',
+    brief: 'Jack found an old satellite dish on a hill. If it still works, he can send a message to the rest of the Planet Ship fleet. Somebody has to come and get him!',
+    start(g, s) {
+      const B = g.city.places.base, T = SATELLITE; g.goOnFoot(); s.list = []; s.phase = 'find'; s.p = 0; s.w = 3; s.c = 0;
+      s.jack = String(PART3.soldier || 'JACK').toUpperCase().slice(0, 20);
+      s.sat = new THREE.Vector3(B.x + 300, 0, B.z - 320); s.sat.y = g.city.groundAt(s.sat.x, s.sat.z);
+      const dm = new THREE.MeshStandardMaterial({ color: T.dishColor || '#d8dce2', metalness: 0.5, roughness: 0.4, side: THREE.DoubleSide });
+      s.dish = new THREE.Group(); s.dish.position.copy(s.sat); g.scene.add(s.dish);
+      for (let i = 0; i < 3; i++) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 7, 6), dm); const a = i * 2.094; leg.position.set(Math.sin(a) * 1.5, 3.3, Math.cos(a) * 1.5); leg.rotation.set(Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25); s.dish.add(leg); }
+      const bowl = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 10, 0, 6.29, 0, 1.1), dm); bowl.position.y = 8; bowl.rotation.x = 2.4; s.dish.add(bowl);
+      s.blink = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff3a3a' })); s.blink.position.y = 11; s.dish.add(s.blink);
+      s.beacon = g.addBeacon(s.sat.x, s.sat.z, '#3a8aff');
+      g.nav.say('m205a', `${s.jack}: Is that... a satellite dish? If it still works, I can call the fleet! (Walk to the blue light.)`, 3, 0);
+    },
+    tick(g, s, dt) {
+      const S = SWORD_MONSTERS, T = SATELLITE, p = g.pilot, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
+      const mon = (x, z, prey) => { const at = safeSpot(g, x, z); const k = new SwordMonster(g, { x: at.x, z: at.z, hp: num(S.health, 1, 500, 12), speed: num(S.speed, 4, 60, 16), damage: num(S.damage, 1, 100, 12), size: num(S.size, 0.05, 3, 0.14), body: S.bodyColor || '#3a4a2a', bone: S.hornColor || '#d8c8a0', eye: S.eyeColor || '#ffd23a', name: String(S.name || 'SWORD MONSTER').slice(0, 30) }); if (prey) k.prey = prey; g.kaijus.push(k); s.list.push(k); return k; };
+      s.blink.material.color.set(Math.sin(g.ms.t * 6) > 0 ? '#ff3a3a' : '#3a0a0a');
+      if (s.phase === 'find' && p && Math.hypot(p.pos.x - s.sat.x, p.pos.z - s.sat.z) < 20) {
+        s.phase = 'send'; g.scene.remove(s.beacon); audio.play('uiBig'); g.hud.alert('IT STILL WORKS!', 3, true);
+        g.nav.say('m205b', `${s.jack}: This is Jack, Cooper's brother, calling any Planet Ship! Is anybody out there? ...Uh oh. Company. Keep them away from the dish!`, 3, 0);
+      }
+      if (s.phase === 'send') {
+        s.p = Math.min(1, s.p + dt / num(T.sendSeconds, 5, 120, 30)); s.w -= dt;
+        if (s.p < 1 && s.w <= 0 && s.list.filter((k) => !k.dead).length < 2) { s.w = 5; const a = Math.random() * 6.28; mon(s.sat.x + Math.sin(a) * 90, s.sat.z + Math.cos(a) * 90); }
+        if (s.p >= 1 && s.list.every((k) => k.dead)) { s.phase = 'cut'; s.t0 = g.ms.t; this.cutStart(g, s); }
+        return;
+      }
+      if (s.phase !== 'cut') return;
+      const c = g.ms.t - s.t0;
+      // A: the Pelicans come down out of the sky
+      for (const pl of s.pels) if (!pl.gone) {
+        if (c < 8) { const k = Math.min(1, c / 6), e = 1 - (1 - k) * (1 - k); pl.g.position.lerpVectors(pl.from, pl.to, e); }
+        else { const u = c - 8; pl.g.position.y = pl.to.y + u * u * 8; pl.g.position.z = pl.to.z - u * u * 10; if (c > 13) pl.g.visible = false; } // lift off and fly away
+        for (const e of ['engL', 'engR']) if (pl.g[e]) pl.g[e].rotation.x = c < 7 ? Math.PI / 2 * 0.9 : 0.2;
+      }
+      if (c > 5.5 && !s.board) { s.board = true; g.hud.alert(`${s.jack} GETS ON THE PELICAN`, 3, true); }
+      if (c > 5.5 && c < 7) { const pl = s.pels[0]; s.jfig.position.lerp(pl.g.position.clone().setY(s.jfig.position.y), Math.min(1, dt * 1.5)); }
+      if (c > 7) s.jfig.visible = false;
+      if (c < 8) { g.debugCam.look.lerp(s.pels[0].g.position, Math.min(1, dt * 3)); }
+      else if (c < 13) g.debugCam.look.lerp(s.pels[0].g.position, Math.min(1, dt * 5));
+      // B: the Planet Ships fall out of the sky
+      if (c > 13 && !s.fall) {
+        s.fall = c; g.hud.alert('THE PLANET SHIPS ARE CRASHING!', 3, true); audio.play('thunder', null, 1);
+        const B = g.city.places.base; s.fleet = [0, 1].map((i) => { const sh = g.makeSkyShip(B.x - 1400 + i * 2600, 1700, B.z - 4200 - i * 600).g; return { g: sh, from: sh.position.clone(), to: new THREE.Vector3(sh.position.x + 400, g.city.groundAt(sh.position.x, sh.position.z) + 40, sh.position.z + 600) }; });
+        g.debugCam = { pos: new THREE.Vector3(B.x, s.sat.y + 120, B.z + 1600), look: new THREE.Vector3(B.x, 900, B.z - 4000) };
+      }
+      if (s.fall) {
+        const k = Math.min(1, (c - s.fall) / 6), e = k * k;
+        for (const f of s.fleet) { f.g.position.lerpVectors(f.from, f.to, e); f.g.rotation.x = e * 0.2; f.g.rotation.z = e * 0.15; if (k < 1) g.fx.explosion(f.g.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 700, 100, (Math.random() - 0.5) * 2400)), 5); }
+        if (k >= 1 && !s.boom) { s.boom = c; g.shake(1.6, s.fleet[0].g.position); audio.play('explosion', null, 1); for (const f of s.fleet) for (let i = 0; i < 6; i++) g.fx.explosion(f.g.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 800, 40, (Math.random() - 0.5) * 2600)), 9); g.hud.alert('THE WHOLE FLEET CRASHED', 3, true); }
+      }
+      // C: the Pelican lands somewhere else, and the monsters are waiting
+      if (s.boom && c > s.boom + 2.5 && !s.landed) {
+        s.landed = c; const L = s.land, pl = s.pels[0]; pl.g.visible = true; pl.g.position.set(L.x, L.y + 4, L.z); pl.g.rotation.set(0, 0, 0); pl.gone = true; // nose to +z, the back ramp to -z
+        g.debugCam = { pos: new THREE.Vector3(L.x + 34, L.y + 12, L.z - 70), look: new THREE.Vector3(L.x, L.y + 3, L.z - 28) };
+        g.hud.alert('THE PELICAN LANDS', 3, true);
+        const n = Math.round(num(T.survivors, 1, 8, 4)); s.people = [];
+        for (let i = 0; i <= n; i++) { // the survivors walk out of the back ramp, Jack last
+          const isJack = i === n, gr = new THREE.Group(), man = sleeper(isJack ? (PART3.soldierHelmet || '#3aff7a') : ['#ff5a3a', '#ffd23a', '#c07dff', '#7dd8ff', '#ff8ad8', '#ffffff', '#ff3a3a', '#3a8aff'][i % 8]); man.scale.setScalar(0.19); gr.add(man);
+          const x = L.x + (i - n / 2) * 3.2, z = L.z - 28 - (i % 2) * 2; gr.position.set(x, g.city.groundAt(x, z), z); g.scene.add(gr); // out of the back ramp
+          s.people.push({ g: gr, pos: gr.position, gone: false, takeDamage: () => {}, jack: isJack });
+        }
+      }
+      if (s.landed && c > s.landed + 2.5 && !s.attack) {
+        s.attack = c; g.hud.alert('SWORD MONSTERS!', 2, true); s.down = 0;
+        const doom = (mo, who) => { // a red flash, they fall, they lie still
+          if (who.gone || !who.g) return; who.gone = true; s.down++; mo.prey = null;
+          g.fx.flash(who.pos.clone().setY(who.pos.y + 2), '#ff2a2a', 2500, 0.4); who.g.rotation.x = -1.5; who.g.position.y += 0.3;
+          if (who.jack) { s.jackDown = g.ms.t - s.t0; g.hud.alert(`${s.jack} IS GONE`, 4, true); return; }
+          const next = s.people.find((q) => !q.gone && !q.jack && !s.list.some((k) => k.prey === q)) || (s.people.filter((q) => !q.gone && !q.jack).length ? null : s.people.find((q) => q.jack));
+          if (next) mo.prey = next;
+        };
+        const victims = s.people.filter((q) => !q.jack);
+        for (let i = 0; i < Math.min(3, victims.length); i++) { const v = victims[i]; const k = mon(v.pos.x + (i - 1) * 14, v.pos.z - 30, v); k.takeDamage = () => {}; k.onCatch = doom; k.reach = 3; }
+      }
+      if (s.attack && !s.jackHunt && s.people.filter((q) => !q.gone && !q.jack).length === 0) { // only Jack is left
+        s.jackHunt = true; const J = s.people.find((q) => q.jack); for (const k of s.list) if (!k.dead && k.onCatch) k.prey = J;
+        g.debugCam = { pos: J.pos.clone().add(new THREE.Vector3(9, 4, -11)), look: J.pos.clone().add(new THREE.Vector3(0, 1.8, 0)) };
+        g.nav.say('m205c', `${s.jack}: Cooper... I am sorry. I tried.`, 3, 0);
+      }
+      if (s.jackDown && c > s.jackDown + 1.5 && !s.dark) {
+        s.dark = true; const f = document.createElement('div'); f.id = 'kbs-static'; f.style.cssText = 'position:fixed;inset:0;z-index:50;pointer-events:none;background:#000;transition:opacity 1.5s;opacity:0;display:flex;align-items:center;justify-content:center;font:700 34px system-ui;color:#fff;letter-spacing:4px'; f.textContent = `${s.jack} IS GONE`; document.body.append(f); setTimeout(() => { f.style.opacity = '1'; }, 30);
+      }
+    },
+    cutStart(g, s) { // everything stops, and the movie starts
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      const p = g.pilot, T = SATELLITE; p.takeDamage = () => {}; if (p.root) p.root.visible = false;
+      s.jfig = new THREE.Group(); const jm = sleeper(PART3.soldierHelmet || '#3aff7a'); jm.scale.setScalar(0.19); s.jfig.add(jm); s.jfig.position.copy(p.pos); g.scene.add(s.jfig);
+      p.pos.set(p.pos.x - 2000, 0, p.pos.z + 2000); p.pos.y = g.city.groundAt(p.pos.x, p.pos.z);
+      const J = s.jfig.position, n = Math.round(Math.max(1, Math.min(6, +T.pelicans || 3)));
+      s.pels = []; for (let i = 0; i < n; i++) { const pg = g.makeDropship(); const to = new THREE.Vector3(J.x + 30 + (i ? (i % 2 ? -1 : 1) * 50 * Math.ceil(i / 2) : 0), J.y + (i ? 30 : 5), J.z - 25 - i * 20); const from = to.clone().add(new THREE.Vector3(0, 700, -600)); pg.position.copy(from); pg.rotation.y = Math.atan2(J.x - to.x, J.z - to.z); s.pels.push({ g: pg, from, to }); }
+      const B = g.city.places.base; s.land = new THREE.Vector3(B.x - 300, 0, B.z + 200);
+      for (let r = 300, k = 0; k < 60; k++, r += 25) { // find dry sand with room behind the Pelican for everybody to stand
+        const x = B.x + Math.sin(k * 2.4) * r, z = B.z + Math.cos(k * 2.4) * r;
+        if ([0, -30, -60, -90].every((dz) => [-20, 0, 20].every((dx) => g.city.groundAt(x + dx, z + dz) > 2))) { s.land.set(x, 0, z); break; }
+      }
+      s.land.y = g.city.groundAt(s.land.x, s.land.z);
+      g.debugCam = { pos: J.clone().add(new THREE.Vector3(30, 10, 45)), look: J.clone().add(new THREE.Vector3(0, 40, -60)) };
+      g.hud.alert('MESSAGE RECEIVED!', 3, true); g.nav.say('m205d', 'FLEET: Jack, we hear you! Pelicans are on the way. Hold on!', 3, 0);
+    },
+    goal: (g, s) => (s.phase === 'find' ? 'Find the satellite' : s.phase === 'send' ? (s.p < 1 ? `Protect the satellite while the message sends (${Math.floor(s.p * 100)}%)` : 'Beat the last sword monsters') : '...'),
+    done: (g, s) => !!s.dark && g.ms.t - s.t0 > s.jackDown + 5,
+    win: 'Jack called the fleet, and the Pelicans came. But the Planet Ships crashed, and the sword monsters were waiting. Jack is gone... just like his brother Cooper.',
   },
 ];
 

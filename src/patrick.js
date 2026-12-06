@@ -477,6 +477,16 @@ export const SURVIVORS = {
   ambushEvery: 9,                // seconds between each sword monster ambush (4 to 30)
 };
 
+// THE SATELLITE (Patrick, mission 205): "He finds a satellite and sends a message to the fleet of Planet Ships. A cut scene
+// shows Pelicans coming down, and Jack gets on. The Planet Ships crash, the Pelican lands, monsters kill all the survivors,
+// and Jack gets a sword through the chest." (Gentle, like Cooper: a red flash, he falls, he lies still.)
+export const SATELLITE = {
+  sendSeconds: 30,         // how long the message takes to send while the monsters attack (5 to 120)
+  pelicans: 3,             // how many Pelicans come down to get Jack (1 to 6)
+  survivors: 4,            // how many people are on Jack's Pelican (1 to 8)
+  dishColor: '#d8dce2',    // the satellite dish
+};
+
 export const STALKER_QUEEN = {
   name: 'STALKER QUEEN',   // her name
   size: 3,                 // how big (a normal Skull Stalker is 1, your mech is about 1.3) (1 to 6)
