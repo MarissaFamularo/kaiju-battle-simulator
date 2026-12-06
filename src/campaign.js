@@ -21,7 +21,7 @@ import { audio } from './audio.js';
 import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9 } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3292,6 +3292,88 @@ export const MISSIONS = [
     done: (g, s) => s.got && noneComing(g),
     win: "You made it to Cooper's signal! It is coming from right here...",
   },
+  // Patrick: "A kaiju mech, bigger than you, that can open its mouth to eat Cooper. At the end a cut scene: Cooper's mech
+  // gets ripped open and he can't eject, so he gets eaten. And then you eject to the bunker."
+  {
+    title: 'The Kaiju Mech', ...C9(), endTitle: 'INTO THE BUNKER', brief: "At the end of the signal... it's COOPER, in his mech! He is alive! But something big is coming up out of the ground. Something with a mouth.",
+    start(g, s) {
+      c9Start(g, s); const K = KAIJU_MECH, m = g.mech.pos;
+      const cp = safeSpot(g, m.x + 160, m.z - 160);
+      const cm = new OutcastMech(g, { x: cp.x, z: cp.z, hp: 1, fall: false, frame: 'ranger', size: 0.85, color: K.cooperMechColor || '#4a7ab8', glow: '#7dd8ff', name: 'COOPER' });
+      cm.update = () => {}; cm.takeDamage = () => {}; cm.friendly = true; cm.yaw = Math.atan2(m.x - cp.x, m.z - cp.z); cm.place(); s.cm = cm;
+      s.step = 0; s.t = 0; s.c = 0; s.shoot = 2;
+      g.hud.alert('COOPER IS ALIVE!', 4, true);
+      g.nav.say('km0', "COOPER: Patrick?! And... a copy of ME? Ha! I knew somebody would come. Wait... do you feel that shaking?", 3, 0);
+    },
+    tick(g, s, dt) {
+      const K = KAIJU_MECH; s.t += dt;
+      if (s.step === 0) { // it climbs out of the ground
+        if (s.t > 5 && !s.km) {
+          const at = safeSpot(g, s.cm.pos.x + 260, s.cm.pos.z + 120);
+          const km = new OutcastMech(g, { x: at.x, z: at.z, hp: Math.max(500, +K.health || 6000), fall: true, frame: 'titan', size: Math.max(1.1, Math.min(4, +K.size || 1.8)), boss: true, color: K.color || '#2f5a2a', glow: K.eyeColor || '#ff3a1a', name: String(K.name || 'KAIJU MECH').slice(0, 30) });
+          kaijuHead(km, K); g.kaijus.push(km); s.km = km;
+          const takeDamage = km.takeDamage.bind(km); km.takeDamage = (amt, pt) => { if (s.step === 0) takeDamage(Math.min(amt, km.hp - km.maxHp * 0.3), pt); }; // it never dies: it gets hurt down to 30%
+          g.hud.alert(`${String(K.name || 'KAIJU MECH').toUpperCase()}!`, 5, true); audio.play('roar', null, 1.2); g.shake(1.4);
+          g.nav.say('km1', 'COOPER: A KAIJU MECH! Half kaiju, half machine, and it is bigger than us. Watch its MOUTH!', 3, 0);
+        }
+        if (s.km) {
+          s.km.jaw.rotation.x = 0.15 + Math.max(0, Math.sin(s.t * 1.7)) * 0.7; // the mouth opens and shuts
+          s.shoot -= dt; if (s.shoot <= 0 && !s.km.fall) { s.shoot = 1.6; const from = s.cm.hitCache[0].p, to = s.km.hitCache[0].p; for (let i = 0; i <= 10; i++) g.fx.glow(from.clone().lerp(to, i / 10), new THREE.Color('#7dd8ff'), 14, 0.12); s.km.takeDamage(40, to); } // Cooper helps
+          if (s.km.hp <= s.km.maxHp * 0.3 + 1) { s.step = 1; s.c = 0; }
+        }
+        return;
+      }
+      // THE CUT SCENE
+      const km = s.km, cm = s.cm, m = g.mech; s.c += dt; const c = s.c;
+      if (!s.setup) {
+        s.setup = true; g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+        km.update = () => {}; m.update = () => {}; m.vel && m.vel.set(0, 0, 0);
+        for (const k of g.kaijus) if (k !== km && !k.dead && !k.friendly) k.takeDamage(99999, k.pos);
+        s.from = km.pos.clone(); s.dir = cm.pos.clone().sub(km.pos).setY(0).normalize();
+        const side = new THREE.Vector3(s.dir.z, 0, -s.dir.x);
+        g.debugCam = { pos: cm.pos.clone().addScaledVector(side, 230).addScaledVector(s.dir, 40).setY(cm.pos.y + 95), look: cm.pos.clone().addScaledVector(s.dir, -20).setY(cm.pos.y + 75) };
+        g.hud.alert('COOPER!', 2, true);
+      }
+      const reach = cm.pos.clone().addScaledVector(s.dir, -17 * km.sc);
+      if (c < 2) { km.pos.lerpVectors(s.from, reach, c / 2); km.yaw = Math.atan2(s.dir.x, s.dir.z); km.walkPhase += dt * 6; km.vel.copy(s.dir).multiplyScalar(26); km.animate(dt); km.place(); }
+      if (c > 2 && !s.rip) { // it grabs Cooper's mech and rips the front open
+        s.rip = true; km.vel.set(0, 0, 0); audio.play('explosion', cm.pos, 1); g.shake(1.2, cm.pos);
+        s.bits = []; for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(7, 9, 3), new THREE.MeshStandardMaterial({ color: K.cooperMechColor || '#4a7ab8', metalness: 0.6, roughness: 0.4 })); b.position.copy(cm.hitCache[0].p); g.scene.add(b); s.bits.push({ b, v: new THREE.Vector3((Math.random() - 0.5) * 50, 30 + Math.random() * 30, (Math.random() - 0.5) * 50).addScaledVector(s.dir, -30) }); }
+        for (let i = 0; i < 4; i++) g.fx.sparks(cm.hitCache[0].p, 16);
+        const face = cm.model.j.head; if (face) { g.scene.attach(face); s.bits.push({ b: face, v: new THREE.Vector3(0, 45, 0).addScaledVector(s.dir, -40) }); } // it rips the FACE off Cooper's mech
+        g.hud.alert("IT RIPPED THE FACE OFF COOPER'S MECH!", 3, true);
+      }
+      if (km.model.j.shoulderL) { const up = c > 1.6 && c < 7 ? -1.3 : 0.1; for (const k of ['L', 'R']) km.model.j['shoulder' + k].rotation.x += (up - km.model.j['shoulder' + k].rotation.x) * Math.min(1, dt * 6); }
+      if (s.bits) for (const q of s.bits) { q.v.y -= 60 * dt; q.b.position.addScaledVector(q.v, dt); q.b.rotation.x += dt * 4; const gy = g.city.groundAt(q.b.position.x, q.b.position.z) + 1; if (q.b.position.y < gy) { q.b.position.y = gy; q.v.set(0, 0, 0); } }
+      if (c > 2.2 && c < 6 && Math.random() < 0.3) g.fx.sparks(cm.hitCache[0].p, 6);
+      if (s.bits && c > 2 && c < 4) g.fx.glow(s.bits[s.bits.length - 1].b.getWorldPosition(new THREE.Vector3()), new THREE.Color('#ffd23a'), 10, 0.2);
+      if (c > 3.2 && !s.jam) { s.jam = true; g.hud.alert('EJECT IS JAMMED!', 3, true); g.nav.say('km2', 'COOPER: My eject is stuck! It will not open! HELP ME AND NOVA! Somebody HELP!', 3, 0); }
+      if (c > 5 && c < 6.6) { km.jaw.rotation.x = Math.min(1.1, km.jaw.rotation.x + dt * 2); km.model.j.torso.rotation.x = Math.min(0.85, km.model.j.torso.rotation.x + dt * 0.8); } // the mouth opens wide
+      if (c > 6.6 && !s.snap) { // CHOMP. the jaws snap shut, the screen goes dark, and Cooper is gone
+        s.snap = true; km.jaw.rotation.x = 0.05; cm.root.visible = false; audio.play('stomp'); g.shake(1.6, cm.pos);
+        const f = document.createElement('div'); f.id = 'kbs-static'; f.style.cssText = 'position:fixed;inset:0;z-index:50;pointer-events:none;background:#000;transition:opacity 1s;opacity:0'; document.body.append(f); setTimeout(() => { f.style.opacity = '1'; }, 30); setTimeout(() => { f.style.opacity = '0'; }, 1600); setTimeout(() => f.remove(), 2700); // CHOMP, and the screen goes dark
+        g.hud.alert('COOPER...', 4, true); g.nav.say('km3', 'COOPER 2.0: No... COOPER! ... Patrick, we have to go. EJECT! EJECT NOW!', 3, 0);
+      }
+      if (c > 6.6 && c < 9) km.model.j.torso.rotation.x = Math.max(0, km.model.j.torso.rotation.x - dt * 0.6);
+      if (c > 9 && !s.ej) { // YOU EJECT to the bunker
+        s.ej = true; audio.play('uiBig'); g.hud.alert('EJECT!', 2, true);
+        const d = Math.max(150, Math.min(900, +K.bunkerDistance || 320)), away = m.pos.clone().sub(km.pos).setY(0).normalize();
+        const bp = safeSpot(g, m.pos.x + away.x * d, m.pos.z + away.z * d); s.bunker = makeBunker(g, bp.x, bp.z);
+        s.seat = new THREE.Group(); const seat = new THREE.Mesh(new THREE.BoxGeometry(3, 4, 3), new THREE.MeshStandardMaterial({ color: '#d8d8d8', emissive: '#331a00' })); s.seat.add(seat);
+        s.s0 = m.pos.clone().setY(m.pos.y + 56 * (m.scale || 1)); s.seat.position.copy(s.s0); g.scene.add(s.seat);
+      }
+      if (s.seat) { // fly in an arc and drop into the bunker
+        const k = Math.min(1, (c - 9) / 3.5), to = new THREE.Vector3(s.bunker.x, s.bunker.y + 4, s.bunker.z);
+        s.seat.position.lerpVectors(s.s0, to, k); s.seat.position.y += Math.sin(k * Math.PI) * 140; s.seat.rotation.x += dt * 3;
+        if (k < 1) g.fx.glow(s.seat.position, new THREE.Color('#ffb43a'), 18, 0.3);
+        g.debugCam.pos.lerp(s.seat.position.clone().add(new THREE.Vector3(0, 60, 0)).addScaledVector(s.dir, -120), Math.min(1, dt * 2)); g.debugCam.look.lerp(s.seat.position, Math.min(1, dt * 4));
+        if (k >= 1 && !s.safe) { s.safe = true; s.seat.visible = false; s.bunker.light.material.color.set('#3aff7a'); g.hud.alert('SAFE IN THE BUNKER', 5, true); g.nav.say('km4', 'COOPER 2.0: We are in. The bunker door is shut. The Kaiju Mech cannot get us here... for now.', 3, 0); }
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? (s.km ? `Fight the ${String(KAIJU_MECH.name || 'Kaiju Mech')}!` : 'Cooper is here!') : '...'),
+    done: (g, s) => !!s.safe && s.c > 16,
+    win: 'Cooper is gone... again. The Kaiju Mech is still out there. You and Cooper 2.0 made it into the bunker. Now what?',
+  },
 ];
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
@@ -3395,6 +3477,32 @@ function safeSpot(g, x, z) { // move a spot out of the lava and onto dry land
     x += (Math.random() - 0.5) * 160; z += (Math.random() - 0.5) * 160;
   }
   return { x, z };
+}
+// THE KAIJU MECH's head: a kaiju skull with glowing eyes and a jaw that opens (km.jaw)
+function kaijuHead(km, K) {
+  const h = km.model.j.head; for (const ch of h.children) if (ch.isMesh || ch.isGroup) ch.visible = false;
+  const skin = new THREE.MeshStandardMaterial({ color: K.jawColor || '#1a2a18', roughness: 0.7 }), tooth = new THREE.MeshStandardMaterial({ color: '#f4f0e0' });
+  const eye = new THREE.MeshStandardMaterial({ color: '#000', emissive: K.eyeColor || '#ff3a1a', emissiveIntensity: 2.5 });
+  const skull = new THREE.Group(); skull.position.set(0, 2, 0); skull.scale.setScalar(1.4); h.add(skull);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(11, 6, 15), skin); top.position.set(0, 3, 4); skull.add(top);
+  for (const x of [-3.2, 3.2]) { const e = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), eye); e.position.set(x, 4.5, 11.4); skull.add(e); }
+  for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(1.2, 5, 6), skin); sp.position.set(0, 7 + (i % 2), 1 + i * 2.5); sp.rotation.x = -0.4; skull.add(sp); }
+  const jaw = new THREE.Group(); jaw.position.set(0, 0, -2); skull.add(jaw);
+  const low = new THREE.Mesh(new THREE.BoxGeometry(10, 2.5, 14), skin); low.position.set(0, -1, 7); jaw.add(low);
+  for (let i = 0; i < 6; i++) for (const x of [-4, 4]) {
+    const up = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2.4, 5), tooth); up.position.set(x, -0.4, 2 + i * 2); up.rotation.x = Math.PI; top.add(up); up.position.y -= 3;
+    const dn = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2.4, 5), tooth); dn.position.set(x, 1.2, 1.5 + i * 2); jaw.add(dn);
+  }
+  km.jaw = jaw; jaw.rotation.x = 0.15;
+}
+// a small bunker: a concrete bump in the ground with a hatch and a light
+function makeBunker(g, x, z) {
+  const y = g.city.groundAt(x, z), grp = new THREE.Group(); grp.position.set(x, y, z);
+  const con = new THREE.MeshStandardMaterial({ color: '#8a8a84', roughness: 0.9 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(16, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), con); dome.scale.y = 0.5; grp.add(dome);
+  const hatch = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 1, 16), new THREE.MeshStandardMaterial({ color: '#4a4a50', metalness: 0.7 })); hatch.position.y = 8; grp.add(hatch);
+  const light = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffb43a' })); light.position.set(6, 7.4, 0); grp.add(light);
+  g.scene.add(grp); return { x, y: y + 8, z, g: grp, light };
 }
 function fin(m, o = {}) { // add the Planet Ships to a mission
   const start = m.start, tick = m.tick;

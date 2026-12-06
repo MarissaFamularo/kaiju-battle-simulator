@@ -380,3 +380,17 @@ export const CHAPTER9 = {
   outcastEvery: 12,        // mission 183: seconds between Outcast mechs dropping in on the way (4 to 60)
   signalColor: '#3aff7a',  // the colour of Cooper's signal
 };
+
+// THE KAIJU MECH (Patrick, 2026-12-06): "A kaiju mech. A mech bigger than you, and it can open its mouth to eat Cooper.
+// At the end there is a cut scene where Cooper's mech gets ripped open and he can't eject, so he gets eaten,
+// and then you eject to the bunker."
+export const KAIJU_MECH = {
+  name: 'KAIJU MECH',      // its name on the screen
+  size: 1.8,               // how big it is (your mech is about 1)
+  health: 6000,            // how tough it is
+  color: '#2f5a2a',        // body colour
+  jawColor: '#1a2a18',     // head and jaw colour
+  eyeColor: '#ff3a1a',     // glowing eyes
+  cooperMechColor: '#4a7ab8', // Cooper's mech
+  bunkerDistance: 320,     // how far you fly when you eject to the bunker
+};
