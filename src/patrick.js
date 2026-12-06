@@ -464,9 +464,17 @@ export const SWORD_MONSTERS = {
   health: 12,              // how tough each one is (Jack's blaster does about 0.4 a shot, 3 times more on the head)
   damage: 12,              // how much one sword swing hurts Jack (Jack has 100)
   speed: 16,               // how fast they run (Jack runs about 14)
+  size: 0.14,              // Patrick: "same size as Jack" (0.14 is Jack's height; 1 is a giant)
   bodyColor: '#3a4a2a',    // their scaly skin
   hornColor: '#d8c8a0',    // horns and claws
   eyeColor: '#ffd23a',     // their three eyes
+};
+
+// THREE SURVIVORS (Patrick): "3 others survived and they will be killed like Cooper." Mission 204.
+export const SURVIVORS = {
+  names: ['SAM', 'RIO', 'DEX'],  // the three people who got out of the other ship (change them!)
+  helmets: ['#ff5a3a', '#ffd23a', '#c07dff'], // their helmet colors
+  ambushEvery: 9,                // seconds between each sword monster ambush (4 to 30)
 };
 
 export const STALKER_QUEEN = {

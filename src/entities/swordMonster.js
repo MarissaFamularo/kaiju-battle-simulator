@@ -1,6 +1,6 @@
 // SWORD MONSTERS (Patrick, 2026-12-06, chapter 11): "The other Planet Ship crashes there too, but it's filled with
 // monsters with energy swords." Our own monster: a hunched, scaly creature on two bent legs, a horned head with three
-// glowing eyes, and a long glowing energy sword in one hand. Much taller than Jack.
+// glowing eyes, and a long glowing energy sword in one hand. Patrick: "same size as Jack" (size 0.14).
 // It is a SkullStalker underneath (same chasing and the same public shape), with its own body and a sword swing
 // instead of a bite. Its head is its weak spot.
 import * as THREE from 'three';
@@ -11,8 +11,8 @@ export class SwordMonster extends SkullStalker {
   constructor(game, o) {
     super(game, { ...o, size: o.size || 1 });
     this.isSwordMonster = true; this.type = 'swordMonster'; this.damage = o.damage || 15; this.biteCd = 1;
-    this.radius = 4 * this.sc; this.height = 22 * this.sc;
-    this.hitCache[0].r = 3.5 * this.sc; this.hitCache[1].r = 2.2 * this.sc; this.hitCache[1].name = 'HEAD'; this.hitCache[2].r = 2.5 * this.sc;
+    this.radius = 4 * this.sc; this.height = 22 * this.sc; this.reach = Math.max(1.2, 9 * this.sc); // how close it gets before it swings
+    this.hitCache[0].r = Math.max(0.7, 3.5 * this.sc); this.hitCache[1].r = Math.max(0.45, 2.2 * this.sc); this.hitCache[1].name = 'HEAD'; this.hitCache[2].r = 2.5 * this.sc;
     this.place();
   }
 

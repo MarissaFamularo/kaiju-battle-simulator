@@ -84,9 +84,9 @@ export class SkullStalker {
     if (T) {
       const d = Math.hypot(T.pos.x - this.pos.x, T.pos.z - this.pos.z), want = Math.atan2(T.pos.x - this.pos.x, T.pos.z - this.pos.z);
       let dy = want - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw += THREE.MathUtils.clamp(dy, -dt * 3, dt * 3);
-      const reach = (T === g.mech ? 16 : 8) * this.sc;
+      const reach = this.reach && T !== g.mech ? this.reach : (T === g.mech ? 16 : 8) * this.sc, pad = this.reach && T !== g.mech ? 1.5 : 6;
       if (d > reach) _a.set(Math.sin(this.yaw) * this.speed, 0, Math.cos(this.yaw) * this.speed); else _a.set(0, 0, 0);
-      if (d < reach + 6 && this.biteCd <= 0) { this.biteCd = 1.8; this.chomp = 0.5; this.bite(T); }
+      if (d < reach + pad && this.biteCd <= 0) { this.biteCd = 1.8; this.chomp = 0.5; this.bite(T); }
     } else _a.set(0, 0, 0);
     if (c.groundAt(this.pos.x + _a.x * 0.5, this.pos.z + _a.z * 0.5) < -3) _a.set(0, 0, 0);
     this.vel.lerp(_a, Math.min(1, dt * 5));

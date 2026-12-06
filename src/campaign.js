@@ -23,7 +23,7 @@ import { OutcastMech } from './entities/outcastMech.js';
 import { SkullStalker } from './entities/skullStalker.js';
 import { SwordMonster } from './entities/swordMonster.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186, SWORD_MONSTERS } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186, SWORD_MONSTERS, SURVIVORS } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3859,7 +3859,7 @@ export const MISSIONS = [
         if (s.sent < n && s.w <= 0 && s.list.filter((k) => !k.dead).length < Math.round(num(S.atOnce, 1, 10, 3))) { // one jumps out of the wreck
           s.w = 2.5; s.sent++;
           const at = safeSpot(g, s.door.x + (Math.random() - 0.5) * 200, s.door.z - 20);
-          const k = new SwordMonster(g, { x: at.x, z: at.z, hp: num(S.health, 1, 500, 12), speed: num(S.speed, 4, 60, 16), damage: num(S.damage, 1, 100, 12), body: S.bodyColor || '#3a4a2a', bone: S.hornColor || '#d8c8a0', eye: S.eyeColor || '#ffd23a', name: String(S.name || 'SWORD MONSTER').slice(0, 30) });
+          const k = new SwordMonster(g, { x: at.x, z: at.z, hp: num(S.health, 1, 500, 12), speed: num(S.speed, 4, 60, 16), damage: num(S.damage, 1, 100, 12), size: num(S.size, 0.05, 3, 0.14), body: S.bodyColor || '#3a4a2a', bone: S.hornColor || '#d8c8a0', eye: S.eyeColor || '#ffd23a', name: String(S.name || 'SWORD MONSTER').slice(0, 30) });
           g.kaijus.push(k); s.list.push(k);
         }
       }
@@ -3870,6 +3870,69 @@ export const MISSIONS = [
     },
     done: (g, s) => s.phase === 'fight' && s.sent >= Math.round(Math.max(1, Math.min(30, +SWORD_MONSTERS.howMany || 8))) && s.list.every((k) => k.dead),
     win: 'Jack beat every monster that came out of the ship. But who were they? And how did they get onto a Planet Ship?',
+  },
+  // Patrick: "3 others survived, and they will be killed like Cooper." (gentle: a flash, they fall, they lie still)
+  {
+    title: 'Three Survivors', part: 31, pandora: true, j186: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null, endTitle: 'JACK IS ALONE AGAIN',
+    brief: 'Jack heard voices near the wreck. Three people got out of the other Planet Ship alive! Find them and bring them back to the pod.',
+    start(g, s) {
+      const B = g.city.places.base, U = SURVIVORS; g.goOnFoot(); s.list = []; s.phase = 'find'; s.gone = 0; s.w = 0;
+      s.jack = String(PART3.soldier || 'JACK').toUpperCase().slice(0, 20);
+      const wreck = g.makeSkyShip(B.x + 100, g.city.groundAt(B.x + 100, B.z - 2500) + 40, B.z - 2500).g; wreck.rotation.set(0.18, 0, -0.12); // the crashed ship from mission 203
+      const names = Array.isArray(U.names) && U.names.length >= 3 ? U.names : ['SAM', 'RIO', 'DEX'], hel = Array.isArray(U.helmets) ? U.helmets : [];
+      s.people = [[-220, -300], [180, -460], [-20, -700]].map(([dx, dz], i) => {
+        const x = B.x + dx, z = B.z + dz, gr = new THREE.Group(); const man = sleeper(hel[i] || '#ff5a3a'); man.scale.setScalar(0.19); gr.add(man); gr.position.set(x, g.city.groundAt(x, z), z); g.scene.add(gr);
+        return { g: gr, pos: gr.position, name: String(names[i]).toUpperCase().slice(0, 20), found: false, gone: false, takeDamage: () => {}, beacon: g.addBeacon(x, z, '#7dffb0'), slot: i };
+      });
+      s.home = { x: B.x, z: B.z };
+      g.nav.say('m204a', `${s.jack}: Voices! Somebody is alive out there! (Find the three green lights.)`, 3, 0);
+    },
+    tick(g, s, dt) {
+      const p = g.pilot; if (!p) return; const S = SWORD_MONSTERS, U = SURVIVORS;
+      for (const pe of s.people) {
+        if (!pe.found && Math.hypot(p.pos.x - pe.pos.x, p.pos.z - pe.pos.z) < 30) {
+          pe.found = true; g.scene.remove(pe.beacon); audio.play('uiBig'); g.hud.alert(`FOUND ${pe.name}!`, 2, true);
+          g.nav.say('m204f' + pe.slot, `${pe.name}: ${['Jack? JACK! You are alive!', 'I thought nobody else made it!', 'Please get us out of here. Those things are everywhere.'][pe.slot]}`, 3, 0);
+        }
+        if (pe.found && !pe.gone && pe !== s.doomed) { // follow Jack
+          const tx = p.pos.x - Math.sin(p.yaw || 0) * (4 + pe.slot * 2.5) + (pe.slot - 1) * 2.5, tz = p.pos.z - Math.cos(p.yaw || 0) * (4 + pe.slot * 2.5);
+          const d = Math.hypot(tx - pe.pos.x, tz - pe.pos.z);
+          if (d > 2) { const sp = Math.min(d, 16 * dt * (d > 40 ? 2 : 1)); pe.pos.x += (tx - pe.pos.x) / d * sp; pe.pos.z += (tz - pe.pos.z) / d * sp; pe.g.rotation.y = Math.atan2(tx - pe.pos.x, tz - pe.pos.z); }
+          pe.pos.y = g.city.groundAt(pe.pos.x, pe.pos.z);
+        }
+      }
+      if (s.phase === 'find' && s.people.every((q) => q.found)) {
+        s.phase = 'home'; s.w = 4; s.beacon = g.addBeacon(s.home.x, s.home.z, '#3a8aff');
+        g.nav.say('m204b', `${s.jack}: Everybody stay close to me. We are going back to the pod. (Walk to the blue light.)`, 3, 0);
+      }
+      if (s.phase === 'home') {
+        s.w -= dt;
+        if (!s.doomed && s.gone < 3 && s.w <= 0) { // an ambush: a sword monster jumps out right next to one of them
+          const pe = s.people.filter((q) => !q.gone).pop(); s.doomed = pe; g.hud.alert(`${pe.name}: HELP!`, 2, true);
+          const a = Math.random() * 6.28, at = safeSpot(g, pe.pos.x + Math.sin(a) * 25, pe.pos.z + Math.cos(a) * 25);
+          const k = new SwordMonster(g, { x: at.x, z: at.z, hp: Math.max(1, +S.health || 12), speed: 30, damage: Math.max(1, +S.damage || 12), size: Math.max(0.05, Math.min(3, +S.size || 0.14)), body: S.bodyColor || '#3a4a2a', bone: S.hornColor || '#d8c8a0', eye: S.eyeColor || '#ffd23a', name: String(S.name || 'SWORD MONSTER').slice(0, 30) });
+          k.prey = pe; k.biteCd = 0.6; k.realHit = k.takeDamage; k.takeDamage = () => {}; // too fast to stop this time
+          k.onCatch = (mon, who) => { // like Cooper: one swing, a red flash, and he falls and lies still
+            if (who !== pe || pe.gone) return;
+            pe.gone = true; s.gone++; s.doomed = null; mon.prey = null; mon.takeDamage = mon.realHit;
+            g.fx.flash(pe.pos.clone().setY(pe.pos.y + 8), '#ff2a2a', 2500, 0.4); g.fx.dust(pe.pos, 0.6, 10);
+            pe.g.rotation.x = -1.5; pe.g.position.y += 0.3; // lying still
+            g.hud.alert(`${pe.name} IS GONE`, 3, true); s.w = Math.max(4, Math.min(30, +U.ambushEvery || 9));
+            if (s.gone >= 3) g.nav.say('m204c', `${s.jack}: No... no, no, no. All three of them. Just like Cooper. ...I am alone again.`, 3, 0);
+          };
+          g.kaijus.push(k); s.list.push(k);
+        }
+        if (s.gone >= 3 && Math.hypot(p.pos.x - s.home.x, p.pos.z - s.home.z) < 50 && !s.back) { s.back = true; g.scene.remove(s.beacon); }
+      }
+    },
+    goal: (g, s) => {
+      if (s.phase === 'find') return `Find the survivors (${s.people.filter((q) => q.found).length}/3)`;
+      const left = s.list.filter((k) => !k.dead).length;
+      if (s.gone < 3) return `Get everyone back to the pod (${3 - s.gone} still alive)`;
+      return left ? `Beat the sword monsters (${left} left)` : 'Get back to the pod';
+    },
+    done: (g, s) => s.gone >= 3 && !!s.back && s.list.every((k) => k.dead),
+    win: 'Three people got out of the other Planet Ship. None of them made it back. Jack is the only one left on this planet... or is he?',
   },
 ];
 
