@@ -247,3 +247,12 @@ export const PLANET_4547B = {
   hurt: 4,                 // how many of them are hurt and need your help (1 to 20)
   mechFixSeconds: 45,      // mission 147: how many seconds it takes to fix the hurt mech (10 to 180)
 };
+
+// THE OUTCAST (Patrick, 2026-12-06): the enemy of Team Manila. "Mechs, ships, and the last of the Tri League."
+export const OUTCAST = {
+  mechs: 3,                // how many Outcast mechs drop in to fight you in mission 148 (1 to 10)
+  mechHp: 900,             // how tough each Outcast mech is (200 to 5000)
+  mechColor: '#b8202a',    // the color of the Outcast mechs
+  ships: 1,                // how many Outcast ships come (0 to 3)
+  tripodsPerShip: 2,       // how many of the last Tri Legion tripods each ship drops (0 to 4)
+};

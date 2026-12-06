@@ -18,7 +18,7 @@ import { TRIPODS } from './config.js';
 const s0 = { Reactor: CoreReactor };
 import * as THREE from 'three';
 import { audio } from './audio.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -2340,6 +2340,34 @@ export const MISSIONS = [
     goal: (g, s) => (s.step === 0 ? 'Follow the signal to the hurt mech' : s.step === 1 ? `Stay close and fix the mech (${Math.floor(s.p * 100)}%)` : 'Press F to climb in!'),
     done: (g, s) => s.step === 2 && !!g.mech.piloted,
     win: 'COOPER IS A PILOT NOW! The hurt mech is his, and it is getting stronger. Part 5 keeps going...',
+  },
+  // 148, Patrick: "I want the enemy to be the Outcast." Cooper is on Team Manila, which has always fought the Outcast.
+  // "They fight with mechs, ships, and the last of the Tri League." Your first real fight in your new mech.
+  {
+    title: 'The Outcast Attack', ...P5(), needsMech: true,
+    brief: 'The Outcast saw your mech wake up, Cooper. Now they are coming: Outcast MECHS, an Outcast SHIP, and the last of the Tri Legion. Team Manila has fought them for a long time. Show them what a new pilot can do!',
+    start(g, s) {
+      g.placeManilaWreck();
+      const B = g.city.places.base, W = g.manilaScene.wreckAt;
+      g.placeLava(Math.max(0, Math.min(40, Math.round(+PLANET_4547B.lavaPools) || 0)), [{ x: B.x, z: B.z, r: 260 }, { x: W.x, z: W.z, r: 260 }]);
+      s.n = Math.max(1, Math.min(10, Math.round(+OUTCAST.mechs) || 3)); s.hp = Math.max(200, Math.min(5000, +OUTCAST.mechHp || 900));
+      s.ships = Math.max(0, Math.min(3, Math.round(+OUTCAST.ships) || 0)); s.per = Math.max(0, Math.min(4, Math.round(+OUTCAST.tripodsPerShip) || 0));
+      s.sent = 0; s.shipsSent = 0; s.w = 4; s.t = 0;
+      g.nav.say('oc1', 'Here they come! Outcast mechs are dropping out of the sky. Their weak spot is the COCKPIT, up in the head!', 3, 0);
+    },
+    tick(g, s, dt) {
+      s.t += dt; s.w -= dt;
+      for (const k of g.kaijus) if (k.isOutcast && k.dead && !k.counted) { k.counted = true; s.down = (s.down || 0) + 1; }
+      const live = g.kaijus.filter((k) => k.isOutcast && !k.dead).length;
+      if (s.sent < s.n && s.w <= 0 && live < 2) { s.sent++; s.w = 5; g.spawnOutcastMech(s.hp, OUTCAST.mechColor || '#b8202a'); }
+      if (s.shipsSent < s.ships && s.t > 20 + s.shipsSent * 25) { s.shipsSent++; g.queueOutcastShip(s.per); }
+    },
+    goal: (g, s) => {
+      const left = g.kaijus.filter((k) => !k.dead && !k.friendly && !k.gone).length;
+      return s.sent < s.n || s.shipsSent < s.ships ? `Fight the Outcast (${s.down || 0}/${s.n} mechs down)` : `Beat the Outcast that are left (${left})`;
+    },
+    done: (g, s) => s.sent >= s.n && s.shipsSent >= s.ships && s.t > 25 && !g.kaijus.some((k) => !k.dead && !k.friendly),
+    win: 'The Outcast ran away! Cooper and his mech won their very first fight. Team Manila is back!',
   },
 ];
 

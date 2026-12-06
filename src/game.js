@@ -20,6 +20,7 @@ import { MISSIONS, unlockMission } from './campaign.js';
 import { SpawnMenu } from './ui/spawnMenu.js';
 import { Scouts } from './entities/scouts.js';
 import { AlienShip, CoreReactor } from './entities/ship.js';
+import { OutcastMech } from './entities/outcastMech.js';
 import { buildStarDestroyer } from './scenes/legion.js';
 import { TRIPODS } from './config.js';
 import { audio } from './audio.js';
@@ -209,6 +210,33 @@ export class Game {
     this.skyWreck = wreck;
     sky.add(wreck);
     this.scene.add(sky);
+  }
+
+  // PART 5: THE OUTCAST (Patrick). An Outcast mech drops out of the sky near you.
+  spawnOutcastMech(hp, color) {
+    const ref = this.mech && this.mech.piloted ? this.mech.pos : this.pilot && !this.pilot.dead ? this.pilot.pos : this.mech.pos, B = this.city.bound - 150;
+    let x = ref.x, z = ref.z;
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * 6.28, d = 380 + Math.random() * 200;
+      x = THREE.MathUtils.clamp(ref.x + Math.sin(a) * d, -B, B); z = THREE.MathUtils.clamp(ref.z + Math.cos(a) * d, -B, B);
+      if (this.city.groundAt(x, z) > 2 && !(this.lava && this.lava.pools.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 20))) break;
+    }
+    const m = new OutcastMech(this, { x, z, hp, color });
+    this.kaijus.push(m);
+    return m;
+  }
+
+  // PART 5: an Outcast ship. It carries the last of the Tri Legion (Patrick: "the last of the Tri League").
+  queueOutcastShip(n) {
+    const cargo = [...Array(Math.max(0, Math.min(4, n)))].map(() => 'attacker');
+    const ship = this.queueShip(cargo.length ? cargo : ['attacker']);
+    if (!cargo.length) ship.cargo = [];
+    ship.name = ship.name.replace('Dropship', 'Outcast Ship');
+    ship.model.mats.hull.color.set('#7a1a20'); ship.model.mats.hull.emissive.set('#2a0808');
+    if (this.nav.clear) this.nav.clear();
+    this.hud.alert('AN OUTCAST SHIP IS COMING DOWN!', 5, true);
+    this.nav.say('outcastShip', 'An Outcast ship! It is carrying the LAST of the Tri Legion tripods. Shoot the glowing core underneath it!', 3, 0);
+    return ship;
   }
 
   // An alien ship comes down out of the sky and hovers near you, dropping tripods that are already awake.
