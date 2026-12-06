@@ -415,3 +415,4 @@ Patrick: "make 10 more missions with the three head dragon." It works for Unkhon
 - Patrick: "running inside the ship, not outside, and he gets in an escape pod": the cut scene now goes inside a corridor of the SS Manila (built high in the sky, out of sight), Cooper runs to the pod, the pod falls to 4547B.
 - The soldier is COOPER (`PLANET_4547B.soldier`). The new navigator is ATLES (`PLANET_4547B.navigator`): press T or tap TALK to ask questions (src/ui/talk.js). Answers use the live game (distance to wreck, nearest lava, current goal).
 - Story arc for Part 5 (Patrick): "Cooper goes from a soldier to a pilot." Later missions should give him a mech.
+- Patrick: Cooper becomes a pilot "after he finds a hurt mech, he claims it" (a damaged mech on 4547B that he fixes up and takes). Mission number not picked yet.
