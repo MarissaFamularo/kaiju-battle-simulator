@@ -445,6 +445,16 @@ export const PART3 = {
   podColor: '#ff8a2a',     // the escape pod's lights
 };
 
+// GALAXY 186465P (Patrick): "It lands at the galaxy 186465P. It used all the fuel, so it didn't slow down, and it crash
+// landed on a new map." Jack's new planet: orange sand, golden grass trees, blue crystals and a teal lake.
+export const GALAXY_186 = {
+  name: '186465P',         // the galaxy's name
+  groundColor: '#c8642a',  // the sand
+  seaColor: '#2ad8b0',     // the lake
+  skyColor: '#4a1a3a',     // the sky
+  crashSeconds: 4,         // how long the pod falls before it hits the ground (2 to 10)
+};
+
 export const STALKER_QUEEN = {
   name: 'STALKER QUEEN',   // her name
   size: 3,                 // how big (a normal Skull Stalker is 1, your mech is about 1.3) (1 to 6)

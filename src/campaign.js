@@ -22,7 +22,7 @@ import { Kaiju } from './entities/kaiju.js';
 import { OutcastMech } from './entities/outcastMech.js';
 import { SkullStalker } from './entities/skullStalker.js';
 import { Pilot } from './entities/pilot.js';
-import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3 } from './patrick.js';
+import { MOON_SHOT, HUNGRY, GALAXY, KREE_LIN, BLACK_HOLE, NEW_PLANET, BREAKOUT, EXPLORE, RING_MOON, PLANET_4547B, OUTCAST, KNIFE_HEAD, GIPSY_ORION, LIVE_EVENT, INFINITE_WALL, HARDIN, PELICAN, PRACTICE, ENERGY_SWORD, FINAL, CHAPTER9, KAIJU_MECH, CRYO, NEW_GALAXY, SKULL_STALKERS, STALKER_QUEEN, PART3, GALAXY_186 } from './patrick.js';
 const STORE = 'kbs.campaign.v1';
 export function campaignProgress() {
   try {
@@ -3762,6 +3762,61 @@ export const MISSIONS = [
     goal: () => '...',
     done: (g, s) => s.t6 && s.c > s.t6 + 6,
     win: 'The pilot mechs are gone. Your mech is gone. The Planet Ship crashed. But Jack, Cooper\'s brother, made it into an escape pod... GALAXY ZERO PART 3 BEGINS!',
+  },
+  // Patrick: "It lands at the galaxy 186465P. It used all the fuel, so it didn't slow down, and it crash landed on a new map."
+  {
+    title: 'Out of Fuel', part: 31, pandora: true, j186: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null,
+    endTitle: `GALAXY ${String(GALAXY_186.name || '186465P').toUpperCase().slice(0, 20)}`,
+    brief: `Jack's escape pod flew all the way to galaxy ${GALAXY_186.name || '186465P'}. Then the fuel ran out. No fuel means no brakes...`,
+    start(g, s) {
+      const B = g.city.places.base, P = PART3; g.goOnFoot();
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      s.c = 0; s.secs = Math.max(2, Math.min(10, +GALAXY_186.crashSeconds || 4)); s.jack = String(P.soldier || 'JACK').toUpperCase().slice(0, 20);
+      s.hit = new THREE.Vector3(B.x + 60, g.city.groundAt(B.x + 60, B.z - 60), B.z - 60); s.from = new THREE.Vector3(B.x + 1400, 1400, B.z - 1600);
+      let pc = '#ff8a2a'; try { pc = new THREE.Color(P.podColor).getStyle(); } catch (e) { /* keep */ }
+      s.pod = new THREE.Group(); const hull = new THREE.MeshStandardMaterial({ color: '#d8dce2', roughness: 0.4, metalness: 0.4 }), lt = new THREE.MeshBasicMaterial({ color: pc });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(6, 7, 16, 16), hull); s.pod.add(body);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(6, 8, 16), hull); nose.position.y = 12; s.pod.add(nose);
+      for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), lt); l.position.set(Math.sin(i * 1.57) * 6.3, 5, Math.cos(i * 1.57) * 6.3); s.pod.add(l); }
+      s.pod.position.copy(s.from); s.pod.lookAt(s.hit); s.pod.rotateX(Math.PI / 2); g.scene.add(s.pod);
+      g.pilot.pos.set(B.x - 400, g.city.groundAt(B.x - 400, B.z + 400), B.z + 400); // Jack is inside the pod for now
+      if (g.pilot.root) g.pilot.root.visible = false;
+      g.debugCam = { pos: new THREE.Vector3(B.x - 160, s.hit.y + 40, B.z + 160), look: s.from.clone() };
+      g.hud.alert('FUEL: 0%', 3, true);
+      g.nav.say('m202a', `${s.jack}: No fuel! No brakes! Hold on, hold on, HOLD ON!`, 3, 0);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), B = g.city.places.base;
+      if (!s.down) { // falling way too fast, on fire
+        const k = Math.min(1, c / s.secs), e = k * k;
+        s.pod.position.lerpVectors(s.from, s.hit, e);
+        g.fx.glow(s.pod.position, new THREE.Color('#ffb43a'), 30, 0.5); if (Math.random() < 0.6) g.fx.fire(s.pod.position.clone(), 1.2);
+        g.debugCam.look.copy(s.pod.position);
+        if (c > 1.2 && !s.a) { s.a = true; g.hud.alert(`GALAXY ${String(GALAXY_186.name || '186465P').toUpperCase()}`, 3, true); }
+        if (k >= 1) { // CRASH
+          s.down = c; g.shake(2, s.hit); audio.play('explosion', s.hit, 1); g.fx.explosion(s.hit.clone().setY(s.hit.y + 8), 3); g.fx.dust(s.hit, 4, 40);
+          g.fx.ring(s.hit.clone().setY(s.hit.y + 2), 10, 160, 1.2, '#ffb07a', 0.9);
+          s.pod.position.copy(s.hit).setY(s.hit.y + 5); s.pod.rotation.set(1.2, 0.4, 0.2); // stuck in the sand, tipped over
+          g.hud.alert('CRASH LANDED', 3, true);
+          g.debugCam.pos.set(s.hit.x + 70, s.hit.y + 30, s.hit.z + 70); g.debugCam.look.copy(s.hit).setY(s.hit.y + 6);
+        }
+        return;
+      }
+      if (Math.random() < 0.3) g.fx.steam(s.pod.position.clone().setY(s.pod.position.y + 6), 0.8); // smoke
+      if (!s.out && c > s.down + 3) { // Jack climbs out. Now you play!
+        s.out = true; g.debugCam = null; g.input.enabled = true;
+        g.pilot.pos.set(s.hit.x - 25, g.city.groundAt(s.hit.x - 25, s.hit.z + 25), s.hit.z + 25); if (g.pilot.root) g.pilot.root.visible = true;
+        s.sites = [[-250, -200, 'NO RADIO. NOBODY CAN HEAR ME.'], [320, -380, 'STRANGE FOOTPRINTS IN THE SAND...'], [40, -700, 'A VIEW OF THE WHOLE VALLEY']].map(([dx, dz, say]) => ({ x: B.x + dx, z: B.z + dz, say, beacon: g.addBeacon(B.x + dx, B.z + dz, '#3a8aff'), done: false }));
+        s.found = 0;
+        g.nav.say('m202b', `${s.jack}: I'm alive. The pod is wrecked. No fuel, no radio, no Cooper. I need to look around. (Walk to the blue lights.)`, 3, 0);
+      }
+      if (s.out) for (const st of s.sites) if (!st.done && Math.hypot(g.pilot.pos.x - st.x, g.pilot.pos.z - st.z) < 40) {
+        st.done = true; s.found++; g.scene.remove(st.beacon); audio.play('uiBig'); g.hud.alert(st.say, 3, true);
+      }
+    },
+    goal: (g, s) => (!s.out ? '...' : `Look around the new planet (${s.found}/${s.sites.length})`),
+    done: (g, s) => s.out && s.found >= s.sites.length,
+    win: 'Jack is alone on a strange orange planet in galaxy 186465P. No fuel. No radio. And those footprints were not human...',
   },
 ];
 
