@@ -553,3 +553,12 @@ export const UNKHON_EGG = {
   knockout: 45,            // how much one tail hit hurts you (you have 100)
   bombSeconds: 3,          // how long it takes to put the bomb on the egg (1 to 10)
 };
+
+// THE INFINITY (Patrick, mission 211): "Commander Condor gets killed, then uses the Infinity to respawn as a ghost."
+// "The Infinity is a zero point that defends life."
+export const INFINITY = {
+  color: '#ffffff',        // the Infinity's glow
+  ringColor: '#7dd8ff',    // the ring around it
+  ghostColor: '#bff4ff',   // Ghost Condor
+  seeThrough: 0.45,        // how see-through the ghost is (0.1 = almost invisible, 1 = solid)
+};
