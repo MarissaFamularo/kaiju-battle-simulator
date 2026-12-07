@@ -561,6 +561,7 @@ export const INFINITY = {
   ringColor: '#7dd8ff',    // the ring around it
   ghostColor: '#bff4ff',   // Ghost Condor
   seeThrough: 0.45,        // how see-through the ghost is (0.1 = almost invisible, 1 = solid)
+  stalkers: 5,             // Skull Stalkers you fight to save the other pilots (1 to 12)
 };
 
 // INFINITY WAR (Patrick, mission 212): "Infinity War mode: it's a battle with no end."
