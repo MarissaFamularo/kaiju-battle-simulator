@@ -95,6 +95,7 @@ function withBoss(m, boss, bossName) {
 
 // ---- Chapter 7's mission kinds. Each one returns a whole mission, so 15 missions do not need 15 copies of the same code.
 import { ANTI_RING } from './patrick.js';
+import { ALIVE, WAR } from './patrick.js';
 function HUN(allies = ['tank', 'gatling'], scouts = 3) {
   return { startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, part: 17, pandora: true, hundun: true, truce: true, scouts, walkers: 1, allies, allyFrames: ['titan', 'ranger', 'titan', 'scout'].slice(0, scouts) };
 }
@@ -4110,6 +4111,117 @@ export const MISSIONS = [
     goal: (g, s) => (s.phase === 'cut' ? '...' : `Revenge! Beat the sword monsters (${s.list.filter((k) => k.dead).length}/${Math.round(Math.max(1, Math.min(40, +LIFE_PORTAL.revenge || 12)))})`),
     done: (g, s) => s.phase === 'fight' && s.sent >= Math.round(Math.max(1, Math.min(40, +LIFE_PORTAL.revenge || 12))) && s.list.every((k) => k.dead),
     win: 'A rift in time opened a life portal, and everybody came back. Cooper, Jack, and all the others. Together they got their revenge on the sword monsters!',
+  },
+  // Patrick, 2026-12-07: "Nobody really came back through the Life Portal. They were alive all along. Cooper was stuck
+  // in the Kaiju Mech's belly, and Henry had a parachute." A cut scene: a FLASHBACK.
+  {
+    title: 'Alive All Along', part: 31, pandora: true, j186: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null, endTitle: 'ALIVE ALL ALONG',
+    brief: 'Wait. Did the Life Portal REALLY bring everybody back? Let us go back in time and see what really happened...',
+    start(g, s) {
+      const K = KAIJU_MECH, A = ALIVE; g.goOnFoot(); s.c = 0; s.step = 0;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      const p = g.pilot; if (p.root) p.root.visible = false;
+      const at = safeSpot(g, p.pos.x, p.pos.z - 140);
+      const km = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: false, frame: 'titan', size: Math.max(1.1, Math.min(4, +K.size || 1.8)), boss: true, color: K.color || '#2f5a2a', glow: K.eyeColor || '#ff3a1a', name: String(K.name || 'KAIJU MECH').slice(0, 30) });
+      kaijuHead(km, K); km.update = () => {}; km.takeDamage = () => {}; km.yaw = 0; km.place(); s.km = km; km.jaw.rotation.x = 0.4;
+      s.belly = km.hitCache[0].p.clone().add(new THREE.Vector3(0, -6 * km.sc, 11 * km.sc)); // the front of its belly
+      s.door = new THREE.Mesh(new THREE.BoxGeometry(9 * km.sc, 9 * km.sc, 1.5), new THREE.MeshStandardMaterial({ color: '#3a4a2a', emissive: '#ffb03a', emissiveIntensity: 0.2 }));
+      s.door.position.copy(s.belly); g.scene.add(s.door);
+      s.coop = sleeper('#3a8aff'); s.coop.scale.setScalar(0.6); s.coop.visible = false; g.scene.add(s.coop);
+      const ls = safeSpot(g, at.x + 45, at.z + 70); s.land = new THREE.Vector3(ls.x, 0, ls.z); s.land.y = g.city.groundAt(s.land.x, s.land.z);
+      s.henry = new THREE.Group(); const man = sleeper(A.henryHelmet || '#ffd23a'); man.scale.setScalar(0.6); s.henry.add(man);
+      let cc = '#ff8a2a'; try { cc = new THREE.Color(A.chuteColor).getStyle(); } catch (e) { /* keep */ }
+      s.chute = new THREE.Group(); s.chute.position.y = 18; s.henry.add(s.chute);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(8, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: cc, side: THREE.DoubleSide })); dome.scale.y = 0.55; s.chute.add(dome);
+      for (const [x, z] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) { const line = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 13), new THREE.MeshBasicMaterial({ color: '#ffffff' })); line.position.set(x * 0.5, -6, z * 0.5); line.rotation.set(z * 0.035, 0, -x * 0.035); s.chute.add(line); }
+      s.henry.position.set(s.land.x - 30, s.land.y + 160, s.land.z - 20); s.henry.visible = false; g.scene.add(s.henry);
+      g.debugCam = { pos: s.belly.clone().add(new THREE.Vector3(20, -20, 75)), look: s.belly.clone() };
+      g.hud.alert('FLASHBACK...', 3, true);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), A = ALIVE, fall = Math.max(3, Math.min(15, +A.fallSeconds || 7)), name = String(A.henry || 'HENRY').toUpperCase().slice(0, 20);
+      if (s.step === 0) { // the belly glows and a door bursts open
+        s.door.material.emissiveIntensity = Math.min(2.5, c * 0.6);
+        if (Math.random() < 0.3) g.fx.glow(s.belly, new THREE.Color('#ffb03a'), 14, 0.3);
+        if (c > 2.5) g.hud.alert("THE KAIJU MECH'S BELLY...", 0.2);
+        if (c > 4.5) { s.step = 1; s.t1 = c; g.fx.explosion(s.belly.clone(), 0.5); audio.play('explosion', null, 0.6); s.coop.visible = true; s.coop.position.copy(s.belly); s.coop.rotation.y = 0; }
+        return;
+      }
+      if (s.step === 1) { // the door flies off and Cooper climbs out and jumps down
+        const k = c - s.t1;
+        s.door.position.z += dt * 30; s.door.position.y = Math.max(g.city.groundAt(s.door.position.x, s.door.position.z), s.door.position.y - dt * 40); s.door.rotation.x += dt * 3;
+        const gy = g.city.groundAt(s.belly.x, s.belly.z + 18);
+        if (k < 1.5) s.coop.position.set(s.belly.x, s.belly.y, s.belly.z + k * 3);
+        else s.coop.position.set(s.belly.x, Math.max(gy, s.belly.y - (k - 1.5) * (k - 1.5) * 30), s.belly.z + 4.5 + Math.min(1, (k - 1.5)) * 13);
+        if (k > 1.5 && !s.said1) { s.said1 = true; g.hud.alert("COOPER WAS IN THE KAIJU MECH'S BELLY!", 4, true); g.nav.say('m207a', 'COOPER: Phew! It is dark and smelly in there. I was alive the WHOLE time!', 3, 0); }
+        g.debugCam = k < 1.5 ? { pos: s.belly.clone().add(new THREE.Vector3(20, -20, 75)), look: s.coop.position.clone() } : { pos: s.coop.position.clone().add(new THREE.Vector3(14, 9, 34)), look: s.coop.position.clone().setY(s.coop.position.y + 6) };
+        if (k > 6) { s.step = 2; s.t2 = c; s.henry.visible = true; g.hud.alert(`AND ${name}...`, 2.5, true); }
+        return;
+      }
+      if (s.step === 2) { // Henry floats down under his parachute
+        const k = Math.min(1, (c - s.t2) / fall), h = s.henry;
+        h.position.x = s.land.x - 30 * (1 - k) + Math.sin(c * 1.3) * 3 * (1 - k); h.position.z = s.land.z - 20 * (1 - k);
+        h.position.y = s.land.y + 160 * (1 - k); h.rotation.z = Math.sin(c * 1.8) * 0.12 * (1 - k);
+        g.debugCam = { pos: new THREE.Vector3(s.land.x + 25, s.land.y + 10, s.land.z + 50), look: h.position.clone().setY(h.position.y + 10) };
+        if (k > 0.3 && !s.said2) { s.said2 = true; g.hud.alert(`${name} HAD A PARACHUTE!`, 4, true); g.nav.say('m207b', `${name}: Whee! Good thing I packed my parachute before the Planet Ship crashed!`, 3, 0); }
+        if (k >= 1) { s.step = 3; s.t3 = c; g.fx.dust(s.land, 1, 1); }
+        return;
+      }
+      // they meet, and the parachute folds up
+      const k = c - s.t3;
+      s.chute.scale.setScalar(Math.max(0.01, 1 - k)); s.chute.position.y = 18 - Math.min(1, k) * 14;
+      const meet = s.land.clone().add(new THREE.Vector3(-8, 0, 0));
+      s.coop.position.lerp(meet.setY(g.city.groundAt(meet.x, meet.z)), Math.min(1, dt * 1.5));
+      g.debugCam = { pos: new THREE.Vector3(s.land.x + 10, s.land.y + 9, s.land.z + 34), look: s.land.clone().add(new THREE.Vector3(-4, 6, 0)) };
+      if (k > 1.5 && !s.said3) { s.said3 = true; g.hud.alert('THEY WERE ALIVE ALL ALONG!', 5, true); audio.play('uiBig'); }
+      if (k > 6) s.fin = true;
+    },
+    goal: () => '...',
+    done: (g, s) => !!s.fin,
+    win: 'Nobody really came back through the Life Portal. They were alive all along! Cooper was stuck in the Kaiju Mech\'s belly, and Henry floated down on his parachute.',
+  },
+  // Patrick, 2026-12-07: "Two new people, Roses and Commander Condor, on Team Manila. Now the war. The tripods are evil
+  // again, and Starzilla is acting weird, because he found out the humans killed his kaiju friend, Cuti."
+  {
+    ...P3({}), title: 'The Enemy War', part: 32, endTitle: 'THE WAR HAS STARTED',
+    brief: 'Back on Earth, Team Manila has two new people: ROSES, a pilot, and COMMANDER CONDOR, the boss. And the tripods are EVIL again. This means war!',
+    start(g, s) {
+      const W = WAR, m = g.mech.pos; s.t = 0; s.w = 3; s.sent = 0; s.foes = []; s.phase = 'tripods';
+      let rc = '#ff5a8a'; try { rc = '#' + new THREE.Color(W.rosesColor).getHexString(); } catch (e) { /* keep */ }
+      const at = safeSpot(g, m.x + 60, m.z - 40);
+      const r = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: true, frame: 'ranger', size: 0.85, color: '#e8e0e8', glow: rc, name: String(W.roses || 'ROSES').slice(0, 20) });
+      r.friendly = true; r.takeDamage = () => {}; s.roses = r;
+      r.target = () => { let best = null, bd = 600; for (const k of g.kaijus) { if (k.dead || k.friendly || k.emerging) continue; const d = k.pos.distanceTo(r.pos); if (d < bd) { bd = d; best = k; } } return best || { pos: g.mech.pos.clone().add(new THREE.Vector3(60, 0, 40)), follow: true }; };
+      r.fire = (T) => { if (T.follow || !T.hitCache) return; const from = r.hitCache[1].p, to = T.hitCache[0].p; for (let i = 0; i <= 12; i++) g.fx.glow(from.clone().lerp(to, i / 12), new THREE.Color(rc), 12, 0.12); T.takeDamage(30, to.clone()); audio.play('laser', r.pos, 0.5); };
+      g.hud.alert('TEAM MANILA: TWO NEW PEOPLE!', 4, true);
+      g.nav.say('m208a', `${String(W.commander || 'COMMANDER CONDOR').toUpperCase()}: This is your commander. The tripods are evil again. ${String(W.roses || 'ROSES').toUpperCase()} will fight right next to you. Good luck, pilot!`, 3, 0);
+    },
+    tick(g, s, dt) {
+      const W = WAR, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d)), n = Math.round(num(W.tripods, 1, 20, 6)), once = Math.round(num(W.atOnce, 1, 5, 2));
+      s.t += dt; s.w -= dt; s.roses.update(dt);
+      const CC = String(W.commander || 'COMMANDER CONDOR').toUpperCase();
+      if (s.phase === 'tripods') {
+        if (s.sent < n && s.w <= 0 && s.foes.filter((k) => !k.dead).length < once) {
+          s.w = 6; s.sent++; const B = g.city.bound - 200, a = g.view.yaw + (Math.random() - 0.5) * 1.6, d = 420 + Math.random() * 160;
+          s.foes.push(g.spawnAwake(s.sent % 3 === 0 ? 'gatling' : 'attacker', Math.max(-B, Math.min(B, g.mech.pos.x + Math.sin(a) * d)), Math.max(g.city.waterEdge + 150, Math.min(B, g.mech.pos.z + Math.cos(a) * d))));
+          g.hud.alert('EVIL TRIPOD COMING!', 2);
+        }
+        if (s.sent >= n && s.foes.every((k) => k.dead)) {
+          s.phase = 'zilla'; s.t0 = s.t; const z = g.spawnStarzilla(false); s.z = z;
+          let red = '#ff2a2a'; try { red = '#' + new THREE.Color(W.angryColor).getHexString(); } catch (e) { /* keep */ }
+          z.root.traverse((o) => { const mt = o.material; if (mt && mt.emissive && mt.emissiveIntensity >= 1.2) { mt.color.set(red); mt.emissive.set(red); } });
+          z.breath = red;
+          g.hud.alert('STARZILLA IS ACTING WEIRD...', 5, true);
+          g.nav.say('m208b', `${CC}: Uh oh. Starzilla found out that humans killed his kaiju friend, ${String(W.friend || 'CUTI').toUpperCase()}. Now he is ANGRY at all of us. Stop him, but do not finish him off. He is sad!`, 3, 0);
+        }
+        return;
+      }
+      const z = s.z; if (s.over) return;
+      if (z.dead || s.t - s.t0 >= 70 || z.hp <= z.maxHp * num(W.runAt, 0.1, 0.9, 0.5)) { if (!z.dead) g.flyAway(z, 'STARZILLA RAN OFF, STILL ANGRY...'); s.over = true; g.nav.say('m208c', `${CC}: He ran away. This war is just getting started. Good work, pilot. You too, ${String(W.roses || 'ROSES').toUpperCase()}.`, 3, 0); }
+    },
+    goal: (g, s) => (s.phase === 'tripods' ? `Beat the evil tripods (${s.foes.filter((k) => k.dead).length}/${Math.round(Math.max(1, Math.min(20, +WAR.tripods || 6)))})` : s.over ? 'Beat what is left' : 'Starzilla is ANGRY! Hurt him until he runs away'),
+    done: (g, s) => !!s.over && noneComing(g),
+    win: 'The evil tripods are down, and angry Starzilla ran away. Roses and Commander Condor are on your team now. THE ENEMY WAR HAS STARTED!',
   },
 ];
 

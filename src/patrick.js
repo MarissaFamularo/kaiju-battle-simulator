@@ -504,3 +504,25 @@ export const STALKER_QUEEN = {
   color: '#7a1a4a',        // her body
   eyeColor: '#ff3aff',     // her eyes and crystal spikes
 };
+
+// ALIVE ALL ALONG (Patrick, mission 207): "Nobody really came back through the Life Portal. They were alive all along.
+// Cooper was stuck in the Kaiju Mech's belly, and Henry had a parachute."
+export const ALIVE = {
+  henry: 'HENRY',          // the pilot with the parachute
+  chuteColor: '#ff8a2a',   // his parachute
+  henryHelmet: '#ffd23a',  // his helmet
+  fallSeconds: 7,          // how long he floats down (3 to 15)
+};
+
+// THE ENEMY WAR (Patrick, mission 208): "Two new people, Roses and Commander Condor, on Team Manila. The tripods are
+// evil again, and Starzilla is acting weird, because he found out the humans killed his kaiju friend, Cuti."
+export const WAR = {
+  roses: 'ROSES',               // the new pilot who fights next to you
+  rosesColor: '#ff5a8a',        // her mech's glow
+  commander: 'COMMANDER CONDOR', // the boss of Team Manila, on the radio
+  tripods: 6,                   // how many evil tripods attack (1 to 20)
+  atOnce: 2,                    // how many at the same time (1 to 5)
+  friend: 'CUTI',               // Starzilla's kaiju friend
+  angryColor: '#ff2a2a',        // Starzilla's crystal plates when he is angry
+  runAt: 0.5,                   // Starzilla runs away when his health gets this low (0.1 to 0.9)
+};
