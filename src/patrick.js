@@ -571,3 +571,15 @@ export const INFINITY_WAR = {
   maxAtOnce: 6,            // most enemies at the same time (1 to 12)
   restSeconds: 6,          // a little rest between waves (0 to 30)
 };
+
+// MECHA STARZILLA (Patrick, mission 212): "make Mecha Starzilla". A robot Starzilla made of metal. Good at first,
+// then he turns, because he is made out of Starzilla's family's bones. "This time he shoots a laser."
+export const MECHA_STARZILLA = {
+  name: 'MECHA STARZILLA', // its name on the screen
+  metalColor: '#9aa4b0',   // the metal body
+  glowColor: '#ff3a3a',    // its glowing plates and eyes
+  tough: 1.5,              // how much tougher than normal Starzilla (1 to 5)
+  blaster: 'MECHA BLASTER', // the name of its breath attack
+  laserEvery: 4,           // seconds between LASER shots (1 to 20)
+  laserDamage: 25,         // how much one laser hurts your mech
+};

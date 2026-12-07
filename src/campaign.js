@@ -95,7 +95,7 @@ function withBoss(m, boss, bossName) {
 
 // ---- Chapter 7's mission kinds. Each one returns a whole mission, so 15 missions do not need 15 copies of the same code.
 import { ANTI_RING } from './patrick.js';
-import { ALIVE, WAR, SCOUT_TRIPODS, UNKHON_EGG, INFINITY, INFINITY_WAR } from './patrick.js';
+import { ALIVE, WAR, SCOUT_TRIPODS, UNKHON_EGG, INFINITY, INFINITY_WAR, MECHA_STARZILLA } from './patrick.js';
 function HUN(allies = ['tank', 'gatling'], scouts = 3) {
   return { startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, part: 17, pandora: true, hundun: true, truce: true, scouts, walkers: 1, allies, allyFrames: ['titan', 'ranger', 'titan', 'scout'].slice(0, scouts) };
 }
@@ -4472,7 +4472,77 @@ export const MISSIONS = [
     done: (g, s) => !!s.fin,
     win: 'Skull Stalkers got Commander Condor while he was telling the plan. But the Infinity, a zero point that defends life, brought him back as a GHOST!',
   },
+  // Patrick, 2026-12-07: "Make Mecha Starzilla. He is good in a cut scene, but then he turns, because he is made out of
+  // Starzilla's family's bones. He is a robot Starzilla, and this time he shoots a LASER."
+  {
+    ...P3({}), title: 'Mecha Starzilla', part: 32, scouts: 0, reality: null,
+    brief: 'Team Manila built a secret weapon: a giant ROBOT Starzilla, on OUR side! Let us see what it can do...',
+    start(g, s) {
+      const m = g.mech, f = new THREE.Vector3(Math.sin(m.yaw), 0, Math.cos(m.yaw)), sd = new THREE.Vector3(f.z, 0, -f.x), B = g.city.bound - 200;
+      s.c = 0; s.step = 0; s.f = f; s.laser = 4;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      const z = makeMechaStarzilla(g, true); s.z = z; z.update = () => {}; z.emerging = false; // an actor in the cut scene
+      const zx = THREE.MathUtils.clamp(m.pos.x + sd.x * 170 + f.x * 60, -B, B), zz = THREE.MathUtils.clamp(m.pos.z + sd.z * 170 + f.z * 60, g.city.waterEdge + 150, B);
+      z.pos.set(zx, g.city.groundAt(zx, zz), zz); z.root.position.copy(z.pos); z.root.rotation.y = Math.atan2(f.x, f.z);
+      const tx = THREE.MathUtils.clamp(m.pos.x + f.x * 420, -B, B), tz = THREE.MathUtils.clamp(m.pos.z + f.z * 420, g.city.waterEdge + 150, B);
+      s.trip = g.spawnAwake('attacker', tx, tz); s.trip.update = () => {}; // a tripod for him to zap
+      const mid = z.pos.clone().lerp(new THREE.Vector3(tx, z.pos.y, tz), 0.5);
+      g.debugCam = { pos: m.pos.clone().addScaledVector(f, -120).addScaledVector(sd, -80).setY(m.pos.y + 120), look: mid.setY(mid.y + 60) };
+      g.hud.alert('MECHA STARZILLA IS ON OUR SIDE!', 4, true);
+      g.nav.say('m212a', 'GHOST CONDOR: Meet MECHA STARZILLA, a robot Starzilla. He is on our team! Watch his LASER!', 3, 0);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), z = s.z, M = MECHA_STARZILLA;
+      let glow = '#ff3a3a'; try { glow = '#' + new THREE.Color(M.glowColor).getHexString(); } catch (e) { /* keep */ }
+      const zap = (to, dmg, who) => { // the LASER: a thin straight red line from his mouth
+        const from = z.model.j.head.getWorldPosition(new THREE.Vector3());
+        for (let q = 0; q <= 40; q++) g.fx.glow(from.clone().lerp(to, q / 40), new THREE.Color(glow), 9, 0.35);
+        g.fx.flash(to, glow, 15000, 0.4); audio.play('laser', null, 1.2);
+        if (who && who.takeDamage) who.takeDamage(dmg, to.clone());
+      };
+      if (s.step === 0) { // GOOD: he zaps an evil tripod
+        if (c > 3 && !s.z1) { s.z1 = true; const to = s.trip.hitCache[0].p.clone(); zap(to, 0, null); delete s.trip.update; s.trip.takeDamage(s.trip.hp + 10, to); g.hud.alert('MECHA STARZILLA ZAPPED A TRIPOD!', 3, true); }
+        if (c > 6.5) { s.step = 1; s.t1 = c; g.hud.alert('WAIT... SOMETHING IS WRONG...', 3, true); }
+        return;
+      }
+      if (s.step === 1) { // he TURNS: his plates flash, he turns to face you
+        const k = c - s.t1;
+        z.root.traverse((o) => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity >= 1) o.material.emissiveIntensity = Math.random() < 0.5 ? 0.2 : 3; });
+        const want = Math.atan2(g.mech.pos.x - z.pos.x, g.mech.pos.z - z.pos.z); z.root.rotation.y += (want - z.root.rotation.y) * Math.min(1, dt * 1.5);
+        g.debugCam = { pos: z.pos.clone().addScaledVector(s.f, -260).setY(z.pos.y + 90), look: z.pos.clone().setY(z.pos.y + z.height * 0.6) };
+        if (k > 1 && !s.z2) { s.z2 = true; g.nav.say('m212b', "GHOST CONDOR: Oh no. He was built from Starzilla's FAMILY'S BONES. The Starzilla in him remembers. He is turning against us!", 3, 0); }
+        if (k > 2.5 && !s.z3) { s.z3 = true; g.hud.alert("HE IS MADE OF STARZILLA'S FAMILY'S BONES!", 4, true); }
+        if (k > 6) { // now he is the enemy, and YOU fight
+          s.step = 2; delete z.update; z.friendly = false; z.picky = true; g.debugCam = null; g.input.enabled = true;
+          z.root.traverse((o) => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity >= 0.2 && o.material.emissiveIntensity <= 3) o.material.emissiveIntensity = 2; });
+          g.hud.alert('MECHA STARZILLA TURNED EVIL!', 4, true);
+        }
+        return;
+      }
+      if (z.dead) { if (!s.done1) { s.done1 = true; g.hud.alert('MECHA STARZILLA IS SCRAP METAL!', 4, true); } return; }
+      s.laser -= dt; // the LASER every few seconds (Patrick: "this time he shoots a laser")
+      if (s.laser <= 0 && g.mech && !g.mech.dead) { s.laser = Math.max(1, Math.min(20, +M.laserEvery || 4)); zap(g.mech.pos.clone().setY(g.mech.pos.y + 35 * (g.mech.scale || 1)), Math.max(0, Math.min(200, +M.laserDamage || 25)), g.mech); }
+    },
+    goal: (g, s) => (s.step < 2 ? '...' : s.z.dead ? 'Beat what is left' : `Destroy ${s.z.name}! Watch out for his LASER`),
+    done: (g, s) => s.step === 2 && s.z.dead && noneComing(g),
+    win: "Mecha Starzilla is scrap metal! He was good at first, but he was built from Starzilla's family's bones... What happens next? Patrick decides!",
+  },
 ];
+
+// MECHA STARZILLA: a normal Starzilla, turned into metal (Patrick's numbers are MECHA_STARZILLA in src/patrick.js)
+function makeMechaStarzilla(g, friendly = false) {
+  const M = MECHA_STARZILLA, z = g.spawnStarzilla(friendly);
+  let metal = '#9aa4b0', glow = '#ff3a3a'; try { metal = '#' + new THREE.Color(M.metalColor).getHexString(); glow = '#' + new THREE.Color(M.glowColor).getHexString(); } catch (e) { /* keep */ }
+  z.root.traverse((o) => { if (!o.isMesh || !o.material) return; for (const mt of [].concat(o.material)) {
+    if (mt.emissive && mt.emissiveIntensity >= 1) { mt.color.set(glow); mt.emissive.set(glow); } // the plates glow
+    else if (mt.isMeshStandardMaterial) { mt.color.set(metal); mt.metalness = 0.85; mt.roughness = 0.3; if (mt.emissive) mt.emissive.set('#000'); } // everything else is METAL
+  } });
+  const tough = Math.max(1, Math.min(5, +M.tough || 1.5));
+  z.maxHp = z.hp = Math.round(z.hp * tough); z.breath = glow; z.breathName = String(M.blaster || 'MECHA BLASTER').slice(0, 30).toUpperCase();
+  z.name = String(M.name || 'MECHA STARZILLA').slice(0, 30).toUpperCase(); z.mecha = true;
+  g.hud.alert(`${z.name} IS HERE!`, 5, true);
+  return z;
+}
 
 // INFINITY WAR is its own MODE (Patrick: "Infinity War is a mode, not a mission"), not part of the campaign list.
 export const INFINITY_WAR_MISSION =
