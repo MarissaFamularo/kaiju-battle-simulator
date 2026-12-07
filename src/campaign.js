@@ -4404,8 +4404,25 @@ export const MISSIONS = [
       if (s.step === 1) {
         const k = c - s.t1;
         if (k > 0.6 && !s.a2) { s.a2 = true; s.condor.visible = false; s.hunt = s.cp.clone().addScaledVector(s.f, -24); g.hud.alert('THE SKULL STALKERS GOT COMMANDER CONDOR', 4, true); g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -30).addScaledVector(s.sd, 90).setY(s.cp.y + 60), look: s.cp.clone().addScaledVector(s.f, -10).setY(s.cp.y + 10) }; }
-        if (k > 5.5) { // THE INFINITY appears where he was
-          for (const st of s.st) st.root.visible = false; // the stalkers ran off (for now)
+        if (k > 2.8 && !s.saver) { // Patrick: "before the other pilots die, a mech comes and kills the stalkers" (in the cut scene)
+          const at = safeSpot(g, s.cp.x + s.sd.x * 60 - s.f.x * 10, s.cp.z + s.sd.z * 60 - s.f.z * 10);
+          s.saver = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: true, frame: 'titan', size: 0.9, color: '#e8e0e8', glow: '#ff5a8a', name: String(WAR.roses || 'ROSES').slice(0, 20) });
+          s.saver.friendly = true; s.saver.takeDamage = () => {}; s.saver.target = () => null; s.saver.yaw = Math.atan2(s.cp.x - at.x, s.cp.z - at.z);
+          g.hud.alert('A MECH IS COMING DOWN!', 3, true);
+        }
+        if (s.saver) {
+          s.saver.update(dt);
+          if (s.saver.fall <= 0) {
+            s.shot = (s.shot || 0) + dt;
+            for (let n = 0; n < s.st.length; n++) { const st = s.st[n]; if (!st.dead && s.shot > 0.8 + n * 1.2) { // ZAP
+              const from = s.saver.hitCache[1].p.clone(), to = st.hitCache[0].p.clone(); for (let q = 0; q <= 16; q++) g.fx.glow(from.clone().lerp(to, q / 16), new THREE.Color('#ff5a8a'), 14, 0.3);
+              g.fx.explosion(to, 0.7); audio.play('laser', null, 1); st.dead = true; st.hp = 0; st.deadT = 0;
+              if (n === s.st.length - 1) { g.hud.alert(`${String(WAR.roses || 'ROSES').toUpperCase()} SAVED THE PILOTS!`, 4, true); g.nav.say('m211s', `${String(WAR.roses || 'ROSES').toUpperCase()}: Got them! Is everybody OK? ...Where is Commander Condor?`, 3, 0); }
+            } }
+          }
+        }
+        if (k > 9.5) { // THE INFINITY appears where he was
+          for (const st of s.st) st.root.visible = false;
           s.step = 2; s.t2 = c;
           let ic = '#ffffff', rc = '#7dd8ff'; try { ic = new THREE.Color(I.color).getStyle(); rc = new THREE.Color(I.ringColor).getStyle(); } catch (e) { /* keep */ }
           s.inf = new THREE.Group(); s.inf.position.copy(s.cp).setY(s.cp.y + 30); g.scene.add(s.inf);
@@ -4437,19 +4454,17 @@ export const MISSIONS = [
           for (let q = 0; q < n; q++) { const a = q / n * 6.28, sp = safeSpot(g, s.cp.x + Math.sin(a) * 160, s.cp.z + Math.cos(a) * 160);
             const kk = new SkullStalker(g, { x: sp.x, z: sp.z, hp: SKULL_STALKERS.health || 700, size: 1, speed: SKULL_STALKERS.speed || 34, body: S.bodyColor || '#4a2a7a', bone: S.boneColor || '#e8e2d0', eye: S.eyeColor || '#3affff', name: String(S.name || 'SKULL STALKER').slice(0, 30) });
             g.kaijus.push(kk); s.foes.push(kk); }
-          const at = safeSpot(g, s.cp.x + s.sd.x * 60, s.cp.z + s.sd.z * 60);
-          const r = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: true, frame: 'titan', size: 0.9, color: '#e8e0e8', glow: '#ff5a8a', name: String(WAR.roses || 'ROSES').slice(0, 20) });
-          r.friendly = true; r.takeDamage = () => {}; s.saver = r;
+          const r = s.saver; // Roses is already here from the cut scene
           r.target = () => { let best = null, bd = 500; for (const kk of s.foes) { if (kk.dead) continue; const d = kk.pos.distanceTo(r.pos); if (d < bd) { bd = d; best = kk; } } return best || { pos: g.mech.pos.clone().add(new THREE.Vector3(50, 0, 40)), follow: true }; };
           r.fire = (T) => { if (T.follow || !T.hitCache) return; const from = r.hitCache[1].p, to = T.hitCache[0].p; for (let q = 0; q <= 12; q++) g.fx.glow(from.clone().lerp(to, q / 12), new THREE.Color('#ff5a8a'), 12, 0.12); T.takeDamage(25, to.clone()); };
-          g.hud.alert('SAVE THE OTHER PILOTS!', 4, true);
-          g.nav.say('m211c', `${String(WAR.roses || 'ROSES').toUpperCase()}: I am coming down to help! Stop the Skull Stalkers before they get the other pilots!`, 3, 0);
+          g.hud.alert('MORE SKULL STALKERS! PROTECT THE PILOTS!', 4, true);
+          g.nav.say('m211c', `${String(WAR.roses || 'ROSES').toUpperCase()}: MORE Skull Stalkers are coming! Help me protect the other pilots!`, 3, 0);
         }
         if (s.saver) s.saver.update(dt);
         if (s.fight && !s.won && s.foes.every((kk) => kk.dead)) { s.won = true; s.tw = c; g.hud.alert('THE PILOTS ARE SAFE!', 3, true); }
         if (s.won && c - s.tw > 3) s.fin = true;
     },
-    goal: (g, s) => (s.fight && !s.won ? `Save the other pilots! Beat the Skull Stalkers (${s.foes.filter((kk) => kk.dead).length}/${s.foes.length})` : '...'),
+    goal: (g, s) => (s.fight && !s.won ? `Protect the pilots! Beat the Skull Stalkers (${s.foes.filter((kk) => kk.dead).length}/${s.foes.length})` : '...'),
     done: (g, s) => !!s.fin,
     win: 'Skull Stalkers got Commander Condor while he was telling the plan. But the Infinity, a zero point that defends life, brought him back as a GHOST!',
   },
