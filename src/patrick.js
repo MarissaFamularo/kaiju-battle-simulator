@@ -525,6 +525,12 @@ export const WAR = {
   friend: 'CUTI',               // Starzilla's kaiju friend
   angryColor: '',               // Starzilla's plates when he is angry. '' means his NORMAL colours (Patrick). Try '#ff2a2a' for red
   runAt: 0.5,                   // Starzilla runs away when his health gets this low (0.1 to 0.9)
+  // Patrick: "Starzilla was normal, but when they fight him his spikes light up one by one, until a beam shoots out,
+  // made from blue stardust that is radioactive."
+  spikeSeconds: 0.2,            // how fast the spikes light up, one by one (0.05 to 3)
+  stardustColor: '#3aa8ff',     // the beam
+  beamDamage: 50,               // how much the beam hurts your mech
+  radiation: 4,                 // seconds of radiation after a hit (0 to 10)
 };
 
 // SCOUT TRIPODS (Patrick, mission 209): "The tripods don't want to, but they are being forced. Scouts: a new tripod.

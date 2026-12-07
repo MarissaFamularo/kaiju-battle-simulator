@@ -4213,12 +4213,32 @@ export const MISSIONS = [
             z.root.traverse((o) => { const mt = o.material; if (mt && mt.emissive && mt.emissiveIntensity >= 1.2) { mt.color.set(red); mt.emissive.set(red); } });
             z.breath = red;
           }
+          // his spikes: each one gets its own material so they can light up one by one
+          s.spikes = []; z.root.traverse((o) => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity >= 1.2) { o.material = o.material.clone(); s.spikes.push(o); } });
+          s.spikes.sort((p1, p2) => p1.getWorldPosition(new THREE.Vector3()).y - p2.getWorldPosition(new THREE.Vector3()).y); // from the bottom up
+          for (const sp of s.spikes) sp.material.emissiveIntensity = 0.15; // dark at first: he looks normal
+          s.lit = 0; s.st = 0; s.rad = 0;
           g.hud.alert('STARZILLA IS ACTING WEIRD...', 5, true);
           g.nav.say('m208b', `${CC}: Uh oh. Starzilla found out that humans killed his kaiju friend, ${String(W.friend || 'CUTI').toUpperCase()}. Now he is ANGRY at all of us. Stop him, but do not finish him off. He is sad!`, 3, 0);
         }
         return;
       }
-      const z = s.z; if (s.over) return;
+      const z = s.z;
+      if (s.rad > 0 && g.mech && !g.mech.dead) { s.rad -= dt; if (Math.random() < 0.4) g.fx.glow(g.mech.pos.clone().setY(g.mech.pos.y + 30 + Math.random() * 30), new THREE.Color(W.stardustColor || '#3aa8ff'), 8, 0.3); s.radT = (s.radT || 0) + dt; if (s.radT >= 0.5) { s.radT = 0; g.mech.takeDamage(2, null); } } // radiation: a little hurt every half second
+      if (s.over) return;
+      if (!z.dead && s.spikes && s.spikes.length) { // his spikes light up one by one... then the STARDUST BEAM
+        s.st += dt; let blue = '#3aa8ff'; try { blue = '#' + new THREE.Color(W.stardustColor).getHexString(); } catch (e) { /* keep */ }
+        if (s.lit < s.spikes.length && s.st >= num(W.spikeSeconds, 0.05, 3, 0.2) && !s.cool) { s.st = 0; const sp = s.spikes[s.lit++]; sp.material.color.set(blue); sp.material.emissive.set(blue); sp.material.emissiveIntensity = 4; g.fx.glow(sp.getWorldPosition(new THREE.Vector3()), new THREE.Color(blue), 10, 0.3); if (s.lit === 1) g.hud.alert('HIS SPIKES ARE LIGHTING UP!', 2.5, true); }
+        if (s.lit >= s.spikes.length && !s.cool) { // FIRE
+          s.cool = 4; const from = z.model.j.head.getWorldPosition(new THREE.Vector3()), to = g.mech.pos.clone().setY(g.mech.pos.y + 35 * (g.mech.scale || 1));
+          for (let i = 0; i <= 30; i++) g.fx.glow(from.clone().lerp(to, i / 30), new THREE.Color(blue), 20, 0.6);
+          g.fx.flash(to, blue, 20000, 0.6); audio.play('laser', null, 1.2); g.shake(1, to);
+          if (g.mech && !g.mech.dead) g.mech.takeDamage(num(W.beamDamage, 0, 500, 50), z.pos.clone());
+          s.rad = num(W.radiation, 0, 10, 4); g.hud.alert('RADIOACTIVE BLUE STARDUST!', 3, true);
+          if (!s.toldBeam) { s.toldBeam = true; g.nav.say('m208d', `${CC}: Whoa! A beam made of BLUE STARDUST, and it is radioactive! When his spikes light up, MOVE!`, 3, 0); }
+        }
+        if (s.cool) { s.cool -= dt; if (s.cool <= 0) { s.cool = 0; s.lit = 0; s.st = 0; for (const sp of s.spikes) sp.material.emissiveIntensity = 0.15; } }
+      }
       if (z.dead || s.t - s.t0 >= 70 || z.hp <= z.maxHp * num(W.runAt, 0.1, 0.9, 0.5)) { if (!z.dead) g.flyAway(z, 'STARZILLA RAN OFF, STILL ANGRY...'); s.over = true; g.nav.say('m208c', `${CC}: He ran away. This war is just getting started. Good work, pilot. You too, ${String(W.roses || 'ROSES').toUpperCase()}.`, 3, 0); }
     },
     goal: (g, s) => (s.phase === 'tripods' ? `Beat the evil tripods (${s.foes.filter((k) => k.dead).length}/${Math.round(Math.max(1, Math.min(20, +WAR.tripods || 6)))})` : s.over ? 'Beat what is left' : 'Starzilla is ANGRY! Hurt him until he runs away'),
