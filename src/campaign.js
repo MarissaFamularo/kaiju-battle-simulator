@@ -4379,8 +4379,10 @@ export const MISSIONS = [
           s.st = [1, -1].map((side) => {
             const at = s.cp.clone().addScaledVector(s.f, 140).addScaledVector(s.sd, side * 70);
             const k = new SkullStalker(g, { x: at.x, z: at.z, hp: 700, size: 1, speed: 45, body: S.bodyColor || '#4a2a7a', bone: S.boneColor || '#e8e2d0', eye: S.eyeColor || '#3affff', name: String(S.name || 'SKULL STALKER').slice(0, 30) });
-            k.update = (d2) => { // it runs straight at Condor
-              k.t += d2; const dx = s.cp.x - k.pos.x, dz = s.cp.z - k.pos.z, d = Math.hypot(dx, dz);
+            k.update = (d2) => { // it runs straight at Condor (then at the pilots)
+              if (k.dead) { k.updateDead(d2); return; }
+              k.t += d2;
+              if (s.hunt) { const tx = s.hunt.x - k.pos.x, tz = s.hunt.z - k.pos.z; k.yaw = Math.atan2(tx, tz); const sp2 = Math.hypot(tx, tz) > 10 ? 12 : 0; k.vel.set(Math.sin(k.yaw) * sp2, 0, Math.cos(k.yaw) * sp2); k.pos.addScaledVector(k.vel, d2); k.pos.y = g.city.groundAt(k.pos.x, k.pos.z); k.animate(d2); k.place(); return; } const dx = s.cp.x - k.pos.x, dz = s.cp.z - k.pos.z, d = Math.hypot(dx, dz);
               if (!s.eaten || k.leave) { const tx = k.leave ? -dx : dx, tz = k.leave ? -dz : dz; k.yaw = Math.atan2(tx, tz); k.vel.set(Math.sin(k.yaw) * k.speed, 0, Math.cos(k.yaw) * k.speed); if (!k.leave && d < 14) k.vel.set(0, 0, 0); }
               k.pos.addScaledVector(k.vel, d2); k.pos.y = g.city.groundAt(k.pos.x, k.pos.z); k.animate(d2); k.place();
             };
@@ -4401,9 +4403,26 @@ export const MISSIONS = [
       }
       if (s.step === 1) {
         const k = c - s.t1;
-        if (k > 0.6 && !s.a2) { s.a2 = true; s.condor.visible = false; for (const st of s.st) st.leave = true; g.hud.alert('THE SKULL STALKERS GOT COMMANDER CONDOR', 4, true); }
-        if (k > 5) for (const st of s.st) st.root.visible = false;
-        if (k > 5.5) { // THE INFINITY appears where he was
+        if (k > 0.6 && !s.a2) { s.a2 = true; s.condor.visible = false; s.hunt = s.cp.clone().addScaledVector(s.f, -24); g.hud.alert('THE SKULL STALKERS GOT COMMANDER CONDOR', 4, true); g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -30).addScaledVector(s.sd, 90).setY(s.cp.y + 60), look: s.cp.clone().addScaledVector(s.f, -10).setY(s.cp.y + 10) }; }
+        if (k > 2.8 && !s.saver) { // Patrick: "before the other pilots die, a mech comes and kills the stalkers"
+          const at = safeSpot(g, s.cp.x + s.sd.x * 60 - s.f.x * 10, s.cp.z + s.sd.z * 60 - s.f.z * 10);
+          s.saver = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: true, frame: 'titan', size: 0.9, color: '#e8e0e8', glow: '#ff5a8a', name: String(WAR.roses || 'ROSES').slice(0, 20) });
+          s.saver.friendly = true; s.saver.takeDamage = () => {}; s.saver.target = () => null; s.saver.yaw = Math.atan2(s.cp.x - at.x, s.cp.z - at.z);
+          g.hud.alert('A MECH IS COMING DOWN!', 3, true);
+        }
+        if (s.saver) {
+          s.saver.update(dt);
+          if (s.saver.fall <= 0) {
+            s.shot = (s.shot || 0) + dt;
+            for (let n = 0; n < s.st.length; n++) { const st = s.st[n]; if (!st.dead && s.shot > 0.8 + n * 1.2) { // ZAP
+              const from = s.saver.hitCache[1].p.clone(), to = st.hitCache[0].p.clone(); for (let i = 0; i <= 16; i++) g.fx.glow(from.clone().lerp(to, i / 16), new THREE.Color('#ff5a8a'), 14, 0.3);
+              g.fx.explosion(to, 0.7); audio.play('laser', null, 1); st.dead = true; st.hp = 0; st.deadT = 0;
+              if (n === s.st.length - 1) { g.hud.alert(`${String(WAR.roses || 'ROSES').toUpperCase()} SAVED THE PILOTS!`, 4, true); g.nav.say('m211c', `${String(WAR.roses || 'ROSES').toUpperCase()}: Got them! Is everybody OK? ...Where is Commander Condor?`, 3, 0); }
+            } }
+          }
+        }
+        if (k > 9 && s.saver) { s.saver.root.visible = false; for (const st of s.st) st.root.visible = false; }
+        if (k > 9.5) { // THE INFINITY appears where he was
           s.step = 2; s.t2 = c;
           let ic = '#ffffff', rc = '#7dd8ff'; try { ic = new THREE.Color(I.color).getStyle(); rc = new THREE.Color(I.ringColor).getStyle(); } catch (e) { /* keep */ }
           s.inf = new THREE.Group(); s.inf.position.copy(s.cp).setY(s.cp.y + 30); g.scene.add(s.inf);
