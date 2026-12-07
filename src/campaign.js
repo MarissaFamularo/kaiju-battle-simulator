@@ -4363,11 +4363,14 @@ export const MISSIONS = [
       const wallM = new THREE.MeshStandardMaterial({ color: '#5a6470', roughness: 0.8 }), floorM = new THREE.MeshStandardMaterial({ color: '#2a3038' });
       const box = (w, h, d, x, y, z, mt) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); b.position.set(x, y, z); s.room.add(b); return b; };
       box(80, 1, 70, 0, 0.5, 0, floorM);
-      box(80, 24, 2, 0, 12, -35, wallM); box(2, 24, 70, -40, 12, 0, wallM); box(2, 24, 70, 40, 12, 0, wallM);
+      box(80, 24, 2, 0, 12, -35, wallM); box(2, 24, 70, -40, 12, 0, wallM); s.sideWall = box(2, 24, 70, 40, 12, 0, wallM);
+      box(82, 1.5, 72, 0, 24.7, 0, wallM); // a ROOF: now it is a real building
+      for (const lz of [-20, 0, 20]) { const lamp = box(10, 0.6, 3, 0, 23.6, lz, new THREE.MeshBasicMaterial({ color: '#fff6d8' })); lamp.userData.lamp = true; }
+      { const L = new THREE.PointLight('#fff2d0', 3, 140, 1.2); L.position.set(0, 20, 0); s.room.add(L); }
       s.wall = [box(36, 24, 2, -22, 12, 35, wallM), box(36, 24, 2, 22, 12, 35, wallM), box(8, 24, 2, 0, 12, 35, wallM)]; // the front wall (the stalkers come through here)
       box(30, 5, 12, 0, 2.5, 4, new THREE.MeshStandardMaterial({ color: '#6a4a2a' })); // the table
       box(26, 14, 1, 0, 14, 30, new THREE.MeshStandardMaterial({ color: '#000', emissive: '#3aa8ff', emissiveIntensity: 0.8 })); // the plan on a big screen behind Condor
-      g.debugCam = { pos: cp.clone().addScaledVector(f, -45).addScaledVector(sd, 15).setY(cp.y + 45), look: cp.clone().addScaledVector(f, -10).setY(cp.y + 6) };
+      g.debugCam = { pos: cp.clone().addScaledVector(f, -44).addScaledVector(sd, 14).setY(cp.y + 14), look: cp.clone().setY(cp.y + 10) }; // INSIDE the building
       g.hud.alert('COMMANDER CONDOR IS TELLING THE PLAN', 4, true);
       g.nav.say('m211a', 'COMMANDER CONDOR: Listen up, pilots. Here is the plan to win this war. First, we...', 3, 0);
     },
@@ -4391,7 +4394,7 @@ export const MISSIONS = [
           g.hud.alert('SKULL STALKERS!', 3, true); audio.play('roar', null, 1);
           for (const w of s.wall) { const wp = w.getWorldPosition(new THREE.Vector3()); g.fx.explosion(wp, 0.5); g.fx.dust(wp, 1.5, 2); w.visible = false; } // CRASH, right through the wall
           g.nav.say('m211b', 'COMMANDER CONDOR: What?! Skull Stalkers! RUN, pilots!', 3, 0);
-          g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -40).addScaledVector(s.sd, 55).setY(s.cp.y + 30), look: s.cp.clone().addScaledVector(s.f, 40).setY(s.cp.y + 10) };
+          g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -44).addScaledVector(s.sd, -30).setY(s.cp.y + 16), look: s.cp.clone().addScaledVector(s.f, 25).setY(s.cp.y + 10) };
         }
         if (s.st) for (const pm of s.pilots) pm.position.addScaledVector(s.f, -dt * 14); // the pilots back away
         if (s.st && !s.eaten && s.st.some((k) => Math.hypot(k.pos.x - s.cp.x, k.pos.z - s.cp.z) < 16)) { // CHOMP, and the screen goes dark
@@ -4403,13 +4406,14 @@ export const MISSIONS = [
       }
       if (s.step === 1) {
         const k = c - s.t1;
-        if (k > 0.6 && !s.a2) { s.a2 = true; s.condor.visible = false; s.hunt = s.cp.clone().addScaledVector(s.f, -24); g.hud.alert('THE SKULL STALKERS GOT COMMANDER CONDOR', 4, true); g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -30).addScaledVector(s.sd, 90).setY(s.cp.y + 60), look: s.cp.clone().addScaledVector(s.f, -10).setY(s.cp.y + 10) }; }
+        if (k > 0.6 && !s.a2) { s.a2 = true; s.condor.visible = false; s.hunt = s.cp.clone().addScaledVector(s.f, -24); g.hud.alert('THE SKULL STALKERS GOT COMMANDER CONDOR', 4, true); g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -44).addScaledVector(s.sd, -30).setY(s.cp.y + 16), look: s.cp.clone().addScaledVector(s.f, -10).addScaledVector(s.sd, 20).setY(s.cp.y + 8) }; }
         if (k > 2.8 && !s.saver) { // Patrick: "before the other pilots die, a mech comes and kills the stalkers" (in the cut scene)
           const at = safeSpot(g, s.cp.x + s.sd.x * 60 - s.f.x * 10, s.cp.z + s.sd.z * 60 - s.f.z * 10);
           s.saver = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: true, frame: 'titan', size: 0.9, color: '#e8e0e8', glow: '#ff5a8a', name: String(WAR.roses || 'ROSES').slice(0, 20) });
           s.saver.friendly = true; s.saver.takeDamage = () => {}; s.saver.target = () => null; s.saver.yaw = Math.atan2(s.cp.x - at.x, s.cp.z - at.z);
           g.hud.alert('A MECH IS COMING DOWN!', 3, true);
         }
+        if (s.saver && s.saver.fall <= 0 && s.sideWall.visible) { const wp = s.sideWall.getWorldPosition(new THREE.Vector3()); g.fx.explosion(wp, 0.6); g.fx.dust(wp, 1.5, 2); s.sideWall.visible = false; } // Roses smashes the side wall open
         if (s.saver) {
           s.saver.update(dt);
           if (s.saver.fall <= 0) {
@@ -4425,17 +4429,17 @@ export const MISSIONS = [
           for (const st of s.st) st.root.visible = false;
           s.step = 2; s.t2 = c;
           let ic = '#ffffff', rc = '#7dd8ff'; try { ic = new THREE.Color(I.color).getStyle(); rc = new THREE.Color(I.ringColor).getStyle(); } catch (e) { /* keep */ }
-          s.inf = new THREE.Group(); s.inf.position.copy(s.cp).setY(s.cp.y + 30); g.scene.add(s.inf);
+          s.inf = new THREE.Group(); s.inf.position.copy(s.cp).addScaledVector(s.sd, -14).setY(s.cp.y + 14); s.inf.scale.setScalar(0.6); g.scene.add(s.inf);
           s.inf.add(new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), new THREE.MeshBasicMaterial({ color: ic })));
           s.rings = [0, 1, 2].map((i) => { const r = new THREE.Mesh(new THREE.TorusGeometry(6 + i * 2.5, 0.35, 8, 48), new THREE.MeshBasicMaterial({ color: rc, transparent: true, opacity: 0.8 })); r.rotation.set(i * 1.1, i * 0.7, 0); s.inf.add(r); return r; });
           s.inf.scale.setScalar(0.01);
-          g.debugCam = { pos: s.cp.clone().addScaledVector(s.sd, 35).addScaledVector(s.f, -35).setY(s.cp.y + 50), look: s.cp.clone().setY(s.cp.y + 14) };
+          g.debugCam = { pos: s.cp.clone().addScaledVector(s.sd, 18).addScaledVector(s.f, -38).setY(s.cp.y + 12), look: s.cp.clone().setY(s.cp.y + 11) };
           g.hud.alert('THE INFINITY: A ZERO POINT THAT DEFENDS LIFE', 4, true); audio.play('uiBig');
         }
         return;
       }
       const k = c - s.t2;
-      s.inf.scale.setScalar(Math.min(1, k / 1.5)); s.rings.forEach((r, i) => { r.rotation.x += dt * (1 + i * 0.5); r.rotation.y += dt * (0.7 + i * 0.3); });
+      s.inf.scale.setScalar(Math.min(0.6, k / 1.5 * 0.6)); s.rings.forEach((r, i) => { r.rotation.x += dt * (1 + i * 0.5); r.rotation.y += dt * (0.7 + i * 0.3); });
       if (Math.random() < 0.3) g.fx.glow(s.inf.position, new THREE.Color('#ffffff'), 12, 0.3);
       if (k > 3 && !s.ghost) { // Commander Condor comes back... as a GHOST
         g.fx.flash(s.cp.clone().setY(s.cp.y + 8), '#ffffff', 20000, 0.6);
@@ -4446,7 +4450,7 @@ export const MISSIONS = [
         g.hud.alert('COMMANDER CONDOR IS BACK... AS A GHOST!', 5, true);
         g.nav.say('m211b', 'GHOST CONDOR: The Infinity brought me back. I can see right through myself! ...This changes EVERYTHING. Pilot, the war is not over.', 3, 0);
       }
-      if (s.ghost) s.ghost.position.y = s.cp.y + 2 + Math.min(1, (k - 3) / 2) * 6 + Math.sin(c * 2) * 0.8;
+      if (s.ghost) s.ghost.position.y = s.cp.y + 1 + Math.min(1, (k - 3) / 2) * 1.5 + Math.sin(c * 2) * 0.6;
         if (k > 11 && !s.fight) { // Patrick: "the mission is not a cut scene". YOU fight the Skull Stalkers, and Roses helps
           s.fight = true; g.debugCam = null; g.input.enabled = true; s.inf.visible = false; // the cut scene is over: now YOU play
           for (const st of s.st) { st.root.visible = false; st.removeMe = true; }
