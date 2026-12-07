@@ -4208,9 +4208,11 @@ export const MISSIONS = [
         }
         if (s.sent >= n && s.foes.every((k) => k.dead)) {
           s.phase = 'zilla'; s.t0 = s.t; const z = g.spawnStarzilla(false); s.z = z;
-          let red = '#ff2a2a'; try { red = '#' + new THREE.Color(W.angryColor).getHexString(); } catch (e) { /* keep */ }
-          z.root.traverse((o) => { const mt = o.material; if (mt && mt.emissive && mt.emissiveIntensity >= 1.2) { mt.color.set(red); mt.emissive.set(red); } });
-          z.breath = red;
+          if (W.angryColor) { // only when Patrick picks an angry colour; empty means Starzilla looks normal
+            let red = '#ff2a2a'; try { red = '#' + new THREE.Color(W.angryColor).getHexString(); } catch (e) { /* keep */ }
+            z.root.traverse((o) => { const mt = o.material; if (mt && mt.emissive && mt.emissiveIntensity >= 1.2) { mt.color.set(red); mt.emissive.set(red); } });
+            z.breath = red;
+          }
           g.hud.alert('STARZILLA IS ACTING WEIRD...', 5, true);
           g.nav.say('m208b', `${CC}: Uh oh. Starzilla found out that humans killed his kaiju friend, ${String(W.friend || 'CUTI').toUpperCase()}. Now he is ANGRY at all of us. Stop him, but do not finish him off. He is sad!`, 3, 0);
         }

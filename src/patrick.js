@@ -523,7 +523,7 @@ export const WAR = {
   tripods: 6,                   // how many evil tripods attack (1 to 20)
   atOnce: 2,                    // how many at the same time (1 to 5)
   friend: 'CUTI',               // Starzilla's kaiju friend
-  angryColor: '#ff2a2a',        // Starzilla's crystal plates when he is angry
+  angryColor: '',               // Starzilla's plates when he is angry. '' means his NORMAL colours (Patrick). Try '#ff2a2a' for red
   runAt: 0.5,                   // Starzilla runs away when his health gets this low (0.1 to 0.9)
 };
 
