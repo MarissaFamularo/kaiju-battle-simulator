@@ -4346,43 +4346,54 @@ export const MISSIONS = [
   // zero point that defends life." A cut scene. (Gentle: a flash, he falls, he lies still.)
   {
     ...P3({}), title: 'The Infinity', part: 32, scouts: 0, reality: null, endTitle: 'GHOST CONDOR',
-    brief: 'Commander Condor came out to the front line to see the war for himself. But Starzilla is still angry...',
+    brief: 'All the pilots of Team Manila meet up. Commander Condor has a plan to win the war. Listen up!',
     start(g, s) {
       const m = g.mech, f = new THREE.Vector3(Math.sin(m.yaw), 0, Math.cos(m.yaw)), sd = new THREE.Vector3(f.z, 0, -f.x); s.c = 0; s.step = 0;
       g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
-      const cp = m.pos.clone().addScaledVector(f, 60).addScaledVector(sd, 25); cp.y = g.city.groundAt(cp.x, cp.z); s.cp = cp;
-      s.condor = sleeper('#ff3a3a'); s.condor.scale.setScalar(1.2); s.condor.position.copy(cp); s.condor.rotation.y = Math.atan2(f.x, f.z); g.scene.add(s.condor);
-      const B = g.city.bound - 200, zx = THREE.MathUtils.clamp(cp.x + f.x * 380, -B, B), zz = THREE.MathUtils.clamp(cp.z + f.z * 380, g.city.waterEdge + 150, B);
-      const zl = g.spawnStarzilla(false); zl.update = () => {}; zl.emerging = false; zl.picky = false; zl.cine = true;
-      zl.pos.set(zx, g.city.groundAt(zx, zz), zz); zl.root.position.copy(zl.pos); zl.root.rotation.y = Math.atan2(cp.x - zx, cp.z - zz); s.zl = zl;
-      s.spikes = []; zl.root.traverse((o) => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity >= 1.2) { o.material = o.material.clone(); o.material.emissiveIntensity = 0.15; s.spikes.push(o); } });
-      s.spikes.sort((p1, p2) => p1.getWorldPosition(new THREE.Vector3()).y - p2.getWorldPosition(new THREE.Vector3()).y);
-      s.f = f; s.sd = sd;
-      { const mid = cp.clone().lerp(zl.pos, 0.55); g.debugCam = { pos: mid.clone().addScaledVector(sd, 330).setY(mid.y + 160), look: mid.clone().setY(mid.y + zl.height * 0.35) }; } // from the side, up high, so you see both
-      g.hud.alert('COMMANDER CONDOR IS ON THE FRONT LINE', 3, true);
-      g.nav.say('m211a', 'COMMANDER CONDOR: I want to see this war with my own eyes. Hold the line, pilot!', 3, 0);
+      const cp = m.pos.clone().addScaledVector(f, 60).addScaledVector(sd, 25); cp.y = g.city.groundAt(cp.x, cp.z); s.cp = cp; s.f = f; s.sd = sd;
+      s.condor = sleeper('#ff3a3a'); s.condor.scale.setScalar(1.2); s.condor.position.copy(cp); s.condor.rotation.y = Math.atan2(-f.x, -f.z); g.scene.add(s.condor);
+      s.pilots = [];
+      ['#3a8aff', '#ff8ad8', '#ffd23a', '#7dffb0', '#c07dff'].forEach((hc, i) => { // the pilots listen in a half circle (Roses has the pink helmet)
+        const a = (i - 2) * 0.45, man = sleeper(hc); man.scale.setScalar(1.1);
+        man.position.copy(cp).addScaledVector(f, -Math.cos(a) * 26).addScaledVector(sd, Math.sin(a) * 26); man.position.y = g.city.groundAt(man.position.x, man.position.z);
+        man.rotation.y = Math.atan2(cp.x - man.position.x, cp.z - man.position.z); g.scene.add(man); s.pilots.push(man);
+      });
+      g.debugCam = { pos: cp.clone().addScaledVector(f, -45).addScaledVector(sd, 15).setY(cp.y + 45), look: cp.clone().addScaledVector(f, -10).setY(cp.y + 6) };
+      g.hud.alert('COMMANDER CONDOR IS TELLING THE PLAN', 4, true);
+      g.nav.say('m211a', 'COMMANDER CONDOR: Listen up, pilots. Here is the plan to win this war. First, we...', 3, 0);
     },
     tick(g, s, dt) {
-      const c = (s.c += dt), I = INFINITY, W = WAR, zl = s.zl;
-      let blue = '#3aa8ff'; try { blue = '#' + new THREE.Color(W.stardustColor).getHexString(); } catch (e) { /* keep */ }
-      if (s.step === 0) { // Starzilla's spikes light up one by one...
-        const want = Math.min(s.spikes.length, Math.floor(c / 4 * s.spikes.length));
-        for (let i = 0; i < want; i++) { const sp = s.spikes[i]; sp.material.color.set(blue); sp.material.emissive.set(blue); sp.material.emissiveIntensity = 4; }
-        if (c > 1 && !s.a1) { s.a1 = true; g.hud.alert('STARZILLA IS CHARGING UP...', 3, true); }
-        if (c > 4.2) { // ...the stardust beam hits Commander Condor
-          s.step = 1; s.t1 = c; const from = zl.model.j.head.getWorldPosition(new THREE.Vector3()), to = s.cp.clone().setY(s.cp.y + 10);
-          for (let i = 0; i <= 40; i++) g.fx.glow(from.clone().lerp(to, i / 40), new THREE.Color(blue), 22, 0.8);
-          g.fx.flash(to, blue, 30000, 0.8); audio.play('laser', null, 1.3); g.shake(1.2, to);
-          g.debugCam = { pos: s.cp.clone().addScaledVector(s.sd, 28).addScaledVector(s.f, -20).setY(s.cp.y + 40), look: s.cp.clone().setY(s.cp.y + 4) };
+      const c = (s.c += dt), I = INFINITY, S = SKULL_STALKERS;
+      if (s.st) for (const k of s.st) k.update(dt); // actors: the mission moves them
+      if (s.step === 0) {
+        if (c > 4 && !s.st) { // Skull Stalkers burst in!
+          s.st = [1, -1].map((side) => {
+            const at = s.cp.clone().addScaledVector(s.f, 140).addScaledVector(s.sd, side * 70);
+            const k = new SkullStalker(g, { x: at.x, z: at.z, hp: 700, size: 1, speed: 45, body: S.bodyColor || '#4a2a7a', bone: S.boneColor || '#e8e2d0', eye: S.eyeColor || '#3affff', name: String(S.name || 'SKULL STALKER').slice(0, 30) });
+            k.update = (d2) => { // it runs straight at Condor
+              k.t += d2; const dx = s.cp.x - k.pos.x, dz = s.cp.z - k.pos.z, d = Math.hypot(dx, dz);
+              if (!s.eaten || k.leave) { const tx = k.leave ? -dx : dx, tz = k.leave ? -dz : dz; k.yaw = Math.atan2(tx, tz); k.vel.set(Math.sin(k.yaw) * k.speed, 0, Math.cos(k.yaw) * k.speed); if (!k.leave && d < 14) k.vel.set(0, 0, 0); }
+              k.pos.addScaledVector(k.vel, d2); k.pos.y = g.city.groundAt(k.pos.x, k.pos.z); k.animate(d2); k.place();
+            };
+            g.scene.add(k.root); return k;
+          });
+          g.hud.alert('SKULL STALKERS!', 3, true); audio.play('roar', null, 1);
+          g.nav.say('m211b', 'COMMANDER CONDOR: What?! Skull Stalkers! RUN, pilots!', 3, 0);
+          g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -40).addScaledVector(s.sd, 55).setY(s.cp.y + 30), look: s.cp.clone().addScaledVector(s.f, 40).setY(s.cp.y + 10) };
+        }
+        if (s.st) for (const pm of s.pilots) pm.position.addScaledVector(s.f, -dt * 14); // the pilots back away
+        if (s.st && !s.eaten && s.st.some((k) => Math.hypot(k.pos.x - s.cp.x, k.pos.z - s.cp.z) < 16)) { // CHOMP, and the screen goes dark
+          s.eaten = true; s.t1 = c; s.step = 1;
+          const fd = document.createElement('div'); fd.id = 'kbs-static'; fd.style.cssText = 'position:fixed;inset:0;z-index:50;pointer-events:none;background:#000;transition:opacity .3s;opacity:0'; document.body.append(fd); setTimeout(() => { fd.style.opacity = '1'; }, 30); setTimeout(() => { fd.style.opacity = '0'; }, 2000); setTimeout(() => fd.remove(), 2600);
+          audio.play('stomp', null, 1);
         }
         return;
       }
-      if (s.step === 1) { // he falls, and lies still
+      if (s.step === 1) {
         const k = c - s.t1;
-        s.condor.rotation.x = -Math.min(1, k / 1.2) * Math.PI / 2; s.condor.position.y = s.cp.y + 1;
-        if (k > 1.5 && !s.a2) { s.a2 = true; g.hud.alert('COMMANDER CONDOR IS DOWN', 4, true); for (const sp of s.spikes) sp.material.emissiveIntensity = 0.15; }
-        if (k > 3 && !zl.dead) g.flyAway(zl, null);
-        if (k > 5.5) { // THE INFINITY appears above him
+        if (k > 0.6 && !s.a2) { s.a2 = true; s.condor.visible = false; for (const st of s.st) st.leave = true; g.hud.alert('THE SKULL STALKERS GOT COMMANDER CONDOR', 4, true); }
+        if (k > 5) for (const st of s.st) st.root.visible = false;
+        if (k > 5.5) { // THE INFINITY appears where he was
           s.step = 2; s.t2 = c;
           let ic = '#ffffff', rc = '#7dd8ff'; try { ic = new THREE.Color(I.color).getStyle(); rc = new THREE.Color(I.ringColor).getStyle(); } catch (e) { /* keep */ }
           s.inf = new THREE.Group(); s.inf.position.copy(s.cp).setY(s.cp.y + 30); g.scene.add(s.inf);
@@ -4406,12 +4417,12 @@ export const MISSIONS = [
         g.hud.alert('COMMANDER CONDOR IS BACK... AS A GHOST!', 5, true);
         g.nav.say('m211b', 'GHOST CONDOR: The Infinity brought me back. I can see right through myself! ...This changes EVERYTHING. Pilot, the war is not over.', 3, 0);
       }
-      if (s.ghost) { s.ghost.position.y = s.cp.y + 2 + Math.min(1, (k - 3) / 2) * 6 + Math.sin(c * 2) * 0.8; s.condor.visible = (k < 4.5) ? Math.random() < 0.6 : false; }
+      if (s.ghost) s.ghost.position.y = s.cp.y + 2 + Math.min(1, (k - 3) / 2) * 6 + Math.sin(c * 2) * 0.8;
       if (k > 11) s.fin = true;
     },
     goal: () => '...',
     done: (g, s) => !!s.fin,
-    win: 'Commander Condor was struck down by the stardust beam. But the Infinity, a zero point that defends life, brought him back as a GHOST!',
+    win: 'Skull Stalkers got Commander Condor while he was telling the plan. But the Infinity, a zero point that defends life, brought him back as a GHOST!',
   },
 ];
 
