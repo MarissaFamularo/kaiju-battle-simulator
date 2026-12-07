@@ -4358,6 +4358,15 @@ export const MISSIONS = [
         man.position.copy(cp).addScaledVector(f, -Math.cos(a) * 26).addScaledVector(sd, Math.sin(a) * 26); man.position.y = g.city.groundAt(man.position.x, man.position.z);
         man.rotation.y = Math.atan2(cp.x - man.position.x, cp.z - man.position.z); g.scene.add(man); s.pilots.push(man);
       });
+      // Patrick: "in a building the plan is". The briefing room: walls, a floor, a table and a glowing map screen (no roof, so the camera can look in)
+      s.room = new THREE.Group(); s.room.position.copy(cp).addScaledVector(f, -14); s.room.rotation.y = Math.atan2(f.x, f.z); g.scene.add(s.room);
+      const wallM = new THREE.MeshStandardMaterial({ color: '#5a6470', roughness: 0.8 }), floorM = new THREE.MeshStandardMaterial({ color: '#2a3038' });
+      const box = (w, h, d, x, y, z, mt) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); b.position.set(x, y, z); s.room.add(b); return b; };
+      box(80, 1, 70, 0, 0.5, 0, floorM);
+      box(80, 24, 2, 0, 12, -35, wallM); box(2, 24, 70, -40, 12, 0, wallM); box(2, 24, 70, 40, 12, 0, wallM);
+      s.wall = [box(36, 24, 2, -22, 12, 35, wallM), box(36, 24, 2, 22, 12, 35, wallM), box(8, 24, 2, 0, 12, 35, wallM)]; // the front wall (the stalkers come through here)
+      box(30, 5, 12, 0, 2.5, 4, new THREE.MeshStandardMaterial({ color: '#6a4a2a' })); // the table
+      box(26, 14, 1, 0, 14, 30, new THREE.MeshStandardMaterial({ color: '#000', emissive: '#3aa8ff', emissiveIntensity: 0.8 })); // the plan on a big screen behind Condor
       g.debugCam = { pos: cp.clone().addScaledVector(f, -45).addScaledVector(sd, 15).setY(cp.y + 45), look: cp.clone().addScaledVector(f, -10).setY(cp.y + 6) };
       g.hud.alert('COMMANDER CONDOR IS TELLING THE PLAN', 4, true);
       g.nav.say('m211a', 'COMMANDER CONDOR: Listen up, pilots. Here is the plan to win this war. First, we...', 3, 0);
@@ -4378,6 +4387,7 @@ export const MISSIONS = [
             g.scene.add(k.root); return k;
           });
           g.hud.alert('SKULL STALKERS!', 3, true); audio.play('roar', null, 1);
+          for (const w of s.wall) { const wp = w.getWorldPosition(new THREE.Vector3()); g.fx.explosion(wp, 0.5); g.fx.dust(wp, 1.5, 2); w.visible = false; } // CRASH, right through the wall
           g.nav.say('m211b', 'COMMANDER CONDOR: What?! Skull Stalkers! RUN, pilots!', 3, 0);
           g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -40).addScaledVector(s.sd, 55).setY(s.cp.y + 30), look: s.cp.clone().addScaledVector(s.f, 40).setY(s.cp.y + 10) };
         }
