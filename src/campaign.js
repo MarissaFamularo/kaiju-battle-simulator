@@ -95,7 +95,7 @@ function withBoss(m, boss, bossName) {
 
 // ---- Chapter 7's mission kinds. Each one returns a whole mission, so 15 missions do not need 15 copies of the same code.
 import { ANTI_RING } from './patrick.js';
-import { ALIVE, WAR, SCOUT_TRIPODS, UNKHON_EGG, INFINITY } from './patrick.js';
+import { ALIVE, WAR, SCOUT_TRIPODS, UNKHON_EGG, INFINITY, INFINITY_WAR } from './patrick.js';
 function HUN(allies = ['tank', 'gatling'], scouts = 3) {
   return { startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, part: 17, pandora: true, hundun: true, truce: true, scouts, walkers: 1, allies, allyFrames: ['titan', 'ranger', 'titan', 'scout'].slice(0, scouts) };
 }
@@ -4423,6 +4423,49 @@ export const MISSIONS = [
     goal: () => '...',
     done: (g, s) => !!s.fin,
     win: 'Skull Stalkers got Commander Condor while he was telling the plan. But the Infinity, a zero point that defends life, brought him back as a GHOST!',
+  },
+  // Patrick, 2026-12-07: "Infinity War mode: it's a battle with no end." Waves keep coming, forever. How far can you get?
+  {
+    ...P3({}), title: 'Infinity War', part: 32, startAt: (g) => g.city.places.ruins || g.city.places.base, // Patrick: "on the destroyed city"
+    brief: 'INFINITY WAR, in the DESTROYED CITY. A battle with NO END. Tripods, kaiju and Skull Stalkers come in waves, and every wave is bigger. How many waves can you beat?',
+    start(g, s) {
+      s.wave = 0; s.left = 0; s.foes = []; s.rest = 3; s.best = +(localStorage.getItem('kbs.infinityWar') || 0);
+      const m = g.mech.pos, at = safeSpot(g, m.x + 60, m.z - 40);
+      const r = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: true, frame: 'ranger', size: 0.85, color: '#e8e0e8', glow: '#ff5a8a', name: String(WAR.roses || 'ROSES').slice(0, 20) });
+      r.friendly = true; r.takeDamage = () => {}; s.roses = r;
+      r.target = () => { let best = null, bd = 600; for (const k of g.kaijus) { if (k.dead || k.friendly || k.emerging) continue; const d = k.pos.distanceTo(r.pos); if (d < bd) { bd = d; best = k; } } return best || { pos: g.mech.pos.clone().add(new THREE.Vector3(60, 0, 40)), follow: true }; };
+      r.fire = (T) => { if (T.follow || !T.hitCache) return; const from = r.hitCache[1].p, to = T.hitCache[0].p; for (let i = 0; i <= 12; i++) g.fx.glow(from.clone().lerp(to, i / 12), new THREE.Color('#ff5a8a'), 12, 0.12); T.takeDamage(30, to.clone()); };
+      g.hud.alert('INFINITY WAR: A BATTLE WITH NO END', 4, true);
+      g.nav.say('m212a', `GHOST CONDOR: Pilot, this battle never ends. Your best so far: wave ${s.best}. Let us beat it!`, 3, 0);
+    },
+    tick(g, s, dt) {
+      const W = INFINITY_WAR, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d)), S = SKULL_STALKERS;
+      s.roses.update(dt);
+      const alive = s.foes.filter((k) => !k.dead).length;
+      if (s.left <= 0 && alive === 0) { // wave done: rest, then the next one is BIGGER
+        s.rest -= dt;
+        if (s.rest <= 0) {
+          s.wave++; s.left = Math.round(num(W.firstWave, 1, 20, 2) + (s.wave - 1) * num(W.moreEachWave, 0, 10, 1)); s.rest = num(W.restSeconds, 0, 30, 6); s.w = 0;
+          if (s.wave - 1 > s.best) { s.best = s.wave - 1; try { localStorage.setItem('kbs.infinityWar', String(s.best)); } catch (e) { /* ok */ } }
+          g.hud.alert(`WAVE ${s.wave}`, 3, true);
+        }
+        return;
+      }
+      s.w -= dt;
+      if (s.left > 0 && s.w <= 0 && alive < Math.round(num(W.maxAtOnce, 1, 12, 6))) {
+        s.w = 2.5; s.left--;
+        const B = g.city.bound - 200, a = Math.random() * 6.28, d = 380 + Math.random() * 150, m = g.mech.pos;
+        const x = Math.max(-B, Math.min(B, m.x + Math.sin(a) * d)), z = Math.max(g.city.waterEdge + 150, Math.min(B, m.z + Math.cos(a) * d)), roll = Math.random();
+        let k;
+        if (roll < 0.35) { k = g.spawnAwake(['attacker', 'gatling', 'flame'][Math.floor(Math.random() * 3)], x, z); if (k.type === 'flame' || k.spec?.id === 'flame') { k.model.beam.visible = false; k.model.spot.visible = false; } }
+        else if (roll < 0.7) { k = new Kaiju(g, { cat: Math.min(5, 2 + Math.floor(s.wave / 3) + Math.floor(Math.random() * 2)), x, z, from: 'ground' }); g.kaijus.push(k); }
+        else { const sp = safeSpot(g, x, z); k = new SkullStalker(g, { x: sp.x, z: sp.z, hp: S.health || 700, size: S.size || 1, speed: S.speed || 34, body: S.bodyColor || '#4a2a7a', bone: S.boneColor || '#e8e2d0', eye: S.eyeColor || '#3affff', name: String(S.name || 'SKULL STALKER').slice(0, 30) }); g.kaijus.push(k); }
+        s.foes.push(k);
+      }
+    },
+    goal: (g, s) => (s.wave === 0 ? 'Get ready...' : `WAVE ${s.wave} · enemies left: ${s.left + s.foes.filter((k) => !k.dead).length} · best: wave ${s.best}`),
+    done: () => false, // a battle with NO END
+    win: 'Infinity War never ends!',
   },
 ];
 

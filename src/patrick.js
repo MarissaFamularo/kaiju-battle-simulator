@@ -562,3 +562,11 @@ export const INFINITY = {
   ghostColor: '#bff4ff',   // Ghost Condor
   seeThrough: 0.45,        // how see-through the ghost is (0.1 = almost invisible, 1 = solid)
 };
+
+// INFINITY WAR (Patrick, mission 212): "Infinity War mode: it's a battle with no end."
+export const INFINITY_WAR = {
+  firstWave: 2,            // how many enemies in wave 1
+  moreEachWave: 1,         // how many MORE come every new wave
+  maxAtOnce: 6,            // most enemies at the same time (1 to 12)
+  restSeconds: 6,          // a little rest between waves (0 to 30)
+};
