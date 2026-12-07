@@ -530,3 +530,5 @@ Built from the Reality's Calling makers (rHunt/rPercent/rWalk on Hundun with Unk
 ### 207 Alive All Along and 208 The Enemy War (2026-12-07)
 - 207 (Patrick): nobody really came back through the Life Portal; they were alive all along. Cut scene: Cooper climbs out of the Kaiju Mech's belly, Henry floats down on a parachute. Numbers: ALIVE.
 - 208 (Patrick): new Team Manila people ROSES (pilot, fights next to you) and COMMANDER CONDOR (radio). Evil tripods attack, then Starzilla acts weird: humans killed his kaiju friend CUTI, so his plates glow red and he goes after you until he runs off. Numbers: WAR. Part 32.
+- 209 Scouts in the Dark (Patrick): the tripods are FORCED to fight (glowing purple collar). New SCOUT tripods: no searchlight, shoot fire, sneak up from behind. Numbers: SCOUT_TRIPODS.
+- 210 The Unkhon Egg (Patrick): kaiju are making an Unkhon egg. Skull Stalkers now have sharp tails (blade on every stalker's tail tip). Guards whip a human who comes TOO CLOSE TOO FAST: walk (no Shift) to plant the bomb. Numbers: UNKHON_EGG.

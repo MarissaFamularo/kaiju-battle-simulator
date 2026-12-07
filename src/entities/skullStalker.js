@@ -69,6 +69,8 @@ export class SkullStalker {
       if (i % 2 === 0) { const sp = new THREE.Mesh(new THREE.ConeGeometry(r * 0.35, r * 1.4, 5), crystal); sp.position.y = r * 0.9; seg.add(sp); }
       j.tail.push(seg); parent = seg; r *= 0.82;
     }
+    // Patrick, 2026-12-07: "Skull Stalkers now have sharp tails." A bone blade on the tip.
+    { const blade = new THREE.Mesh(new THREE.ConeGeometry(1.2, 7, 4), boneM); blade.rotation.x = -Math.PI / 2; blade.position.z = -4; blade.scale.x = 0.4; j.tail[j.tail.length - 1].add(blade); }
     root.scale.setScalar(s);
   }
 

@@ -526,3 +526,24 @@ export const WAR = {
   angryColor: '#ff2a2a',        // Starzilla's crystal plates when he is angry
   runAt: 0.5,                   // Starzilla runs away when his health gets this low (0.1 to 0.9)
 };
+
+// SCOUT TRIPODS (Patrick, mission 209): "The tripods don't want to, but they are being forced. Scouts: a new tripod.
+// They shoot fire and scout with no light."
+export const SCOUT_TRIPODS = {
+  name: 'Scout',           // their name on the screen
+  howMany: 4,              // how many come (1 to 12)
+  atOnce: 2,               // how many at the same time (1 to 4)
+  collarColor: '#c07dff',  // the glowing ring that is FORCING them to fight
+};
+
+// THE UNKHON EGG (Patrick, mission 210): "The kaiju are trying to make an Unkhon egg. Skull Stalkers now have sharp
+// tails, so if a human gets too close too fast, they get knocked out."
+export const UNKHON_EGG = {
+  eggColor: '#5a1a7a',     // the egg
+  guards: 3,               // kaiju guarding it (1 to 6)
+  stalkers: 4,             // sharp-tail Skull Stalkers around it (1 to 8)
+  tooFast: 15,             // faster than this is TOO FAST (walking is 13, running is 22)
+  tailReach: 22,           // how close is TOO CLOSE (5 to 60)
+  knockout: 45,            // how much one tail hit hurts you (you have 100)
+  bombSeconds: 3,          // how long it takes to put the bomb on the egg (1 to 10)
+};

@@ -95,7 +95,7 @@ function withBoss(m, boss, bossName) {
 
 // ---- Chapter 7's mission kinds. Each one returns a whole mission, so 15 missions do not need 15 copies of the same code.
 import { ANTI_RING } from './patrick.js';
-import { ALIVE, WAR } from './patrick.js';
+import { ALIVE, WAR, SCOUT_TRIPODS, UNKHON_EGG } from './patrick.js';
 function HUN(allies = ['tank', 'gatling'], scouts = 3) {
   return { startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, part: 17, pandora: true, hundun: true, truce: true, scouts, walkers: 1, allies, allyFrames: ['titan', 'ranger', 'titan', 'scout'].slice(0, scouts) };
 }
@@ -4222,6 +4222,103 @@ export const MISSIONS = [
     goal: (g, s) => (s.phase === 'tripods' ? `Beat the evil tripods (${s.foes.filter((k) => k.dead).length}/${Math.round(Math.max(1, Math.min(20, +WAR.tripods || 6)))})` : s.over ? 'Beat what is left' : 'Starzilla is ANGRY! Hurt him until he runs away'),
     done: (g, s) => !!s.over && noneComing(g),
     win: 'The evil tripods are down, and angry Starzilla ran away. Roses and Commander Condor are on your team now. THE ENEMY WAR HAS STARTED!',
+  },
+  // Patrick, 2026-12-07: "The tripods don't want to, but they are being forced. Scouts: a new tripod. They shoot fire
+  // and scout with no light."
+  {
+    ...P3({}), title: 'Scouts in the Dark', part: 32,
+    brief: 'COMMANDER CONDOR: Pilot, something is sneaking around the city. A new kind of tripod, a SCOUT. No searchlight, so you will not see it coming. And it shoots FIRE.',
+    start(g, s) { s.t = 0; s.w = 3; s.sent = 0; s.foes = []; },
+    tick(g, s, dt) {
+      const S = SCOUT_TRIPODS, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d)), n = Math.round(num(S.howMany, 1, 12, 4));
+      s.t += dt; s.w -= dt;
+      if (s.sent < n && s.w <= 0 && s.foes.filter((k) => !k.dead).length < Math.round(num(S.atOnce, 1, 4, 2))) {
+        s.w = 7; s.sent++; const B = g.city.bound - 200, a = g.view.yaw + Math.PI + (Math.random() - 0.5) * 2, d = 300 + Math.random() * 120; // they sneak up from BEHIND
+        const t = g.spawnAwake('flame', Math.max(-B, Math.min(B, g.mech.pos.x + Math.sin(a) * d)), Math.max(g.city.waterEdge + 150, Math.min(B, g.mech.pos.z + Math.cos(a) * d)));
+        t.model.beam.visible = false; t.model.spot.visible = false; // NO LIGHT: that is what makes it a scout
+        t.name = `${String(S.name || 'Scout').slice(0, 20)} ${t.name.split(' ').pop()}`;
+        let cc = '#c07dff'; try { cc = '#' + new THREE.Color(S.collarColor).getHexString(); } catch (e) { /* keep */ }
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(13, 1.4, 8, 32), new THREE.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: 2 })); collar.rotation.x = Math.PI / 2; t.model.hull.add(collar);
+        s.foes.push(t);
+        if (s.sent === 1) g.nav.say('m209a', 'COMMANDER CONDOR: There! Behind you! See that glowing purple ring on it? Something is FORCING the tripods to fight. They do not want to!', 3, 0);
+      }
+      if (!s.done1 && s.sent >= n && s.foes.every((k) => k.dead)) { s.done1 = true; g.nav.say('m209b', 'COMMANDER CONDOR: The rings came from the KAIJU. They are forcing the tripods to guard something. Something big. An... UNKHON EGG?!', 3, 0); }
+    },
+    goal: (g, s) => `Find and stop the scout tripods (${s.foes.filter((k) => k.dead).length}/${Math.round(Math.max(1, Math.min(12, +SCOUT_TRIPODS.howMany || 4)))}). Look behind you!`,
+    done: (g, s) => !!s.done1 && noneComing(g),
+    win: 'The scout tripods are down. They did not want to fight. The kaiju forced them with glowing rings. And the kaiju are making an UNKHON EGG!',
+  },
+  // Patrick, 2026-12-07: "The kaiju are trying to make an Unkhon egg. Skull Stalkers now have sharp tails, so if a human
+  // gets too close too fast, they get knocked out." So: sneak. WALK slowly past them (do not hold Shift).
+  {
+    ...P3({}), title: 'The Unkhon Egg', part: 32, endTitle: 'NO MORE UNKHON EGG',
+    brief: 'The kaiju are making an UNKHON EGG! Beat the kaiju guarding it. Then climb out and put a bomb on it. But watch out for the Skull Stalkers with SHARP TAILS.',
+    start(g, s) {
+      const E = UNKHON_EGG, m = g.mech.pos, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d));
+      s.t = 0; s.phase = 'guards'; s.guards = []; s.stalkers = []; s.bomb = 0;
+      const f = new THREE.Vector3(Math.sin(g.view.yaw), 0, Math.cos(g.view.yaw)), at = safeSpot(g, m.x + f.x * 260, m.z + f.z * 260);
+      s.at = new THREE.Vector3(at.x, g.city.groundAt(at.x, at.z), at.z);
+      let ec = '#5a1a7a'; try { ec = '#' + new THREE.Color(E.eggColor).getHexString(); } catch (e) { /* keep */ }
+      s.egg = new THREE.Mesh(new THREE.SphereGeometry(18, 24, 18), new THREE.MeshStandardMaterial({ color: ec, emissive: '#ff3aff', emissiveIntensity: 0.3, roughness: 0.4 }));
+      s.egg.scale.set(1, 1.4, 1); s.egg.position.copy(s.at).setY(s.at.y + 23); g.scene.add(s.egg);
+      s.beacon = g.addBeacon(s.at.x, s.at.z, '#ff3aff');
+      for (let i = 0; i < Math.round(num(E.guards, 1, 6, 3)); i++) { const a = i * 2.1, k = new Kaiju(g, { cat: 3, x: s.at.x + Math.sin(a) * 90, z: s.at.z + Math.cos(a) * 90, from: 'ground' }); g.kaijus.push(k); s.guards.push(k); }
+      g.hud.alert('AN UNKHON EGG!', 4, true);
+      g.nav.say('m210a', 'COMMANDER CONDOR: There it is, the Unkhon egg. If it hatches, we get a NEW Unkhon! Beat the kaiju guarding it first.', 3, 0);
+    },
+    tick(g, s, dt) {
+      const E = UNKHON_EGG, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d)), p = g.pilot, onFoot = p && !p.dead && !(g.mech && g.mech.piloted);
+      s.t += dt; s.egg.material.emissiveIntensity = 0.3 + Math.sin(s.t * 2) * 0.25; // the egg pulses, something is inside
+      if (s.phase === 'guards') {
+        if (s.guards.every((k) => k.dead)) {
+          s.phase = 'sneak';
+          for (let i = 0; i < Math.round(num(E.stalkers, 1, 8, 4)); i++) {
+            const a = i / Math.round(num(E.stalkers, 1, 8, 4)) * Math.PI * 2 + 0.4, x = s.at.x + Math.sin(a) * 46, z = s.at.z + Math.cos(a) * 46;
+            const k = new SkullStalker(g, { x, z, hp: 700, size: 1, speed: 1, body: SKULL_STALKERS.bodyColor || '#4a2a7a', bone: SKULL_STALKERS.boneColor || '#e8e2d0', eye: SKULL_STALKERS.eyeColor || '#3affff', name: String(SKULL_STALKERS.name || 'SKULL STALKER').slice(0, 30) });
+            k.yaw = a; k.takeDamage = () => {}; k.cd = 0; // their bone armor is too thick for lasers
+            k.update = (d2) => { // a GUARD: it stands still, swings its sharp tail, and whips anybody who comes TOO CLOSE TOO FAST
+              if (k.dead) { k.updateDead(d2); return; }
+              k.t += d2; k.cd -= d2; k.vel.set(0, 0, 0); k.animate(d2); k.place();
+              const P = g.pilot; if (!P || P.dead || (g.mech && g.mech.piloted)) return;
+              const dd = Math.hypot(P.pos.x - k.pos.x, P.pos.z - k.pos.z), speed = Math.hypot(P.vel.x, P.vel.z);
+              if (dd < num(E.tailReach, 5, 60, 22) && speed > num(E.tooFast, 5, 30, 15) && k.cd <= 0) {
+                k.cd = 2; k.yaw = Math.atan2(P.pos.x - k.pos.x, P.pos.z - k.pos.z) + Math.PI; // it spins round and whips its tail
+                g.fx.ring(P.pos.clone().setY(P.pos.y + 2), 1, 10, 0.3, '#ffffff', 0.9); audio.play('stomp', P.pos, 0.8);
+                P.vel.x = (P.pos.x - k.pos.x) / Math.max(1, dd) * 30; P.vel.z = (P.pos.z - k.pos.z) / Math.max(1, dd) * 30; P.vel.y = 10; P.onGround = false;
+                P.takeDamage(num(E.knockout, 5, 100, 45));
+                g.hud.alert('TOO CLOSE, TOO FAST! TAIL WHIP!', 2.5, true);
+                if (!s.told) { s.told = true; g.nav.say('m210c', 'COMMANDER CONDOR: Ouch! WALK, do not run. Let go of Shift. They only whip you if you come in too fast!', 3, 0); }
+              }
+            };
+            g.kaijus.push(k); s.stalkers.push(k);
+          }
+          g.hud.alert('SHARP TAILS!', 4, true);
+          g.nav.say('m210b', 'COMMANDER CONDOR: Your lasers bounce off the egg. Press F to climb out and carry the bomb in. Skull Stalkers with SHARP TAILS are guarding it. Do NOT run near them. Walk... slowly...', 3, 0);
+        }
+        return;
+      }
+      const d = p ? Math.hypot(p.pos.x - s.at.x, p.pos.z - s.at.z) : 999;
+      if (s.phase === 'sneak') {
+        if (onFoot && d < 24) {
+          s.bomb += dt; if (Math.random() < 0.3) g.fx.glow(p.pos.clone().setY(p.pos.y + 3), new THREE.Color('#ff3a3a'), 4, 0.2);
+          if (s.bomb >= num(E.bombSeconds, 1, 10, 3)) { s.phase = 'run'; s.fuse = 10; g.hud.alert('BOMB PLANTED! RUN!', 3, true); g.nav.say('m210d', 'COMMANDER CONDOR: Bomb is on! Now you can RUN. Get away from the egg!', 3, 0); for (const k of s.stalkers) k.cd = 99; }
+        } else s.bomb = Math.max(0, s.bomb - dt);
+        return;
+      }
+      if (s.phase === 'run') {
+        s.fuse -= dt; if (Math.random() < 0.5) g.fx.glow(s.egg.position, new THREE.Color('#ff3a3a'), 8, 0.2);
+        if (s.fuse <= 0) {
+          s.phase = 'boom'; g.fx.explosion(s.egg.position.clone(), 3); g.fx.flash(s.egg.position.clone(), '#ff3aff', 40000, 1); g.fx.ring(s.at.clone().setY(s.at.y + 2), 10, 200, 1.2, '#ff3aff', 0.9); g.shake(2, s.at); audio.play('explosion', null, 1.5);
+          g.scene.remove(s.egg); g.scene.remove(s.beacon);
+          for (const k of s.stalkers) { k.dead = true; k.removeMe = true; k.root.visible = false; }
+          if (onFoot && d < 40) p.takeDamage(30);
+          g.hud.alert('THE UNKHON EGG IS GONE!', 5, true);
+        }
+      }
+    },
+    goal: (g, s) => (s.phase === 'guards' ? `Beat the kaiju guarding the egg (${s.guards.filter((k) => k.dead).length}/${s.guards.length})` : s.phase === 'sneak' ? (s.bomb > 0 ? `Planting the bomb... ${Math.floor(s.bomb / Math.max(1, Math.min(10, +UNKHON_EGG.bombSeconds || 3)) * 100)}%` : 'Press F to climb out. WALK (no Shift) to the egg') : s.phase === 'run' ? `RUN! (${Math.max(0, Math.ceil(s.fuse))})` : 'The egg is gone!'),
+    done: (g, s) => s.phase === 'boom',
+    win: 'BOOM! The Unkhon egg is gone, and the sharp-tail Skull Stalkers with it. No new Unkhon. But the kaiju are still out there... What happens next? Patrick decides!',
   },
 ];
 
