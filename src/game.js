@@ -16,7 +16,7 @@ import { Pilot } from './entities/pilot.js';
 import { Tripod, lightningStrike } from './entities/tripod.js';
 import { Aliens } from './entities/aliens.js';
 import { Camps } from './entities/camps.js';
-import { MISSIONS, unlockMission } from './campaign.js';
+import { MISSIONS, unlockMission, INFINITY_WAR_MISSION } from './campaign.js';
 import { SpawnMenu } from './ui/spawnMenu.js';
 import { Scouts } from './entities/scouts.js';
 import { AlienShip, CoreReactor } from './entities/ship.js';
@@ -98,11 +98,12 @@ export class Game {
 
   // ---------------------------------------------------------------- mission flow
   startMission(cfg, mode, missionIdx = 0, grounded = false) {
-    const mis0 = MISSIONS[Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0))];
+    const iw = mode === 'infinitywar'; if (iw) mode = 'campaign'; this.infinityWar = iw; // Infinity War mode runs like a campaign mission that never ends
+    const mis0 = iw ? INFINITY_WAR_MISSION : MISSIONS[Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0))];
     const kind = mode === 'campaign' && mis0.infinite ? 'city' : mode === 'campaign' && mis0.j186 ? 'j186' : mode === 'campaign' && mis0.gzero ? 'gzero' : mode === 'campaign' && mis0.p4547 ? 'p4547' : mode === 'campaign' && mis0.ringmoon ? 'ringmoon' : mode === 'campaign' && mis0.hundun ? 'hundun' : mode === 'campaign' && mis0.pandora ? 'pandora' : mode === 'freeplay' || mode === 'campaign' ? 'wasteland' : 'city'; // chapter 5 has its own map
     // campaign: which mission, and its scratch state
     this.missionIdx = Math.max(0, Math.min(MISSIONS.length - 1, missionIdx || 0));
-    this.mission = mode === 'campaign' ? MISSIONS[this.missionIdx] : null;
+    this.mission = iw ? INFINITY_WAR_MISSION : mode === 'campaign' ? MISSIONS[this.missionIdx] : null;
     this.ms = { t: 0, started: false, s: {}, gaveLaser: false };
     // Part 3: all weapons are from the future, so every weapon can hurt every tripod. The old rule only holds in the part 1 and 2 story missions.
     this.future = mode !== 'campaign' || (this.mission && this.mission.part >= 3);
@@ -2477,6 +2478,7 @@ enterRift(count = 1, unstable = false) {
   waveLabel() {
     if (this.mode === 'smash') return 'FREE SMASH';
     if (this.mode === 'freeplay') return 'FREE PLAY';
+    if (this.mode === 'campaign' && this.infinityWar) return this.ms.started ? `INFINITY WAR · ${this.mission.goal(this, this.ms.s)}` : 'INFINITY WAR';
     if (this.mode === 'campaign') return this.ms.started ? `M${this.missionIdx + 1} · ${this.mission.goal(this, this.ms.s)}` : `MISSION ${this.missionIdx + 1}: ${this.mission.title.toUpperCase()}`;
     if (this.waveIdx < 0) return 'GET READY';
     if (this.mode === 'endless') return `WAVE ${this.waveIdx + 1}`;
@@ -3030,7 +3032,7 @@ enterRift(count = 1, unstable = false) {
     if (!ms.started) {
       if (ms.t < ((M.ringmoon || M.p4547 || M.j186) && !M.needsMech && !M.mechHere ? 0.2 : 5)) return; // no mech on the Ring Moon, so start right away
       ms.started = true;
-      this.hud.alert(`MISSION ${this.missionIdx + 1}: ${M.title.toUpperCase()}`, 4);
+      this.hud.alert(this.infinityWar ? 'INFINITY WAR' : `MISSION ${this.missionIdx + 1}: ${M.title.toUpperCase()}`, 4);
       if (ms.gaveLaser) this.nav.say('gaveLaser', 'I bolted a Laser Blaster onto your right arm for this mission. You are going to need it!', 3, 0);
       M.start(this, ms.s);
       return;

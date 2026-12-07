@@ -4424,7 +4424,10 @@ export const MISSIONS = [
     done: (g, s) => !!s.fin,
     win: 'Skull Stalkers got Commander Condor while he was telling the plan. But the Infinity, a zero point that defends life, brought him back as a GHOST!',
   },
-  // Patrick, 2026-12-07: "Infinity War mode: it's a battle with no end." Waves keep coming, forever. How far can you get?
+];
+
+// INFINITY WAR is its own MODE (Patrick: "Infinity War is a mode, not a mission"), not part of the campaign list.
+export const INFINITY_WAR_MISSION =
   {
     ...P3({}), title: 'Infinity War', part: 32, startAt: (g) => g.city.places.ruins || g.city.places.base, // Patrick: "on the destroyed city"
     brief: 'INFINITY WAR, in the DESTROYED CITY. A battle with NO END. Tripods, kaiju and Skull Stalkers come in waves, and every wave is bigger. How many waves can you beat?',
@@ -4466,8 +4469,7 @@ export const MISSIONS = [
     goal: (g, s) => (s.wave === 0 ? 'Get ready...' : `WAVE ${s.wave} · enemies left: ${s.left + s.foes.filter((k) => !k.dead).length} · best: wave ${s.best}`),
     done: () => false, // a battle with NO END
     win: 'Infinity War never ends!',
-  },
-];
+  };
 
 // MISSIONS 160 TO 170 (Patrick: "the rest is random"). Cooper, back in a mech, keeps KBS Infinite safe while Knife Head
 // is still out there. One recipe makes them all: o.kaiju (a list of categories, they come through the hole in the wall),

@@ -212,6 +212,7 @@ export class Hangar {
       { id: 'invasion', label: 'INVASION', sub: 'tripods!' },
       { id: 'freeplay', label: 'FREE PLAY', sub: 'huge map' },
       { id: 'campaign', label: 'CAMPAIGN', sub: `${MISSIONS.length} missions` },
+      { id: 'infinitywar', label: 'INFINITY WAR', sub: 'battle with no end' }, // Patrick: "Infinity War is a mode"
     ], st.mode, (v) => { st.mode = v; saveSettings(st); this.refreshUI(); if (v === 'campaign') this.briefMission(); });
     // campaign: pick a mission (later ones unlock as you win)
     const open = campaignProgress();

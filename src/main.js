@@ -217,7 +217,7 @@ class App {
       return;
     }
     if (mis && (mis.alien || mis.corrupt || mis.legion || mis.pandora || mis.infinite)) { this.state = 'game'; this.startGame(true); return; } // already on the ground: no drop
-    const ch2 = ['campaign', 'freeplay', 'invasion'].includes(this.hangar.settings.mode);
+    const ch2 = ['campaign', 'freeplay', 'invasion', 'infinitywar'].includes(this.hangar.settings.mode);
     const variant = !ch2 ? 'classic' : this.introSeen ? 'invasionShort' : 'invasion';
     if (ch2) this.introSeen = true;
     this.drop.start(this.hangar.cfg, (grounded) => this.startGame(grounded), variant);
