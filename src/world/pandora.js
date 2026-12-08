@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { City } from './city.js';
 import { Wasteland } from './wasteland.js';
 import { makeNoiseTexture } from './textures.js';
-import { KREE_LIN, PANDORA_MAP, HUNDUN_MAP, RING_MOON, PLANET_4547B, NEW_GALAXY, GALAXY_186 } from '../patrick.js';
+import { KREE_LIN, PANDORA_MAP, HUNDUN_MAP, RING_MOON, PLANET_4547B, NEW_GALAXY, GALAXY_186, PANDER } from '../patrick.js';
 
 // PANDORA: "a whole new map and structures" (Patrick, 2026-11-28). Chapter 5 of the campaign happens here.
 // This is OUR Pandora, an original planet: no Earth city at all, a blue lake (his), and Claude's calls for the
@@ -58,6 +58,12 @@ THEMES.j186 = () => { const g = new THREE.Color(pick(GALAXY_186.groundColor, '#c
   lake: pick(GALAXY_186.seaColor, '#2ad8b0'), crystals: ['#3a8aff', '#8ad8ff', '#ffffff', '#5a5aff'], caps: ['#3a8aff', '#ffd23a'],
   leaf: '#e8c03a', trunk: '#3a1a0a', boulder: '#6a3a2a', far: '#5a2a3a' }; };
 const J186_PLACES = { base: { name: 'POD CRASH SITE', x: -150, z: 250 }, lake: { name: 'THE TEAL LAKE', x: -800, z: 750 }, mountain: { name: 'RED SPIKE', x: 1500, z: -1000 }, village: { name: 'THE STONE ARCHES', x: -1300, z: -900 }, forest: { name: 'THE GOLD GRASS', x: 1300, z: 1300 } };
+// PANDER (Patrick, missions 215 to 217): made from pieces of other realities, so it has a bit of everything:
+// teal ground, an orange sea, and crystals in every colour.
+THEMES.pander = () => { const g = new THREE.Color(pick(PANDER.groundColor, '#3a7a6a')); return { id: 'pander', noise: 70, grassA: '#' + g.getHexString(), grassB: '#' + g.clone().multiplyScalar(0.7).getHexString(), rock: '#3a2a4a', peak: '#ffd23a', shore: '#e8c08a', packed: '#4a5a3a',
+  lake: pick(PANDER.seaColor, '#ff8a3a'), crystals: ['#3aff8a', '#ff5ae8', '#3aa8ff', '#ffd23a', '#b07dff'], caps: ['#ff5ae8', '#3affd8'],
+  leaf: '#8aff3a', trunk: '#2a1a2a', boulder: '#4a3a5a', far: '#3a2a5a' }; };
+const PANDER_PLACES = { base: { name: 'NEW LANDING', x: -150, z: 250 }, lake: { name: 'THE ORANGE SEA', x: -800, z: 750 }, mountain: { name: 'REALITY PEAK', x: 1500, z: -1000 }, village: { name: "STARZILLA'S PIECE", x: -1300, z: -900 }, forest: { name: 'THE MIXED WOODS', x: 1300, z: 1300 } };
 const HUNDUN_NAMES = { base: 'NEW HOPE TOWN', lake: 'THE GOLDEN LAKE', mountain: 'STRIPE MOUNTAIN', village: 'THE KREE-LIN CAMP', forest: 'THE GOLD WOODS' };
 let THEME = THEMES.pandora(), RIDGE = { x: -1750, z: -1850 };
 export function setPandoraTheme(name) {
@@ -68,6 +74,7 @@ export function setPandoraTheme(name) {
   } else if (THEME.id === 'ringmoon') { P = RING_PLACES; RIDGE = { x: -1750, z: -1850 };
   } else if (THEME.id === 'p4547') { P = P4547_PLACES; RIDGE = { x: -1750, z: -1850 };
   } else if (THEME.id === 'j186') { P = J186_PLACES; RIDGE = { x: -1750, z: -1850 };
+  } else if (THEME.id === 'pander') { P = PANDER_PLACES; RIDGE = { x: -1750, z: -1850 };
   } else if (THEME.id === 'gzero') { P = GZERO_PLACES; RIDGE = { x: -1750, z: -1850 };
   } else { P = PANDORA_PLACES; RIDGE = { x: -1750, z: -1850 }; }
 }

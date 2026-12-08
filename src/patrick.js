@@ -583,3 +583,46 @@ export const MECHA_STARZILLA = {
   laserEvery: 4,           // seconds between LASER shots (1 to 20)
   laserDamage: 25,         // how much one laser hurts your mech
 };
+
+// BEAM CLASH (Patrick, mission 213): "Starzilla vs Mecha Starzilla. They both fire their beams at the same time,
+// the beams hit each other, and there is a GIANT explosion."
+export const BEAM_CLASH = {
+  clashSeconds: 4,         // how long the two beams push against each other (1 to 15)
+  boomSize: 3,             // how big the giant explosion is (1 to 6)
+  mechaHealthLeft: 0.4,    // how much health Mecha Starzilla has left after the boom (0.05 = almost none, 1 = all of it)
+};
+
+// THE CORE BASE (Patrick, mission 214): "Earth is too old and cracks in half. The Core Base has giant pistons that try
+// to hold it together, but gravity is too strong, like two planets colliding, and it destroys them."
+export const CORE_BASE = {
+  pistons: 6,              // how many giant pistons (1 to 12). The code uses a LOOP: it builds ONE piston for every number
+  holdSeconds: 60,         // how long you protect the Core Base before gravity wins (10 to 300)
+  pistonColor: '#c8c8d0',  // the metal of the pistons
+  crackColor: '#ff5a1a',   // the hot glow coming out of the crack
+};
+
+// PANDER (Patrick, missions 215 to 217): Earth's core was a black hole. It pulled pieces of other realities together
+// into a brand new planet called PANDER.
+export const PANDER = {
+  name: 'PANDER',          // the planet's name on the screen
+  groundColor: '#3a7a6a',  // the ground
+  seaColor: '#ff8a3a',     // the sea
+  skyColor: '#5a3a7a',     // the sky
+  holeColor: '#ff8a1a',    // the glowing ring around the black hole
+};
+
+// THE SEVEN (Patrick, mission 216): a team of pilots who live on Pander.
+export const THE_SEVEN = {
+  names: ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'], // a LIST of 7 names, in order. Patrick, you can name them!
+  color: '#2a8a5a',        // their mechs
+  glow: '#3aff8a',         // their glow
+};
+
+// THE EMPIRE (Patrick, mission 217): "the Empire is a group of bad humans" (NOT Team Manila). Starzilla's memory shows
+// that THEY took his family.
+export const EMPIRE = {
+  name: 'THE EMPIRE',      // their name on the screen
+  color: '#8a1a1a',        // their tanks and flags
+  tanks: 4,                // how many Empire tanks are in the memory (1 to 8)
+  trapAt: 0.4,             // trap Starzilla when his health gets down to this much (0.1 to 0.9)
+};

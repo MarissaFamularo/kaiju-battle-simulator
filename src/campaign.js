@@ -96,6 +96,7 @@ function withBoss(m, boss, bossName) {
 // ---- Chapter 7's mission kinds. Each one returns a whole mission, so 15 missions do not need 15 copies of the same code.
 import { ANTI_RING } from './patrick.js';
 import { ALIVE, WAR, SCOUT_TRIPODS, UNKHON_EGG, INFINITY, INFINITY_WAR, MECHA_STARZILLA } from './patrick.js';
+import { BEAM_CLASH, CORE_BASE, PANDER, THE_SEVEN, EMPIRE, STARZILLA as STARZILLA_P } from './patrick.js';
 function HUN(allies = ['tank', 'gatling'], scouts = 3) {
   return { startAt: (g) => { const c = g.city.places.base; return { x: c.x + 60, z: c.z + 170 }; }, part: 17, pandora: true, hundun: true, truce: true, scouts, walkers: 1, allies, allyFrames: ['titan', 'ranger', 'titan', 'scout'].slice(0, scouts) };
 }
@@ -4527,6 +4528,324 @@ export const MISSIONS = [
     done: (g, s) => s.step === 2 && s.z.dead && noneComing(g),
     win: "Mecha Starzilla is scrap metal! He was good at first, but he was built from Starzilla's family's bones... What happens next? Patrick decides!",
   },
+  // Patrick, 2026-12-07: "Starzilla vs Mecha Starzilla. They both fire their beams at the same time, the beams hit each
+  // other, and there is a GIANT explosion."
+  {
+    ...P3({}), title: 'Beam Clash', part: 33, scouts: 0, reality: null,
+    brief: 'Mecha Starzilla put himself back together out of the scrap. And the REAL Starzilla is here too. Robot against kaiju! Stay back and watch...',
+    start(g, s) {
+      const m = g.mech, f = new THREE.Vector3(Math.sin(m.yaw), 0, Math.cos(m.yaw)), sd = new THREE.Vector3(f.z, 0, -f.x), B = g.city.bound - 200;
+      s.c = 0; s.step = 0; s.f = f; s.sd = sd; s.laser = 4;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      const cl = (x, z) => [THREE.MathUtils.clamp(x, -B, B), THREE.MathUtils.clamp(z, g.city.waterEdge + 150, B)];
+      const mid = m.pos.clone().addScaledVector(f, 430); [mid.x, mid.z] = cl(mid.x, mid.z); mid.y = g.city.groundAt(mid.x, mid.z); s.mid = mid;
+      const [ax, az] = cl(mid.x - sd.x * 240, mid.z - sd.z * 240), [bx, bz] = cl(mid.x + sd.x * 240, mid.z + sd.z * 240);
+      s.zl = zillaActor(g, g.spawnStarzilla(false), ax, az, bx, bz);
+      s.mz = zillaActor(g, makeMechaStarzilla(g, false), bx, bz, ax, az);
+      s.spikes = zillaSpikes(s.zl); s.lit = 0;
+      s.mplates = []; s.mz.root.traverse((o) => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity >= 1 && !s.mplates.includes(o.material)) s.mplates.push(o.material); });
+      s.cam = { pos: m.pos.clone().addScaledVector(f, 60).setY(m.pos.y + 290), look: mid.clone().setY(mid.y + 80) }; g.debugCam = s.cam;
+      g.hud.alert('STARZILLA VS MECHA STARZILLA!', 4, true);
+      g.nav.say('m213a', 'GHOST CONDOR: Mecha Starzilla is BACK, and the real Starzilla came to fight him. Stay back, pilot!', 3, 0);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), C = BEAM_CLASH, num = (v, lo, hi, d) => Math.max(lo, Math.min(hi, +v || d)), zl = s.zl, mz = s.mz;
+      let blue = '#3aa8ff', red = '#ff3a3a'; try { blue = '#' + new THREE.Color(WAR.stardustColor).getHexString(); red = '#' + new THREE.Color(MECHA_STARZILLA.glowColor).getHexString(); } catch (e) { /* keep */ }
+      if (s.step === 0) { // CHARGE UP: Starzilla's spikes light up one by one, Mecha's plates get brighter and brighter
+        const each = 3.5 / Math.max(1, s.spikes.length);
+        while (s.lit < s.spikes.length && c > 1.5 + s.lit * each) { const sp = s.spikes[s.lit++]; sp.material.color.set(blue); sp.material.emissive.set(blue); sp.material.emissiveIntensity = 4; }
+        for (const mt of s.mplates) mt.emissiveIntensity = 1 + Math.min(3, Math.max(0, c - 1.5)) * (0.8 + Math.random() * 0.4);
+        if (c > 1.5 && !s.a1) { s.a1 = true; g.hud.alert('THEY ARE BOTH CHARGING UP!', 3, true); audio.play('roar', null, 1); }
+        if (c > 5.5) { s.step = 1; s.t1 = c; g.hud.alert('FIRE!', 2, true); audio.play('laser', null, 1.5); }
+        return;
+      }
+      if (s.step === 1) { // the two beams meet in the middle and PUSH against each other
+        const k = c - s.t1, A = zl.model.j.head.getWorldPosition(new THREE.Vector3()), Bp = mz.model.j.head.getWorldPosition(new THREE.Vector3());
+        const meet = A.clone().lerp(Bp, 0.5 + Math.sin(k * 3) * 0.12), grow = Math.min(1, k / 0.6); // who is winning? it goes back and forth
+        beamLine(g, A, A.clone().lerp(meet, grow), blue, 20, 26); beamLine(g, Bp, Bp.clone().lerp(meet, grow), red, 14, 26);
+        if (grow >= 1) {
+          if (!s.ball) { s.ball = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 })); g.scene.add(s.ball); g.hud.alert('THE BEAMS HIT EACH OTHER!', 3, true); }
+          s.ball.position.copy(meet); s.ball.scale.setScalar(8 + k * 7 + Math.random() * 6); s.ball.material.color.set(Math.random() < 0.4 ? blue : Math.random() < 0.5 ? red : '#ffffff');
+          if (Math.random() < 0.5) g.fx.sparks(meet, 10); if (Math.random() < 0.25) g.shake(0.6, meet);
+        }
+        if (k > num(C.clashSeconds, 1, 15, 4) + 0.6) { // BOOOOM
+          s.step = 2; s.t2 = c; const at = meet.clone(); s.boomAt = at; if (s.ball) s.ball.visible = false;
+          const big = num(C.boomSize, 1, 6, 3);
+          g.fx.flash(at, '#ffffff', 90000, 1.5);
+          for (let i = 0; i < 6 + big * 2; i++) g.fx.explosion(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 30 * big, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 30 * big)), big);
+          for (let i = 0; i < 3; i++) g.fx.ring(at.clone().setY(s.mid.y + 4 + i * 25), 10, 110 * big * (1 + i * 0.4), 1.5 + i * 0.3, i === 1 ? blue : i === 2 ? red : '#ffffff', 0.9);
+          g.shake(3, at); audio.play('explosion', null, 1.5); audio.play('thunder', null, 1.5);
+          g.hud.alert('GIANT EXPLOSION!', 4, true);
+          s.fire = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })); s.fire.position.copy(at); g.scene.add(s.fire); // the fireball
+          for (const sp of s.spikes) sp.material.emissiveIntensity = 0.15; for (const mt of s.mplates) mt.emissiveIntensity = 1;
+        }
+        return;
+      }
+      if (s.step === 2) { // both of them get blasted backwards
+        const k = c - s.t2;
+        if (k < 1.2) for (const [z, side] of [[zl, -1], [mz, 1]]) { if (z.dead) continue; z.pos.addScaledVector(s.sd, side * dt * 70); z.pos.y = g.city.groundAt(z.pos.x, z.pos.z); z.root.position.copy(z.pos); }
+        if (k < 3 && Math.random() < 0.4) g.fx.dust(s.boomAt.clone().setY(s.mid.y), 2, 3);
+        if (s.fire) { const big = Math.max(1, Math.min(6, +C.boomSize || 3)); s.fire.scale.setScalar(20 + Math.min(1, k / 1.2) * 90 * big); s.fire.material.opacity = Math.max(0, 1 - k / 2.2); s.fire.material.color.set(k < 0.4 ? '#ffffff' : k < 1 ? blue : '#ff8a3a'); if (k > 2.2) { s.fire.visible = false; } }
+        if (k > 2.5 && !s.flew) { s.flew = true; g.flyAway(zl, 'STARZILLA IS HURT. HE FLEW AWAY!'); }
+        if (k > 5) {
+          s.step = 3; delete mz.update; mz.friendly = false; mz.picky = true; g.debugCam = null; g.input.enabled = true;
+          mz.hp = Math.max(1, Math.round(mz.maxHp * Math.max(0.05, Math.min(1, +C.mechaHealthLeft || 0.4))));
+          g.hud.alert('MECHA STARZILLA IS HURT! FINISH HIM!', 4, true);
+          g.nav.say('m213b', 'GHOST CONDOR: The blast hurt them both! Starzilla is gone, and Mecha Starzilla is damaged. Finish him, pilot!', 3, 0);
+        }
+        return;
+      }
+      if (mz.dead) return;
+      s.laser -= dt; // the LASER, like last time
+      if (s.laser <= 0 && g.mech && !g.mech.dead) { s.laser = Math.max(1, Math.min(20, +MECHA_STARZILLA.laserEvery || 4)); const to = g.mech.pos.clone().setY(g.mech.pos.y + 35 * (g.mech.scale || 1)); beamLine(g, mz.model.j.head.getWorldPosition(new THREE.Vector3()), to, red, 9, 40); g.fx.flash(to, red, 15000, 0.4); audio.play('laser', null, 1.2); g.mech.takeDamage(Math.max(0, Math.min(200, +MECHA_STARZILLA.laserDamage || 25)), to.clone()); }
+    },
+    goal: (g, s) => (s.step < 3 ? '...' : s.mz.dead ? 'Beat what is left' : `Finish off ${s.mz.name}! Watch out for his LASER`),
+    done: (g, s) => s.step === 3 && s.mz.dead && noneComing(g),
+    win: 'BEAM CLASH! Starzilla and Mecha Starzilla fired at the same time and the beams hit in the middle. GIANT explosion! Starzilla flew away, and you finished Mecha Starzilla for good.',
+  },
+  // Patrick, 2026-12-07: "Earth is too old and it cracks in half. The Core Base has giant pistons that try to hold it
+  // together, but the gravity is like two planets colliding, and it destroys them."
+  {
+    ...P3({}), title: 'Earth Cracks', part: 33, scouts: 0, reality: null, endTitle: 'EARTH CRACKED IN HALF',
+    brief: 'Earth is too OLD. It is starting to CRACK! The CORE BASE has giant pistons that hold the Earth together. Keep the kaiju away from the Core Base while the pistons hold!',
+    start(g, s) {
+      const m = g.mech, f = new THREE.Vector3(Math.sin(m.yaw), 0, Math.cos(m.yaw)), sd = new THREE.Vector3(f.z, 0, -f.x), C = CORE_BASE, B = g.city.bound - 300;
+      s.c = 0; s.step = 0; s.w = 8; s.sent = 0; s.f = f; s.sd = sd; s.quake = 7;
+      s.hold = Math.max(10, Math.min(300, +C.holdSeconds || 60));
+      const cx = THREE.MathUtils.clamp(m.pos.x + f.x * 230, -B, B), cz = THREE.MathUtils.clamp(m.pos.z + f.z * 230, g.city.waterEdge + 250, B);
+      const cp = new THREE.Vector3(cx, g.city.groundAt(cx, cz), cz); s.cp = cp;
+      let metal = '#c8c8d0', hot = '#ff5a1a'; try { metal = '#' + new THREE.Color(C.pistonColor).getHexString(); hot = '#' + new THREE.Color(C.crackColor).getHexString(); } catch (e) { /* keep */ } s.hot = hot;
+      s.base = new THREE.Group(); s.base.position.copy(cp); s.base.scale.setScalar(1.6); g.scene.add(s.base);
+      const metalM = new THREE.MeshStandardMaterial({ color: metal, metalness: 0.7, roughness: 0.35 }), darkM = new THREE.MeshStandardMaterial({ color: '#2a2e36', metalness: 0.5, roughness: 0.6 });
+      const cyl = (r1, r2, h, y, mt, parent) => { const c2 = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 18), mt); c2.position.y = y; parent.add(c2); return c2; };
+      cyl(175, 185, 10, 5, darkM, s.base); // the Core Base floor
+      s.core = cyl(22, 22, 40, 30, new THREE.MeshStandardMaterial({ color: hot, emissive: hot, emissiveIntensity: 1.5 }), s.base); // the link down to the core
+      const n = Math.round(Math.max(1, Math.min(12, +C.pistons || 6)));
+      s.pistons = [];
+      for (let i = 0; i < n; i++) { // a LOOP: this runs once for every piston (Patrick's number CORE_BASE.pistons)
+        const a = i / n * Math.PI * 2, p = new THREE.Group(), glowM = new THREE.MeshStandardMaterial({ color: '#3a3a40', emissive: hot, emissiveIntensity: 0 });
+        p.position.set(Math.sin(a) * 135, 10, Math.cos(a) * 135); s.base.add(p);
+        cyl(16, 18, 60, 30, darkM, p); cyl(17, 17, 6, 58, glowM, p); // the sleeve, with a glowing band
+        const rod = new THREE.Group(); rod.position.y = 60; p.add(rod); cyl(8, 8, 90, 45, metalM, rod); cyl(20, 20, 8, 92, metalM, rod); // the rod and its big foot pushing up
+        s.pistons.push({ p, rod, glowM, i });
+      }
+      s.crack = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 3200), new THREE.MeshBasicMaterial({ color: hot })); // the CRACK, right through the Core Base
+      s.crack.position.copy(cp).setY(cp.y + 1); s.crack.rotation.y = Math.atan2(sd.x, sd.z); s.crack.scale.x = 3; g.scene.add(s.crack);
+      g.addBeacon && g.addBeacon(cp, 'CORE BASE');
+      g.hud.alert('EARTH IS CRACKING!', 4, true);
+      g.nav.say('m214a', `GHOST CONDOR: Pilot, Earth is too OLD. It is cracking! The Core Base pistons are holding it together. Keep the kaiju away from them!`, 3, 0);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt);
+      if (s.step === 0) {
+        for (const q of s.pistons) q.rod.position.y = 60 + Math.sin(c * 3 + q.i) * 6; // pumping, pushing the Earth back together
+        s.crack.scale.x = 3 + (c / s.hold) * 14; s.crack.material.color.set(Math.random() < 0.1 ? '#ffffff' : s.hot);
+        s.quake -= dt; if (s.quake <= 0) { s.quake = 6 + Math.random() * 4; g.shake(1.2, s.cp); audio.play('rumble'); if (!s.q1) { s.q1 = true; g.hud.alert('EARTHQUAKE!', 2.5, true); } }
+        s.w -= dt; if (s.w <= 0 && c < s.hold - 12 && living(g).length + g.warnings.length < 2) { s.w = 10; s.sent++; g.queueKaiju(2 + (s.sent % 2)); }
+        if (c >= s.hold) { // GRAVITY WINS
+          s.step = 1; s.t1 = c; g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+          g.warnings.length = 0; for (const k of living(g)) { g.fx.dust(k.pos, 3, 4); k.dead = true; k.removeMe = true; } // the kaiju fall into the crack
+          g.debugCam = { pos: s.cp.clone().addScaledVector(s.f, -560).setY(s.cp.y + 340), look: s.cp.clone().setY(s.cp.y + 60) };
+          g.hud.alert('GRAVITY OVERLOAD! LIKE TWO PLANETS CRASHING TOGETHER!', 4, true); audio.play('alarm');
+          g.nav.say('m214b', 'GHOST CONDOR: The gravity is too strong! The pistons cannot hold it!', 3, 0);
+        }
+        return;
+      }
+      const k = c - s.t1, n = s.pistons.length;
+      for (const q of s.pistons) {
+        if (q.broke) { q.ft += dt; q.p.rotation.z = Math.min(1.5, q.ft * 1.2) * q.side; q.p.position.y = 10 - Math.min(30, q.ft * 20); continue; }
+        q.glowM.emissiveIntensity = Math.min(4, k * 1.5); q.rod.position.y = 60 + (Math.random() - 0.5) * 6 * Math.min(1, k); // overloading: shaking and red hot
+        if (k > 2 + q.i * 0.8) { q.broke = true; q.ft = 0; q.side = q.i % 2 ? 1 : -1; const at = q.p.getWorldPosition(new THREE.Vector3()).setY(s.cp.y + 120); g.fx.explosion(at, 1.6); g.shake(1.2, at); audio.play('explosion', null, 1); if (q.i === 0) g.hud.alert('THE PISTONS ARE BREAKING!', 3, true); }
+      }
+      const allGone = 2 + n * 0.8;
+      if (k > allGone) { s.crack.scale.x = Math.min(320, s.crack.scale.x + dt * 90); if (Math.random() < 0.5) g.fx.dust(s.cp.clone().addScaledVector(s.sd, (Math.random() - 0.5) * 800), 3, 3); if (Math.random() < 0.3) g.shake(1, s.cp); s.core.visible = false; }
+      if (k > allGone + 1 && !s.half) { s.half = true; g.hud.alert('EARTH IS CRACKING IN HALF!', 4, true); audio.play('rumble'); audio.play('thunder', null, 1.5); }
+      if (k > allGone + 4 && !s.white) { s.white = true; g.fx.flash(s.cp.clone().setY(s.cp.y + 60), '#ffffff', 90000, 2); }
+      if (k > allGone + 6) s.fin = true;
+    },
+    goal: (g, s) => (s.step === 0 ? `Protect the Core Base! The pistons hold the Earth together: ${Math.max(0, Math.ceil(s.hold - s.c))}` : 'The pistons are breaking...'),
+    done: (g, s) => !!s.fin,
+    win: 'The pistons held for as long as they could, but the gravity was like two planets crashing together. EARTH CRACKED IN HALF...',
+  },
+  // Patrick, 2026-12-07: "Earth's core is a black hole. It destroys realities and pulls the pieces together into a new
+  // planet called PANDER." A cut scene, out in space.
+  {
+    ...P3({}), title: 'Pander', part: 33, scouts: 0, reality: null, endTitle: 'WELCOME TO PANDER',
+    brief: 'A CUT SCENE. Earth cracked in half... and in the middle of the Earth is something nobody knew about.',
+    start(g, s) {
+      s.c = 0; g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      const P = PANDER, C = g.mech.pos.clone().setY(g.mech.pos.y + 2600); s.C = C; g.scene.fog = null; // out in space: no fog
+      let ring = '#ff8a1a'; try { ring = '#' + new THREE.Color(P.holeColor).getHexString(); } catch (e) { /* keep */ }
+      const sp = (s.space = spaceBubble(g, C, '#0a1030', 1)), O = new THREE.Vector3(0, 0, -600); s.O = O;
+      const half = (side) => { // half of the Earth: blue sea, green land, and hot orange inside
+        const h = new THREE.Group(), sea = new THREE.MeshStandardMaterial({ color: '#2a6aff', roughness: 0.6, side: THREE.DoubleSide, flatShading: true }), land = new THREE.MeshStandardMaterial({ color: '#3aa84a', flatShading: true });
+        h.add(new THREE.Mesh(new THREE.SphereGeometry(110, 32, 18, Math.PI / 2, Math.PI), sea));
+        for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(26 + i * 3, 1), land), a = (i * 1.3) % Math.PI - Math.PI / 2, b = (i * 0.9) % 2 - 1; l.position.set(Math.cos(b) * Math.cos(a) * 100, Math.sin(b) * 100, Math.cos(b) * Math.sin(a) * 100); l.position.x = Math.abs(l.position.x) + 10; l.scale.set(1, 1, 0.5); l.lookAt(0, 0, 0); h.add(l); }
+        const inside = new THREE.Mesh(new THREE.CircleGeometry(110, 32), new THREE.MeshBasicMaterial({ color: '#ff6a1a', side: THREE.DoubleSide })); inside.rotation.y = Math.PI / 2; h.add(inside);
+        h.scale.x = side; h.position.copy(O); sp.add(h); return h;
+      };
+      s.h1 = half(1); s.h2 = half(-1);
+      s.hole = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#000000' })); s.hole.position.copy(O); s.hole.scale.setScalar(0.01); sp.add(s.hole);
+      s.disc = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.35, 10, 60), new THREE.MeshBasicMaterial({ color: ring, transparent: true, opacity: 0.9 })); s.disc.rotation.x = 1.25; s.hole.add(s.disc);
+      const cols = ['#3aff8a', '#ff5ae8', '#3aa8ff', '#ffd23a', '#b07dff', '#ff6a3a', '#8affff'];
+      s.bits = []; // pieces of OTHER realities
+      for (let i = 0; i < 46; i++) {
+        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(8 + Math.random() * 14, 0), new THREE.MeshStandardMaterial({ color: cols[i % cols.length], emissive: cols[i % cols.length], emissiveIntensity: 0.35, flatShading: true }));
+        const u = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+        const b = { mesh, a: Math.random() * 6.28, r: 600 + Math.random() * 450, y: (Math.random() - 0.5) * 500, end: u.multiplyScalar(92), spin: 0.5 + Math.random() };
+        b.r0 = b.r; mesh.visible = false; sp.add(mesh); s.bits.push(b);
+      }
+      const geo = new THREE.IcosahedronGeometry(1, 3), colA = []; const tmp = new THREE.Color(); // Pander: patches of every colour
+      for (let i = 0; i < geo.attributes.position.count; i += 3) { tmp.set(cols[Math.floor(Math.random() * cols.length)]); for (let q = 0; q < 3; q++) colA.push(tmp.r, tmp.g, tmp.b); }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colA, 3));
+      s.planet = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7, emissive: '#222', emissiveIntensity: 0.3 })); s.planet.position.copy(O); s.planet.scale.setScalar(0.01); s.planet.visible = false; sp.add(s.planet);
+      s.cam = { pos: C.clone().add(new THREE.Vector3(0, 60, 0)), look: C.clone().add(O) }; g.debugCam = s.cam;
+      g.hud.alert('EARTH CRACKED IN HALF...', 4, true);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), sm = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const apart = sm(c, 0, 4) * 150, pull = sm(c, 5, 9.5);
+      for (const [h, side] of [[s.h1, 1], [s.h2, -1]]) { h.position.set(s.O.x + side * apart * (1 - pull), s.O.y, s.O.z); h.scale.set(side * (1 - pull * 0.99), 1 - pull * 0.99, 1 - pull * 0.99); h.rotation.z = side * pull * 2; h.visible = pull < 0.98; }
+      const holeSize = c < 1.5 ? 0.01 : Math.min(45, (c - 1.5) * 18) * (1 - sm(c, 11, 13.5));
+      s.hole.scale.setScalar(Math.max(0.01, holeSize)); s.disc.rotation.z += dt * 2; s.hole.visible = holeSize > 0.5;
+      if (c > 2 && !s.a1) { s.a1 = true; g.hud.alert("EARTH'S CORE IS A BLACK HOLE!", 4, true); audio.play('rumble'); }
+      if (c > 5.5 && !s.a2) { s.a2 = true; g.hud.alert('IT IS DESTROYING REALITIES!', 4, true); audio.play('thunder', null, 1.2); }
+      if (c > 8.5 && !s.a3) { s.a3 = true; g.hud.alert("ONE PIECE IS FROM STARZILLA'S REALITY...", 4, true); }
+      if (c > 11 && !s.a4) { s.a4 = true; g.hud.alert('THE PIECES ARE COMING TOGETHER!', 3.5, true); }
+      const form = sm(c, 10.5, 14.5);
+      for (const b of s.bits) { // the pieces spiral in... then stick together into a new planet
+        if (c < 5) continue; b.mesh.visible = true;
+        b.a += dt * (0.4 + (1 - b.r / b.r0) * 2); b.r = Math.max(110, b.r - dt * b.r0 / 7); b.y *= 1 - dt * 0.3;
+        const swirl = new THREE.Vector3(Math.sin(b.a) * b.r, b.y, Math.cos(b.a) * b.r).add(s.O);
+        b.mesh.position.copy(swirl.lerp(s.O.clone().add(b.end), form)); b.mesh.rotation.x += dt * b.spin; b.mesh.rotation.y += dt * b.spin;
+      }
+      if (c > 11) { s.planet.visible = true; s.planet.scale.setScalar(Math.max(0.01, form * 92)); s.planet.rotation.y += dt * 0.3; }
+      if (c > 14.5 && !s.born) { s.born = true; for (const b of s.bits) b.mesh.visible = false; g.fx.flash(s.C.clone().add(s.O), '#ffffff', 90000, 1.5); audio.play('uiBig'); g.hud.alert(`A NEW PLANET: ${String(PANDER.name || 'PANDER').toUpperCase().slice(0, 20)}!`, 5, true); }
+      s.cam.pos.copy(s.C).add(new THREE.Vector3(Math.sin(c * 0.05) * 60, 60 - c * 2, c * -6));
+      if (c > 18.5) s.fin = true;
+    },
+    goal: () => '...',
+    done: (g, s) => !!s.fin,
+    win: "Earth's core was a BLACK HOLE. It destroyed realities and pulled all the pieces together into a brand new planet: PANDER. Part of it came from Starzilla's reality...",
+  },
+  // Patrick, 2026-12-07: "On Pander there is a team called The Seven. Part of Pander came from Starzilla's reality. He
+  // hoped to find his family, but humans got there first, so he tries to wipe out humanity. He wipes out The Seven."
+  // (Gentle: a flash, their mechs fall on their faces, they lie still.)
+  {
+    ...PD(), title: 'The Seven', endTitle: 'THE SEVEN ARE GONE',
+    brief: `Welcome to ${'PANDER'}, a new planet made from pieces of other realities. A team of pilots lives here: THE SEVEN. Go and meet them!`,
+    start(g, s) {
+      const m = g.mech, f = new THREE.Vector3(Math.sin(m.yaw), 0, Math.cos(m.yaw)), sd = new THREE.Vector3(f.z, 0, -f.x), T = THE_SEVEN, names = [].concat(T.names || []);
+      s.c = 0; s.step = 0; s.f = f; s.sd = sd;
+      g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+      let col = '#2a8a5a', glow = '#3aff8a'; try { col = '#' + new THREE.Color(T.color).getHexString(); glow = '#' + new THREE.Color(T.glow).getHexString(); } catch (e) { /* keep */ }
+      s.seven = [];
+      for (let i = 0; i < 7; i++) { // seven pilots, one for each name in the LIST
+        const at = safeSpot(g, m.pos.x + f.x * 170 + sd.x * (i - 3) * 50, m.pos.z + f.z * 170 + sd.z * (i - 3) * 50);
+        const o = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: true, frame: ['titan', 'ranger', 'scout'][i % 3], size: 0.8, color: col, glow, name: String(names[i] || `SEVEN ${i + 1}`).toUpperCase().slice(0, 20) });
+        o.friendly = true; o.takeDamage = () => {}; o.target = () => null; o.fall = 900 + i * 140; o.yaw = Math.atan2(m.pos.x - at.x, m.pos.z - at.z); s.seven.push(o);
+      }
+      g.debugCam = { pos: m.pos.clone().addScaledVector(f, -70).setY(m.pos.y + 90), look: m.pos.clone().addScaledVector(f, 170).setY(m.pos.y + 30) };
+      g.hud.alert(`WELCOME TO ${String(PANDER.name || 'PANDER').toUpperCase().slice(0, 20)}`, 4, true);
+      g.nav.say('m216a', 'GHOST CONDOR: Welcome to Pander, pilot. This planet was made from pieces of other realities. Here come THE SEVEN, the best pilots on Pander!', 3, 0);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), m = g.mech;
+      for (const o of s.seven) o.update(dt);
+      if (c > 5 && !s.a1) { s.a1 = true; g.hud.alert('THE SEVEN!', 3, true); g.nav.say('m216b', `${s.seven[0].name}: Hi, pilot! We are THE SEVEN. Welcome to our planet!`, 3, 0); }
+      if (s.step === 0) {
+        if (c > 7.5 && !s.zl) {
+          const B = g.city.bound - 200, x = THREE.MathUtils.clamp(m.pos.x + s.f.x * 560, -B, B), z = THREE.MathUtils.clamp(m.pos.z + s.f.z * 560, -B, B);
+          s.zl = zillaActor(g, g.spawnStarzilla(false), x, z, m.pos.x, m.pos.z); s.spikes = zillaSpikes(s.zl); s.lit = 0;
+          g.debugCam = { pos: m.pos.clone().addScaledVector(s.sd, -300).addScaledVector(s.f, 120).setY(m.pos.y + 130), look: m.pos.clone().addScaledVector(s.f, 380).setY(m.pos.y + 60) };
+          g.hud.alert('STARZILLA!', 3, true); audio.play('roar', null, 1.2);
+          g.nav.say('m216c', "GHOST CONDOR: Starzilla! Part of Pander came from HIS reality. He came here hoping to find his family... but humans got here first.", 3, 0);
+        }
+        if (c > 11.5 && !s.a2) { s.a2 = true; g.hud.alert('HE WANTS TO WIPE OUT ALL HUMANS!', 4, true); g.nav.say('m216d', 'GHOST CONDOR: He thinks humans took his family. Seven, GET BACK!', 3, 0); }
+        if (s.zl && c > 11.5) { const each = 2.5 / Math.max(1, s.spikes.length); while (s.lit < s.spikes.length && c > 11.5 + s.lit * each) { const sp = s.spikes[s.lit++]; sp.material.emissiveIntensity = 4; } }
+        if (c > 14.5) { s.step = 1; s.t1 = c; s.hit = 0; }
+        return;
+      }
+      if (s.step === 1) { // ONE breath, sweeping across all seven of them
+        const k = c - s.t1, z = s.zl, col = z.breath || '#ffe14a';
+        while (s.hit < s.seven.length && k > s.hit * 0.4) {
+          const o = s.seven[s.hit++], to = o.hitCache[0].p.clone(); beamLine(g, z.model.j.head.getWorldPosition(new THREE.Vector3()), to, col, 18, 30);
+          g.fx.flash(to, col, 20000, 0.5); g.fx.explosion(to, 0.8); audio.play('laser', null, 1); o.dead = true; o.deadT = 0; // the mech falls on its face and lies still
+        }
+        if (k > 3.6 && !s.gone) { s.gone = true; g.hud.alert('THE SEVEN ARE GONE', 4, true); for (const sp of s.spikes) sp.material.emissiveIntensity = 0.15;
+          g.nav.say('m216e', 'GHOST CONDOR: He wiped out The Seven in one breath... Pilot, it is up to YOU now. Make him run!', 3, 0); }
+        if (k > 7.5) { s.step = 2; delete z.update; z.picky = true; g.debugCam = null; g.input.enabled = true; g.hud.alert('MAKE STARZILLA RUN AWAY!', 4, true); }
+        return;
+      }
+      const z = s.zl;
+      if (!s.over && (z.dead || z.hp <= z.maxHp * 0.5)) { s.over = true; if (!z.dead) g.flyAway(z, 'STARZILLA FLEW AWAY... STILL ANGRY AT ALL HUMANS'); }
+    },
+    goal: (g, s) => (s.step < 2 ? '...' : s.over ? 'Beat what is left' : `Hurt Starzilla until he runs away (${Math.max(0, Math.round(s.zl.hp / s.zl.maxHp * 100))}%)`),
+    done: (g, s) => !!s.over && noneComing(g),
+    win: 'Starzilla wiped out The Seven and flew away. He wants to wipe out ALL humans, because he thinks humans took his family. We have to find out what really happened...',
+  },
+  // Patrick, 2026-12-07: "The team traps Starzilla and links to his memory. They see that the Empire killed his
+  // family. The Empire is a group of bad humans, not your team." (Gentle: a flash, they lie down and are still.)
+  {
+    ...PD(), title: "Starzilla's Memory", endTitle: 'THE EMPIRE DID IT',
+    brief: 'Starzilla wants to wipe out ALL humans. Team Manila has a plan: hurt him until he is weak, TRAP him, then link to his memory to find out what really happened to his family.',
+    start(g, s) {
+      s.c = 0; s.step = 0;
+      const z = (s.zl = g.spawnStarzilla(false)), E = EMPIRE, low = Math.max(0.1, Math.min(0.9, +E.trapAt || 0.4)); s.low = low;
+      const td = z.takeDamage.bind(z); z.takeDamage = (a, p) => td(Math.min(a, Math.max(0, z.hp - z.maxHp * 0.1)), p); // he can not be finished off: we need him
+      const at = safeSpot(g, g.mech.pos.x + 60, g.mech.pos.z - 40);
+      const r = (s.roses = new OutcastMech(g, { x: at.x, z: at.z, hp: 1, fall: true, frame: 'ranger', size: 0.85, color: '#e8e0e8', glow: '#ff5a8a', name: String(WAR.roses || 'ROSES').slice(0, 20) }));
+      r.friendly = true; r.takeDamage = () => {};
+      r.target = () => (!z.dead && !s.trapped ? z : { pos: g.mech.pos.clone().add(new THREE.Vector3(60, 0, 40)), follow: true });
+      r.fire = (T) => { if (T.follow || !T.hitCache) return; const from = r.hitCache[1].p, to = T.hitCache[0].p; beamLine(g, from, to, '#ff5a8a', 12, 12); T.takeDamage(20, to.clone()); };
+      g.nav.say('m217a', `GHOST CONDOR: Hurt Starzilla, but do NOT finish him. When he is weak, we drop the TRAPS.`, 3, 0);
+    },
+    tick(g, s, dt) {
+      const c = (s.c += dt), z = s.zl;
+      s.roses.update(dt);
+      if (s.step === 0) {
+        if (z.hp <= z.maxHp * s.low || z.dead) { // TRAP HIM
+          s.step = 1; s.t1 = c; s.trapped = true; z.dead = false; z.update = () => {}; g.input.enabled = false; g.input.keys.clear(); if (g.input.buttons) g.input.buttons.clear();
+          for (const k of living(g)) if (k !== z) { k.dead = true; k.removeMe = true; }
+          s.traps = [0, 1, 2, 3].map((i) => { const a = i / 4 * 6.28 + 0.4, x = z.pos.x + Math.sin(a) * z.radius * 2.2, zz = z.pos.z + Math.cos(a) * z.radius * 2.2, t = new THREE.Group();
+            t.add(placed(new THREE.Mesh(new THREE.CylinderGeometry(6, 9, 80, 10), new THREE.MeshStandardMaterial({ color: '#c8c8d0', metalness: 0.7 })), 0, 40, 0));
+            const top = new THREE.Mesh(new THREE.SphereGeometry(9, 12, 8), new THREE.MeshBasicMaterial({ color: '#7dffff' })); top.position.y = 84; t.add(top);
+            t.position.set(x, g.city.groundAt(x, zz) + 700 + i * 80, zz); t.userData.y = g.city.groundAt(x, zz); t.userData.top = top; g.scene.add(t); return t; });
+          g.debugCam = { pos: z.pos.clone().add(new THREE.Vector3(z.radius * 5, z.height * 0.8, z.radius * 5)), look: z.pos.clone().setY(z.pos.y + z.height * 0.4) };
+          g.hud.alert('DROP THE TRAPS!', 3, true); audio.play('alarm');
+        }
+        return;
+      }
+      const k = c - s.t1;
+      for (const t of s.traps) { if (t.position.y > t.userData.y) { t.position.y = Math.max(t.userData.y, t.position.y - dt * 900); if (t.position.y === t.userData.y) { g.fx.dust(t.position, 1.5, 3); g.shake(0.6, t.position); } }
+        else if (!s.free && Math.random() < 0.6) beamLine(g, t.userData.top.getWorldPosition(new THREE.Vector3()), z.pos.clone().setY(z.pos.y + z.height * (0.3 + Math.random() * 0.4)), '#7dffff', 8, 10); } // energy chains
+      if (k > 2 && !s.a1) { s.a1 = true; g.hud.alert('STARZILLA IS TRAPPED!', 3, true); g.nav.say('m217b', 'GHOST CONDOR: He is trapped! Now... link to his MEMORY. Let us see what really happened.', 3, 0); }
+      if (k > 5 && !s.mem) { s.mem = true; s.fog = g.scene.fog; g.scene.fog = null; buildMemory(g, s, z); g.hud.alert("LINKING TO STARZILLA'S MEMORY...", 3, true); audio.play('uiBig'); }
+      if (s.mem && !s.back) {
+        const q = k - 5, M = s.memo;
+        if (q > 2 && !s.b1) { s.b1 = true; g.hud.alert('THIS IS HIS FAMILY', 3.5, true); }
+        if (q > 5 && !s.b2) { s.b2 = true; g.hud.alert(`${String(EMPIRE.name || 'THE EMPIRE').toUpperCase().slice(0, 24)}: A GROUP OF BAD HUMANS`, 4, true); g.debugCam = { pos: M.C.clone().add(new THREE.Vector3(-560, 60, 90)), look: M.C.clone().add(new THREE.Vector3(0, -60, 90)) }; }
+        if (q > 8) { // the Empire fires... and his family falls, one by one
+          for (const tk of M.tanks) if (Math.random() < dt * 3) { const fam = M.family[Math.floor(Math.random() * M.family.length)]; beamLine(g, tk.getWorldPosition(new THREE.Vector3()).setY(M.C.y - 84), fam.getWorldPosition(new THREE.Vector3()).setY(M.C.y - 60), '#ff3a1a', 7, 14); }
+          M.family.forEach((fm, i) => { if (q > 9 + i * 0.9) { if (!fm.userData.hit) { fm.userData.hit = true; g.fx.flash(fm.getWorldPosition(new THREE.Vector3()).setY(M.C.y - 40), '#ffffff', 20000, 0.5); } fm.rotation.z = Math.min(Math.PI / 2, (q - 9 - i * 0.9) * 1.4); } });
+        }
+        if (q > 13.5 && !s.b3) { s.b3 = true; g.hud.alert(`${String(EMPIRE.name || 'THE EMPIRE').toUpperCase().slice(0, 24)} TOOK HIS FAMILY`, 4, true); }
+        if (q > 17) { s.back = true; s.tb = c; M.g.visible = false; g.scene.fog = s.fog;
+          g.debugCam = { pos: z.pos.clone().add(new THREE.Vector3(z.radius * 5, z.height * 0.8, z.radius * 5)), look: z.pos.clone().setY(z.pos.y + z.height * 0.4) };
+          g.hud.alert('NOW STARZILLA KNOWS WHO REALLY DID IT', 5, true);
+          g.nav.say('m217c', `GHOST CONDOR: It was ${String(EMPIRE.name || 'THE EMPIRE').toUpperCase()}, a group of bad humans. Not us. Not Team Manila. And now Starzilla knows it too.`, 3, 0); }
+        return;
+      }
+      if (s.back) { const q = c - s.tb;
+        if (q > 4 && !s.free) { s.free = true; g.hud.alert('LET HIM GO...', 3, true); for (const t of s.traps) t.visible = false; }
+        if (q > 6 && !s.flew) { s.flew = true; g.flyAway(z, 'STARZILLA FLEW OFF TO FIND THE EMPIRE'); }
+        if (q > 9) s.fin = true;
+      }
+    },
+    goal: (g, s) => (s.step === 0 ? `Hurt Starzilla until he is weak enough to TRAP (${Math.max(0, Math.round(s.zl.hp / s.zl.maxHp * 100))}% / ${Math.round(s.low * 100)}%)` : '...'),
+    done: (g, s) => !!s.fin,
+    win: 'You trapped Starzilla and linked to his memory. It was THE EMPIRE, a group of bad humans, who took his family. Not Team Manila. Now Starzilla knows who really did it... What happens next? Patrick decides!',
+  },
 ];
 
 // MECHA STARZILLA: a normal Starzilla, turned into metal (Patrick's numbers are MECHA_STARZILLA in src/patrick.js)
@@ -4542,6 +4861,51 @@ function makeMechaStarzilla(g, friendly = false) {
   z.name = String(M.name || 'MECHA STARZILLA').slice(0, 30).toUpperCase(); z.mecha = true;
   g.hud.alert(`${z.name} IS HERE!`, 5, true);
   return z;
+}
+
+// Chapter 12 helpers (missions 213 to 217)
+function PD() { return { part: 33, pandora: true, pander: true, scouts: 0, startAt: (g) => g.city.places.base, failed: () => null }; } // a mission on PANDER
+function zillaActor(g, z, x, zz, faceX, faceZ) { // a Starzilla that only does what the cut scene says
+  z.update = () => {}; z.emerging = false;
+  z.pos.set(x, g.city.groundAt(x, zz), zz); z.root.position.copy(z.pos); z.root.rotation.y = Math.atan2(faceX - x, faceZ - zz);
+  return z;
+}
+function zillaSpikes(z) { // every spike gets its own material, dark at first, so they can light up one by one (bottom first)
+  const sp = []; z.root.traverse((o) => { if (o.isMesh && o.material && o.material.emissive && o.material.emissiveIntensity >= 1.2) { o.material = o.material.clone(); sp.push(o); } });
+  sp.sort((a, b) => a.getWorldPosition(new THREE.Vector3()).y - b.getWorldPosition(new THREE.Vector3()).y);
+  for (const p of sp) p.material.emissiveIntensity = 0.15;
+  return sp;
+}
+function placed(m, x, y, z) { m.position.set(x, y, z); return m; }
+function beamLine(g, from, to, color, size, n) { const c = new THREE.Color(color); for (let q = 0; q <= n; q++) g.fx.glow(from.clone().lerp(to, q / n), c, size, 0.3); }
+function spaceBubble(g, C, color, stars) { // a big ball you are inside of, high above the map: outer space, or a memory
+  const grp = new THREE.Group(); grp.position.copy(C); g.scene.add(grp);
+  grp.add(new THREE.Mesh(new THREE.SphereGeometry(1400, 24, 16), new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, fog: false })));
+  if (stars) { const p = []; for (let i = 0; i < 900; i++) { const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(1300); p.push(v.x, v.y, v.z); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); grp.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ffffff', size: 2.5, sizeAttenuation: false, fog: false }))); }
+  return grp;
+}
+function buildMemory(g, s, z) { // STARZILLA'S MEMORY: his family, and the Empire's tanks
+  const E = EMPIRE, C = z.pos.clone().setY(z.pos.y + 2600), grp = spaceBubble(g, C, '#2a3a5a', 0);
+  let red = '#8a1a1a'; try { red = '#' + new THREE.Color(E.color).getHexString(); } catch (e) { /* keep */ }
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(1200, 1200, 4, 40), new THREE.MeshStandardMaterial({ color: '#4a5a7a', roughness: 0.9 })); ground.position.y = -102; grp.add(ground);
+  const family = [];
+  [[0, 1], [-90, 0.9], [70, 0.5], [130, 0.45]].forEach(([x, sz], i) => { // mum, dad and two little ones
+    const f = z.root.clone(true); f.scale.setScalar(z.scale * sz * 0.8); f.position.set(x, -100, -150 - i * 10); f.rotation.set(0, 0.6, 0);
+    grp.add(f); family.push(f);
+  });
+  const tanks = [], n = Math.round(Math.max(1, Math.min(8, +E.tanks || 4)));
+  for (let i = 0; i < n; i++) { // the Empire's tanks
+    const t = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color: '#2a2a2e', metalness: 0.5 }), mark = new THREE.MeshStandardMaterial({ color: red, emissive: red, emissiveIntensity: 0.4 });
+    t.add(placed(new THREE.Mesh(new THREE.BoxGeometry(34, 12, 50), body), 0, 6, 0));
+    t.add(placed(new THREE.Mesh(new THREE.BoxGeometry(22, 9, 24), mark), 0, 16, -4));
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 40, 8), body); gun.rotation.x = Math.PI / 2; gun.position.set(0, 16, -26); t.add(gun);
+    t.position.set(-200 + i * 400 / Math.max(1, n - 1 || 1), -100, 330); t.scale.setScalar(2.2); t.lookAt(t.position.x, -100, -150); grp.add(t); tanks.push(t);
+  }
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(90, 55), new THREE.MeshBasicMaterial({ color: red, side: THREE.DoubleSide })); flag.position.set(0, 10, 420); grp.add(flag); // the Empire's flag
+  const ring = new THREE.Mesh(new THREE.RingGeometry(12, 18, 24), new THREE.MeshBasicMaterial({ color: '#111', side: THREE.DoubleSide })); ring.position.set(0, 10, 419); grp.add(ring);
+  s.memo = { g: grp, C, family, tanks };
+  g.debugCam = { pos: C.clone().add(new THREE.Vector3(150, -30, 80)), look: C.clone().add(new THREE.Vector3(0, -50, -150)) };
 }
 
 // INFINITY WAR is its own MODE (Patrick: "Infinity War is a mode, not a mission"), not part of the campaign list.

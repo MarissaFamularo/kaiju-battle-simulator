@@ -538,3 +538,10 @@ Built from the Reality's Calling makers (rHunt/rPercent/rWalk on Hundun with Unk
 
 ## Mission 212: Mecha Starzilla (Patrick)
 A robot Starzilla. He starts on our side in a cut scene and zaps a tripod. Then his plates flicker: he was built from Starzilla's family's bones, so he turns evil. You fight him. He shoots a red laser every `laserEvery` seconds for `laserDamage`. Numbers: `MECHA_STARZILLA` in src/patrick.js.
+
+## Missions 213 to 217: Starzilla to Pander (Patrick, part 33)
+- **213 Beam Clash**: Starzilla and Mecha Starzilla charge up and fire at the same time. The beams meet in the middle and push back and forth, then a GIANT explosion. Starzilla flies away hurt; you finish the damaged Mecha Starzilla. Numbers: `BEAM_CLASH`.
+- **214 Earth Cracks**: Earth is too old. Protect the Core Base while its giant pistons hold Earth together. Then gravity (like two planets colliding) overloads them, they break one by one, and Earth cracks in half. Numbers: `CORE_BASE` (the pistons are built with a loop).
+- **215 Pander** (cut scene, in space): Earth's core is a black hole. It destroys realities and pulls the pieces into a new planet, PANDER. Numbers: `PANDER`.
+- **216 The Seven** (new map: pandora.js theme `pander`, mission flag `pander`): meet The Seven. Starzilla arrives (part of Pander came from his reality; he hoped to find his family, but humans got there first) and wipes them out in one breath (gentle: their mechs fall and lie still). Make him run. Numbers: `THE_SEVEN` (names is a list).
+- **217 Starzilla's Memory**: hurt him to `EMPIRE.trapAt`, traps drop, link to his memory: the Empire (a group of bad humans, not Team Manila) took his family. Now he knows who really did it, and flies off to find the Empire. Numbers: `EMPIRE`.
